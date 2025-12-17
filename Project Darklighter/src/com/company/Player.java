@@ -89,7 +89,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
                                     "   ██████ ███████  ████  ██████ ███████     ██████ ██      ");
                 System.out.println( "+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
                 super.setLevel(level);
-                System.out.println("| You are now level " +IO.T_BL + getLevel().getStat_level() + IO.T_RS);
+                System.out.println("| You are now level " + StyleHelper.style(getLevel().getStat_level(), StyleHelper.BLUE, StyleHelper.BOLD));
             }
         }
 
@@ -219,7 +219,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     }
 
     public void archive_current_room() {
-        if (current_room instanceof Room) {
+        if (current_room != null) {
             previous_rooms.add(current_room);
             current_room = null;
         }
@@ -237,15 +237,11 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             }
         }
         else if (current_room instanceof RoomHallway) {
-            if (current_room.check_tile(current_pos_x, current_pos_y) == 1) {
-                return true;
-            }
+            return current_room.check_tile(current_pos_x, current_pos_y) == 1;
         }
 
         else  {
-            if (current_room.check_tile(current_pos_x, current_pos_y) == 1) {
-                return true;
-            }
+            return current_room.check_tile(current_pos_x, current_pos_y) == 1;
         }
         return false;
     }
@@ -255,18 +251,12 @@ public class Player extends Character implements InventoryManagement, java.io.Se
      * @return true if door (2) false if not (0 or 1)
      */
     public boolean at_next_door() {
-        if (current_room.check_tile(current_pos_x, current_pos_y) == 2) {
-            return true;
-        }
-        return false;
+        return current_room.check_tile(current_pos_x, current_pos_y) == 2;
     }
 
     public boolean at_previous_door() {
-        if (current_room.check_tile(current_pos_x, current_pos_y) == 2
-        && this.current_pos_x == 6 && this.current_pos_y == 3 ) {
-            return true;
-        }
-        return false;
+        return current_room.check_tile(current_pos_x, current_pos_y) == 2
+                && this.current_pos_x == 6 && this.current_pos_y == 3;
     }
 
     /**
@@ -311,8 +301,9 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         for (Item i: getInventory().return_inventory()) {
             if (i.equals(item)) {
                 healing_item = i;
-                System.out.println(getName() + " healed for " + IO.T_G + i.getHealingAmount() +IO.T_RS + " hp!");
-                this.gainHealth(i.getHealingAmount());
+                int healing_amount = i.getHealingAmount();
+                System.out.println(getName() + " healed for " + StyleHelper.style(healing_amount, StyleHelper.GREEN) + " hp!");
+                this.gainHealth(healing_amount);
             }
         }
         if (healing_item != null) {
@@ -333,7 +324,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
                 }
             }
         }
-        if (duplicate == false) {
+        if (!duplicate) {
             remove_from_inventory(item);
         }
     }
@@ -363,10 +354,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
      * @return
      */
     public boolean is_in_inventory(Item item) {
-        if (getInventory().return_inventory().contains(item)) {
-            return true;
-        }
-        return false;
+        return getInventory().return_inventory().contains(item);
     }
 
     public boolean has_weapons() {
@@ -378,18 +366,68 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         return false;
     }
 
-    public void set_active_scripture(Scripture scripture) {
+    public void show_player_weapons() {
+        if (!has_weapons()) {
+            System.out.println("You don't have any other weapons!");
+        } else {
+            getInventory().show_all_weapons();
+            System.out.println();
 
-        if (scripture.getType_of_modifier().toLowerCase().equals("plus")) {
-            for (Stat s: stats) {
-                if (s.equals(scripture.getStat_affected())) {
-                    s.increaseStatLevel(scripture.getEffect());
-                }
+            System.out.print("Select a weapon > ");
+
+            try {
+                int choice = Integer.parseInt(IO.readLine().trim());
+                setEquipped_weapon(getInventory().choose_weapon(choice));
+                System.out.println("You equip your " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
+            } catch (IndexOutOfBoundsException ie) {
+                System.out.println();
+                System.out.println("Please choose an item from the list!");
+                show_player_healing_items();
+            } catch (ClassCastException ce) {
+                System.out.println();
+                System.out.println("Please enter a number from the list!");
+                show_player_healing_items();
             }
-        } else if (scripture.getType_of_modifier().toLowerCase().equals("minus")) {
-            for (Stat s : stats) {
-                if (s.equals(scripture.getStat_affected())) {
-                    s.decreaseStatLevel(scripture.getEffect());
+        }
+    }
+
+    public void show_player_healing_items() {
+        if (!has_healing_items()) {
+            System.out.println("You don't have any healing items!");
+        } else {
+            getInventory().show_healing_items();             // Calls the Inventory method via Player
+            System.out.println();
+
+            System.out.print("Select a healing item > ");
+
+            try {
+                int choice = Integer.parseInt(IO.readLine().trim());
+                heal(getInventory().choose_healing_item(choice));
+            } catch (IndexOutOfBoundsException ie) {
+                System.out.println();
+                System.out.println("Please choose an item from the list!");
+                show_player_healing_items();
+            } catch (ClassCastException ce) {
+                System.out.println();
+                System.out.println("Please enter a number from the list!");
+                show_player_healing_items();
+            }
+        }
+    }
+
+    public void set_active_scripture(Scripture scripture) {
+        if (scripture.getType_of_modifier() != null) {
+            if (scripture.getType_of_modifier().toLowerCase().equals("plus")) {
+                for (Stat s: stats) {
+                    if (s.equals(scripture.getStat_affected())) {
+                        s.increaseStatLevel(scripture.getEffect());
+                    }
+                }
+            } else if (scripture.getType_of_modifier().toLowerCase().equals("minus")) {
+                for (Stat s : stats) {
+                    if (s.equals(scripture.getStat_affected())) {
+                        s.decreaseStatLevel(scripture.getEffect());
+                    }
                 }
             }
         }
@@ -404,7 +442,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     public boolean add_to_inventory(Item item) {
         if (getInventory().getEmpty_slots() >= 1) {
             getInventory().addToInventory(item);
-            System.out.println(item.getName() + " added to inventory.");
+            System.out.println(StyleHelper.style(item.getName(), StyleHelper.BLUE, StyleHelper.BOLD) + " added to inventory.");
             return true;
         }
         System.out.println("No space in inventory to add " + item.getName() + "!");
@@ -428,7 +466,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     public Religion getReligion() { return religion; }
 
     public String toString() {
-        return  "              | " + getName().toUpperCase() + '\n' +
+        return  StyleHelper.style(getName().toUpperCase(), StyleHelper.BG_YELLOW, StyleHelper.BOLD) + '\n' +
                 "````````````````````````" + '\n' +
                 "Attack        | " + getAttack().getStat_level() + " |" + '\n' +
                 "Strength      | " + getStrength().getStat_level() + " |" + '\n' +

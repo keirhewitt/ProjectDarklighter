@@ -21,17 +21,30 @@ public class Weapon extends Item implements java.io.Serializable{
     private Formula current_effect;         // Any formula applied to the weapon
 
     public Weapon(String name,
+                  String description,
                   AttackType attack_style,
                   double weight,
                   int max_damage,
                   ItemType[] itemTypes) {
         super(name, false, itemTypes);
+        super.setDescription(description);
         super.setWeight(weight);
         super.setType("Weapon");
         this.max_damage=max_damage;
         this.attack_style=attack_style;
         super.setValue(calculate_weapon_value());
         current_effect = null;
+    }
+
+    public Weapon(Weapon other) {
+        this(
+            other.getName(),
+            other.getDescription(),
+            other.attack_style,
+            other.getWeight(),
+            other.max_damage,
+            other.getItemType()
+        );
     }
 
     // Returns weapon damage (used for attack) NOT for returning the max damage value

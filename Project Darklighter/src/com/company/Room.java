@@ -222,18 +222,15 @@ public class Room implements java.io.Serializable  {
      * Choose random other door position - ({0,3}, {3,0}, {3,6}) - to create a door
      */
     public void set_door() {
-        if (this instanceof Room) {
+        int[][] doors = {{0, 3}, {3, 0}, {3, 6}};
 
-            int[][] doors = {{0, 3}, {3, 0}, {3, 6}};
+        int[] option = doors[d1.manualDiceRoll(3) - 1];
 
-            int[] option = doors[d1.manualDiceRoll(3) - 1];
-
-            tiles[option[0]][option[1]] = 2;
-        }
+        tiles[option[0]][option[1]] = 2;
     }
 
     public String toString() {
-        return "A dark room lies before you.. you can't make out walls that are not immediately adjacent,\nAnd there" +
-                " isn't enough visibility to make out a roof - perhaps verticality\nIs of no consequence to you in here.";
+        return StyleHelper.style("A dark room lies before you.. you can't make out walls that are not immediately adjacent,\nAnd there" +
+                " isn't enough visibility to make out a roof - perhaps verticality\nIs of no consequence to you in here.", StyleHelper.BG_WHITE, StyleHelper.BLACK, StyleHelper.ITALIC);
     }
 }

@@ -15,6 +15,12 @@ public class Altar implements java.io.Serializable  {
         this.scripture = scripture;
     }
 
+    public Altar(Altar other) {
+        this.description = other.getDescription();
+        this.god = other.getGod();
+        this.scripture = other.getScripture();
+    }
+
     public String getAlignment() {
         return god.toString();
     }

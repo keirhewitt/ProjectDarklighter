@@ -5,8 +5,6 @@ package com.company;
  */
 public class Armour extends Item implements java.io.Serializable {
 
-    private String leftAlignFormat = "| %-29s | %-12d | %-22s | %-5d |%n";
-
     private int defence_rating;                         // Character must have this rating to equip armour piece
 
     private boolean chest;                              // Checks for whether the armour is for chest or head
@@ -35,6 +33,21 @@ public class Armour extends Item implements java.io.Serializable {
         this.head=head;
         this.chest=chest;
         super.setType("Armour");
+    }
+
+    public Armour(Armour other) {
+        this(
+            other.getName(),
+            other.getDescription(),
+            other.getWeight(),
+            other.getValue(),
+            other.defence_rating,
+            other.max_armour_durability,
+            other.damage_absorption_modifier,
+            other.head,
+            other.chest,
+            other.getItemType().clone()   // <— important to avoid array sharing
+        );
     }
 
     public void setDamage_absorption_modifier(double modifier) {
@@ -96,6 +109,7 @@ public class Armour extends Item implements java.io.Serializable {
         System.out.format("+-------------------------------+--------------+------------------------+-------+%n");
         System.out.format("| Name                          | Defence Req. | Current/Max Durability | Value |%n");
         System.out.format("+-------------------------------+--------------+------------------------+-------+%n");
+        String leftAlignFormat = "| %-29s | %-12d | %-22s | %-5d |%n";
         System.out.format(leftAlignFormat,
                 this.getName(),
                 this.getDefence_rating(),

@@ -14,6 +14,16 @@ public class Ingredient extends Item {
         this.type=type;
     }
 
+    public Ingredient(Ingredient other) {
+        this(
+            other.getName(),
+            other.getDescription(),
+            other.getWeight(),
+            other.getValue(),
+            other.getIngredientType()
+        );
+    }
+
     public void setVague_desc(String desc) {this.vague_desc = desc;}
     public boolean isKnown() {
         return known;

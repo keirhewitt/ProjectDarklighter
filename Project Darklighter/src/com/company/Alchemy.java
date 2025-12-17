@@ -118,50 +118,50 @@ public class Alchemy {
         /**
          * ================ RECIPES ======================
          */
-        mini_health_plus[0]= db_.comfrey_root;
-        mini_health_plus[1]= db_.rat_tail;
+        mini_health_plus[0]=        DB_.getIngredient("Comfrey Root");
+        mini_health_plus[1]=        DB_.getIngredient("Rat's Tail");
 
-        weapon_damage_oil_plus[0]= db_.holly;
-        weapon_damage_oil_plus[1]= db_.cadmia;
-        weapon_damage_oil_plus[2]= db_.dram_soot;
+        weapon_damage_oil_plus[0]=  DB_.getIngredient("Holly");
+        weapon_damage_oil_plus[1]=  DB_.getIngredient("Cadmia");
+        weapon_damage_oil_plus[2]=  DB_.getIngredient("Dram Soot");
 
-        mini_defence_plus[0]=db_.viruscea;
-        mini_defence_plus[1]=db_.dram_soot;
-        mini_defence_plus[2]=db_.chalk;
+        mini_defence_plus[0]=       DB_.getIngredient("Viruscea");
+        mini_defence_plus[1]=       DB_.getIngredient("Dram Soot");
+        mini_defence_plus[2]=       DB_.getIngredient("Chalk");
 
-        mini_defence_minus[0]=db_.crypt_shrooms;
-        mini_defence_minus[1]=db_.dram;
-        mini_defence_minus[2]=db_.wormgrass;
+        mini_defence_minus[0]=      DB_.getIngredient("Crypt Shrooms");
+        mini_defence_minus[1]=      DB_.getIngredient("Dram");
+        mini_defence_minus[2]=      DB_.getIngredient("Wormgrass");
 
-        potent_poison[0]=db_.toadstools;
-        potent_poison[1]=db_.bear_fat;
-        potent_poison[2]=db_.cadmia;
+        potent_poison[0]=           DB_.getIngredient("Toadstools");
+        potent_poison[1]=           DB_.getIngredient("Bear Fat");
+        potent_poison[2]=           DB_.getIngredient("Cadmia");
 
-        mini_poison[0]=db_.glowing_nettle;
-        mini_poison[1]=db_.cloves;
+        mini_poison[0]=             DB_.getIngredient("Glowing Nettle");
+        mini_poison[1]=             DB_.getIngredient("Cloves");
 
-        mini_intelligence_plus[0]=db_.asptongue_mold;
-        mini_intelligence_plus[1]=db_.tess_essence;
+        mini_intelligence_plus[0]=  DB_.getIngredient("Asptongue Mold");
+        mini_intelligence_plus[1]=  DB_.getIngredient("Tess Essence");
 
-        mini_intelligence_minus[0]=db_.asptongue_mold;
-        mini_intelligence_minus[1]=db_.tess_essence;
-        mini_intelligence_minus[2]=db_.anise;
+        mini_intelligence_minus[0]= DB_.getIngredient("Asptongue Mold");
+        mini_intelligence_minus[1]= DB_.getIngredient("Tess Essence");
+        mini_intelligence_minus[2]= DB_.getIngredient("Anise");
 
-        mini_dexterity_plus[0]=db_.lemon;
-        mini_dexterity_plus[1]=db_.eyk_de_velle_blossom;
-        mini_dexterity_plus[2]=db_.cinnamon;
+        mini_dexterity_plus[0]=     DB_.getIngredient("Lemon");
+        mini_dexterity_plus[1]=     DB_.getIngredient("Eyk De Velle Blossom");
+        mini_dexterity_plus[2]=     DB_.getIngredient("Cinnamon");
 
-        mini_dexterity_minus[0]=db_.caraway_seed;
-        mini_dexterity_minus[1]=db_.tsuebell;
-        mini_dexterity_minus[2]=db_.glowing_nettle;
+        mini_dexterity_minus[0]=    DB_.getIngredient("Caraway Seed");
+        mini_dexterity_minus[1]=    DB_.getIngredient("Tsuebell");
+        mini_dexterity_minus[2]=    DB_.getIngredient("Glowing Nettle");
 
-        mini_strength_plus[0]=db_.eyk_de_velle_blossom;
-        mini_strength_plus[1]=db_.ghostly_matter;
-        mini_strength_plus[2]=db_.mandrake;
+        mini_strength_plus[0]=      DB_.getIngredient("Eyk De Velle Blossom");
+        mini_strength_plus[1]=      DB_.getIngredient("Ghostly Matter");
+        mini_strength_plus[2]=      DB_.getIngredient("Mandrake");
 
-        mini_strength_minus[0]=db_.bunchweed;
-        mini_strength_minus[0]=db_.graymold;
-        mini_strength_minus[0]=db_.tess_essence;
+        mini_strength_minus[0]=     DB_.getIngredient("Bunchweed");
+        mini_strength_minus[1]=     DB_.getIngredient("Graymold");
+        mini_strength_minus[2]=     DB_.getIngredient("Tess Essence");
 
         // viruscea, dram soot + chalk          > + mini defence@   ###
         // crypt shrooms, dram, wormgrass       > - mini defence@  ###
@@ -203,10 +203,7 @@ public class Alchemy {
      * @return
      */
     public boolean is_formula_known(Formula formula) {
-        if (known_recipes.contains(formula)) {
-            return true;
-        }
-        return false;
+        return known_recipes.contains(formula);
     }
 
     /**

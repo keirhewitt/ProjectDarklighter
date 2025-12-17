@@ -91,7 +91,7 @@ public class Item implements java.io.Serializable{
     public ItemType[] getItemType() {return itemType;}
 
     /**
-     * Soak and item and change it's integrity
+     * Soak and item and change its integrity
      * Weight, status as FUEL potentially, add absorbed liquid property
      * @param liquid
      * @return boolean
@@ -144,7 +144,9 @@ public class Item implements java.io.Serializable{
     public String get_writings() { return writings; }
 
     // Returns weapon weight in the format of String (to include 'kg')
-    public String getWeight() { return String.format("%.2f", weight) + " kg"; }
+    public Double getWeight() { return this.weight; }
+
+    public String showWeight() { return String.format("%.2f", weight) + " kg"; }
 
     public String returnValue() { return value + " g"; }
 
@@ -193,28 +195,121 @@ public class Item implements java.io.Serializable{
     public void remove_formula() { this.contains_formula = false; }
 
     public void print_to_string() {
-        String desc = "";
-        if (this.description.lastIndexOf(this.description.charAt(this.description.length()-1)) > 60) {
-            desc = this.description
-                    .substring(0, this.description.charAt(60))
-                    + "|"+'\n'+"| " +
-                    this.description
-                            .substring(this.description.charAt(60));
-        } else {
-            desc = this.description;
+        final int DESC_WIDTH = 61; // Width for description text inside the box
+
+        try {
+            String wrappedDesc = wrapText(this.description, DESC_WIDTH);
+
+            StringBuilder sb = new StringBuilder();
+
+            sb.append(String.format(
+                    "+--------------------------------+---------+-----------+----------+%n"));
+
+            // Header row
+            sb.append(String.format(
+                    "| %-30s | %-7s | %-9s | %-8s |%n",
+                    "Name", "Value", "Weight", "Quantity"
+            ));
+            sb.append(String.format(
+                    "+--------------------------------+---------+-----------+----------+%n"));
+
+            // Item row
+            sb.append(String.format(
+                    "| %-30s | %-7s | %-9s | %-8s |%n",
+                    this.getName(),
+                    String.valueOf(this.getValue()),
+                    String.valueOf(this.getWeight()),
+                    String.valueOf(this.getQuantity())
+            ));
+
+            // ---------------------------
+            // 2. DESCRIPTION BOX
+            // ---------------------------
+            sb.append(String.format("+-----------------------------------------------------------------+%n"));
+
+            // Plain description header
+            sb.append(String.format("| %-63s |%n", "Description"));
+            sb.append(String.format("+-----------------------------------------------------------------+%n"));
+
+            // Wrap description
+            for (String line : wrappedDesc.split("\n")) {
+                sb.append(String.format("| %-63s |%n", line));
+            }
+
+            sb.append(String.format("+-----------------------------------------------------------------+%n"));
+
+            // ---------------------------
+            // 3. APPLY ANSI STYLES
+            // ---------------------------
+            String output = sb.toString();
+
+            // Style table header row
+            output = output.replace(
+                    "| Name                           | Value   | Weight    | Quantity |",
+                    String.format(
+                            "| %-43s | %-11s | %-13s | %-12s |",
+                            StyleHelper.style("Name", StyleHelper.BOLD, StyleHelper.BLUE),
+                            StyleHelper.style("Value", StyleHelper.BOLD, StyleHelper.CYAN),
+                            StyleHelper.style("Weight", StyleHelper.BOLD, StyleHelper.CYAN),
+                            StyleHelper.style("Quantity", StyleHelper.BOLD, StyleHelper.CYAN)
+                    )
+            );
+
+            // Style description header
+            output = output.replace(
+                    "| Description                                                      |",
+                    "| " + StyleHelper.style("Description", StyleHelper.BOLD, StyleHelper.YELLOW)
+                            + "                                                      |"
+            );
+
+            // ---------------------------
+            // 4. PRINT TABLE
+            // ---------------------------
+            System.out.print(output);
+
+        } catch (Exception e) {
+            System.out.println("Error printing item to string: " + this.getName());
+            throw e;
         }
-        System.out.format("+--------------------------------+---------+-----------+----------+%n");
-        System.out.format("| Name                           | Value   | Weight    | Quantity |%n");
-        System.out.format("+--------------------------------+---------+-----------+----------+%n");
-        System.out.format(leftAlignFormat,
-                this.getName(),
-                this.getValue(),
-                this.getWeight(),
-                this.getQuantity(),
-                IO.T_IT+desc+IO.T_IT_RS
-        );
-        System.out.format("+--------------------------------+---------+-----------+----------+%n");
     }
+
+
+
+    // Helper to build the styled 4-column header safely
+    public static String formattedAsTableHeader(String v, String w, String q) {
+        return String.format(
+                "| %-30s | %-7s | %-9s | %-8s |",
+                StyleHelper.style("Name", StyleHelper.BOLD, StyleHelper.BLUE),
+                StyleHelper.style(v, StyleHelper.BOLD, StyleHelper.CYAN),
+                StyleHelper.style(w, StyleHelper.BOLD, StyleHelper.CYAN),
+                StyleHelper.style(q, StyleHelper.BOLD, StyleHelper.CYAN)
+        );
+    }
+
+
+    private String wrapText(String text, int width) {
+        StringBuilder sb = new StringBuilder();
+        int pos = 0;
+
+        while (pos < text.length()) {
+            int end = Math.min(pos + width, text.length());
+
+            // Try not to cut words
+            if (end < text.length() && text.charAt(end) != ' ') {
+                int space = text.lastIndexOf(' ', end);
+                if (space > pos) end = space;
+            }
+
+            sb.append(text, pos, end).append("\n");
+
+            // Skip trailing spaces
+            pos = end;
+            while (pos < text.length() && text.charAt(pos) == ' ') pos++;
+        }
+
+        return sb.toString().trim();
+    }
+
     public void print_to_string_healing() {
         System.out.format("+-----------------------+-------------------------------------------+--------------+----------------+----------+%n");
         System.out.format("| Name                  | Description                               | Healing Item | Healing Amount | Quantity |%n");
@@ -245,14 +340,16 @@ public class Item implements java.io.Serializable{
     }
 
     public void print_to_string_armour_shield() {
+        if (this instanceof Armour) {
+            String type;
 
-        String type = "";
-
-        if (this instanceof Armour || this instanceof Shield) {
-            if (((Armour) this) instanceof Armour) {
-                if (((Armour) this).headArmour()) {type= "Head";}
-                else {type="Chest";}
-            } else {type="Shield";}
+            if (this instanceof Shield) {
+                type = "Shield";
+            } else if (((Armour) this).headArmour()) {
+                type = "Head";
+            } else {
+                type = "Chest";
+            }
 
             System.out.format("+-------------------------------------+---------------+------------+------------+%n");
             System.out.format("| Name                                | Armour Type   | Durability | Weight     |%n");

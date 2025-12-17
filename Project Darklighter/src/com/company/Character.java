@@ -1,7 +1,5 @@
 package com.company;
 
-import javax.swing.text.SimpleAttributeSet;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -55,7 +53,7 @@ public class Character implements Combat, java.io.Serializable  {
     private String type;                           // Human/Goblin/Rat/etc
     private Weapon equipped_weapon;                // Fists or a weapon
     private Scripture active_scripture;            // What current scripture they have active
-    private Weapon fists = new Weapon("Fists", AttackType.UNARMED, 0.00, 3, new ItemType[]{ItemType.HITS});
+    private Weapon fists = new Weapon("Fists", "", AttackType.UNARMED, 0.00, 3, new ItemType[]{ItemType.HITS});
 
     /**
         Stats
@@ -262,10 +260,7 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     public boolean isEquipped(Item item) {
-        if (item == chest || item == head || item == equipped_weapon || item == off_hand) {
-            return true;
-        }
-        return false;
+        return item == chest || item == head || item == equipped_weapon || item == off_hand;
     }
 
     public void unequip_shield() {  this.off_hand = null;   }
@@ -292,21 +287,12 @@ public class Character implements Combat, java.io.Serializable  {
         int total = 0;
 
         for (Stat s: stats) {
-            if (!s.getName().toLowerCase().equals("health")) {
+            if (!s.getName().equalsIgnoreCase("health")) {
                 total += s.getStat_level();
             }
         }
 
         return total / 10;
-
-    }
-    public Stat get_stat(String statname) {
-        for (Stat s: stats) {
-            if (s.getName().toLowerCase().equals(statname.toLowerCase())) {
-                return s;
-            }
-        }
-        return null;
     }
 
     public void set_off_hand(Item item) { this.off_hand = item; }
@@ -360,22 +346,19 @@ public class Character implements Combat, java.io.Serializable  {
 
     /**
      * Consume a Formula as long as it is not an Item Formula
-     *
+     * <p>
      * Will return false if Formula is item formula
      *
      * @param formula - Formula to be consumed
-     * @return - boolean
      */
-    public boolean consume_formula(Formula formula) {
+    public void consume_formula(Formula formula) {
         if (!formula.isItem_formula()) {
             System.out.println("Throwing your head back, you hastily ingest the " +
                     formula.getName() +
                     ", contorting your expression at the taste.");
             add_status_effect(get_effect_from_alchemy(formula));
             inventory.replace_with(formula.getContainer(), formula);
-            return true;
         }
-        return false;
     }
 
     public boolean is_equipped(Item i) {
@@ -431,10 +414,7 @@ public class Character implements Combat, java.io.Serializable  {
      * @return
      */
     public boolean weapon_has_formula(Weapon w) {
-        if (w.getCurrent_effect() != null) {
-            return true;
-        }
-        return false;
+        return w.getCurrent_effect() != null;
     }
     /**
      * When a weapon attacks, pass the Formula from it through here to get the StatusEffect it
@@ -515,7 +495,7 @@ public class Character implements Combat, java.io.Serializable  {
                      || set.getKey().getType() == StatusEffectType.STATIC_PLUS) {        // Process static status effects
                         reset_stat_static_effect(set.getKey());                          // Reset affected stat
                     }
-                    System.out.println("    - " + this.name + "'s " +IO.T_R + set.getKey().getName() +IO.T_RS + " has expired.");
+                    System.out.println("    - " + this.name + "'s " + StyleHelper.style(set.getKey().getName(), StyleHelper.RED) + " has expired.");
                     active_status_effects.remove(set.getKey(), set.getValue());          // Remove progressive effects
 
                 }
@@ -531,9 +511,9 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void process_static_status_effects(StatusEffect statusEffect) {
         for (Stat s: this.stats) {
-            if (s.getName().toLowerCase()
-                    .equals(statusEffect.getStat_affected()
-                            .getName().toLowerCase())) {
+            if (s.getName()
+                    .equalsIgnoreCase(statusEffect.getStat_affected()
+                            .getName())) {
                 if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {
                     s.decreaseStatLevel(statusEffect.getAmount_per_turn());                 // If it's a static minus, add the value back on to the stat
                 } else {
@@ -550,9 +530,9 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void reset_stat_static_effect(StatusEffect statusEffect) {
         for (Stat s: this.stats) {
-            if (s.getName().toLowerCase()
-                    .equals(statusEffect.getStat_affected()
-                            .getName().toLowerCase())) {
+            if (s.getName()
+                    .equalsIgnoreCase(statusEffect.getStat_affected()
+                            .getName())) {
                 if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {
                     s.increaseStatLevel(statusEffect.getAmount_per_turn());                 // If it's a static minus, add the value back on to the stat
                 } else {
@@ -569,9 +549,9 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void process_status_effects(StatusEffect statusEffect) {
         for (Stat s: this.stats) {
-            if (s.getName().toLowerCase().
-                    equals(statusEffect.getStat_affected()
-                            .getName().toLowerCase())) {
+            if (s.getName().
+                    equalsIgnoreCase(statusEffect.getStat_affected()
+                            .getName())) {
 
                 if (statusEffect.getType() == StatusEffectType.MINUS_PROGRESSIVE) {
                     s.decreaseStatLevel(statusEffect.getAmount_per_turn());                    // Minus [amount] each turn
@@ -600,8 +580,7 @@ public class Character implements Combat, java.io.Serializable  {
      * @return StatusEffect
      */
     public StatusEffect stat_debuff(Stat stat, int amount, int num_turns) {
-        StatusEffect stat_debuff = new StatusEffect(stat.getName() + " Debuff", StatusEffectType.STATIC_MINUS, stat, amount, num_turns);
-        return stat_debuff;
+        return new StatusEffect(stat.getName() + " Debuff", StatusEffectType.STATIC_MINUS, stat, amount, num_turns);
     }
 
     /**
@@ -612,8 +591,7 @@ public class Character implements Combat, java.io.Serializable  {
      * @return StatusEffect
      */
     public StatusEffect stat_buff(Stat stat, int amount, int num_turns) {
-        StatusEffect stat_buff = new StatusEffect(stat.getName() + " Buff", StatusEffectType.STATIC_PLUS, stat, amount, num_turns);
-        return stat_buff;
+        return new StatusEffect(stat.getName() + " Buff", StatusEffectType.STATIC_PLUS, stat, amount, num_turns);
     }
 
     /**
@@ -911,25 +889,25 @@ public class Character implements Combat, java.io.Serializable  {
 
         }
 
-        if ( attack_type.getName().toLowerCase().equals("punch") )
+        if ( attack_type.getName().equalsIgnoreCase("punch") )
         {
-            System.out.println(attacker.getName() + " throws a punch !");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " throws a punch !"));
         }
-        if ( attack_type.getName().toLowerCase().equals("slash") )
+        else if ( attack_type.getName().equalsIgnoreCase("slash") )
         {
-            System.out.println(attacker.getName() + " slashes their blade towards " + defender.getName() + "!");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " slashes their blade towards " + defender.getName() + "!"));
         }
-        else if ( attack_type.getName().toLowerCase().equals("stab") )
+        else if ( attack_type.getName().equalsIgnoreCase("stab") )
         {
-            System.out.println(attacker.getName() + " stabs at " + defender.getName() + "!");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " stabs at " + defender.getName() + "!"));
         }
-        else if ( attack_type.getName().toLowerCase().equals("crush") )
+        else if ( attack_type.getName().equalsIgnoreCase("crush") )
         {
-            System.out.println(attacker.getName() + " attempts to crush " + defender.getName() + "!");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " attempts to crush " + defender.getName() + "!"));
         }
-        else if ( attack_type.getName().toLowerCase().equals("pirouette strike") )
+        else if ( attack_type.getName().equalsIgnoreCase("pirouette strike") )
         {
-            System.out.println(attacker.getName()+ " skillfully pirouettes into a slashing strike..");
+            System.out.println(StyleHelper.attack_message(attacker.getName()+ " skillfully pirouettes into a slashing strike.."));
             if (damage > 0)
             {
                 bonus_damage = (int)(d1.manualDiceRoll(dexterity.statRoll())/3 + 1);
@@ -941,11 +919,15 @@ public class Character implements Combat, java.io.Serializable  {
                 }
             }
         }
-        else if ( attack_type.getName().toLowerCase().equals("maul") )
+        else if ( attack_type.getName().equalsIgnoreCase("maul") )
         {
-            System.out.println(attacker.getName() + " brings their "
-                    + attacker.getEquipped_weapon().getName()
-                    + " down upon " + defender.getName() + " in a crushing blow!");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName() + " brings their "
+                        + attacker.getEquipped_weapon().getName()
+                        + " down upon " + defender.getName() + " in a crushing blow!"
+                    )
+            );
             if (damage > 0)
             {
                 bonus_damage = (int)(d1.manualDiceRoll(strength.statRoll())/3 + 1);
@@ -957,10 +939,17 @@ public class Character implements Combat, java.io.Serializable  {
                 }
             }
         }
-        else if ( attack_type.getName().toLowerCase().equals("lunging stab") )
+        else if ( attack_type.getName().equalsIgnoreCase("lunging stab") )
         {
-            System.out.println(attacker.getName() + " quickly exerts their body and thrusts their blade" +
-                    " towards the midriff of " + defender.getName()+ "!");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName()
+                                    + " quickly exerts their body and thrusts their blade"
+                                    + " towards the midriff of "
+                                    + defender.getName()
+                                    + "!"
+                    )
+            );
             if (damage > 0)
             {
                 bonus_damage = (int)(d1.manualDiceRoll(dexterity.statRoll())/4 + 3);
@@ -972,19 +961,31 @@ public class Character implements Combat, java.io.Serializable  {
                 }
             }
         }
-        else if ( attack_type.getName().toLowerCase().equals("steadfast block") )
+        else if ( attack_type.getName().equalsIgnoreCase("steadfast block") )
         {
-            System.out.println(attacker.getName() + " assumes a defensive position, raising their shield " +
-                    "in anticipation of an attack.");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName()
+                                    + " assumes a defensive position, raising their shield "
+                                    + "in anticipation of an attack."
+                    )
+            );
 
             // No roll chance for steadfast_block
             statusEffect = steadfast_block.getStatusEffect();         // FOR 1 TURN
             attack = false;
         }
-        else if ( attack_type.getName().toLowerCase().equals("spinning kick") )
+        else if ( attack_type.getName().equalsIgnoreCase("spinning kick") )
         {
-            System.out.println(attacker.getName() + " launches from their standing position and sends a swinging kick" +
-                    " towards the head of " + defender.getName() + "!");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName()
+                                    + " launches from their standing position and sends a swinging kick"
+                                    + " towards the head of "
+                                    + defender.getName()
+                                    + "!"
+                    )
+            );
 
             if (damage > 0)
             {
@@ -998,9 +999,9 @@ public class Character implements Combat, java.io.Serializable  {
             }
 
         }
-        else if ( attack_type.getName().toLowerCase().equals("smite") )
+        else if ( attack_type.getName().equalsIgnoreCase("smite") )
         {
-            System.out.println(attacker.getName() + " smites their opponent with " + attacker.getEquipped_weapon().getName() + "!");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " smites their opponent with " + attacker.getEquipped_weapon().getName() + "!"));
             if (damage > 0)
             {
                 bonus_damage = (int)(d1.manualDiceRoll((strength.statRoll()) / 4) + 6);
@@ -1013,9 +1014,9 @@ public class Character implements Combat, java.io.Serializable  {
             }
 
         }
-        else if ( attack_type.getName().toLowerCase().equals("haymaker") )
+        else if ( attack_type.getName().equalsIgnoreCase("haymaker") )
         {
-            System.out.println(attacker.getName() + " throws a haymaker towards " + defender.getName() + "!");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " throws a haymaker towards " + defender.getName() + "!"));
 
             if (damage > 0)
             {
@@ -1029,9 +1030,9 @@ public class Character implements Combat, java.io.Serializable  {
             }
 
         }
-        else if ( attack_type.getName().toLowerCase().equals("shield bash") )
+        else if ( attack_type.getName().equalsIgnoreCase("shield bash") )
         {
-            System.out.println(attacker.getName() + " bashes " + defender.getName() + " with their shield!");
+            System.out.println(StyleHelper.attack_message(attacker.getName() + " bashes " + defender.getName() + " with their shield!"));
 
             if (damage > 0)
             {
@@ -1043,10 +1044,16 @@ public class Character implements Combat, java.io.Serializable  {
             }
 
         }
-        else if ( attack_type.getName().toLowerCase().equals("upward slash") )
+        else if ( attack_type.getName().equalsIgnoreCase("upward slash") )
         {
-            System.out.println(attacker.getName() + " angles their sword towards " + defender.getName() + " and slices upwards " +
-                    "with great force!");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName()
+                                    + " angles their sword towards "
+                                    + defender.getName()
+                                    + " and slices upwards with great force!"
+                    )
+            );
 
             if (damage > 0)
             {
@@ -1060,10 +1067,18 @@ public class Character implements Combat, java.io.Serializable  {
             }
 
         }
-        else if ( attack_type.getName().toLowerCase().equals("hermes rush") )
+        else if ( attack_type.getName().equalsIgnoreCase("hermes rush") )
         {
-            System.out.println(attacker.getName() + " darts forward with godly might and thrusts " +
-                    "their " + attacker.getEquipped_weapon().getName() + " into " + defender.getName() + "!");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName()
+                                    + " darts forward with godly might and thrusts their "
+                                    + attacker.getEquipped_weapon().getName()
+                                    + " into "
+                                    + defender.getName()
+                                    + "!"
+                    )
+            );
 
             if (damage > 0)
             {
@@ -1076,10 +1091,16 @@ public class Character implements Combat, java.io.Serializable  {
             }
 
         }
-        else if ( attack_type.getName().toLowerCase().equals("combat profile") )
+        else if ( attack_type.getName().equalsIgnoreCase("combat profile") )
         {
-            System.out.println(attacker.getName() + " analyses "+ defender.getName() + " and identifies" +
-                    " their weaknesses.");
+            System.out.println(
+                    StyleHelper.attack_message(
+                            attacker.getName()
+                                    + " analyses "
+                                    + defender.getName()
+                                    + " and identifies their weaknesses."
+                    )
+            );
 
             // REVEAL DEFENDERS WEAKNESSES
             defender.show_character_resistances();
@@ -1101,25 +1122,41 @@ public class Character implements Combat, java.io.Serializable  {
 
                 damage = 0;
 
-                System.out.println(attacker.getName() +
-                        " does no damage to " + defender.getName()
-                        );
+                System.out.println(
+                        StyleHelper.attack_miss_message(
+                                attacker.getName()
+                                        + " does no damage to "
+                                        + defender.getName()
+                        )
+                );
             } else if (damage > defender.getHealth().getStat_level()) {
 
                 damage = defender.getHealth().getStat_level();
 
-                System.out.println(attacker.getName() +
-                        " finishes " + defender.getName() +
-                        " with " + attacker.getEquipped_weapon().getName() +
-                        "!");
+                System.out.println(
+                        StyleHelper.damage_message(
+                                attacker.getName()
+                                        + " finishes "
+                                        + defender.getName()
+                                        + " with "
+                                        + attacker.getEquipped_weapon().getName()
+                                        + "!"
+                        )
+                );
                 defender.loseHealth(damage);
 
             } else {
 
-                System.out.println(attacker.getName() +
-                        " deals "
-                        + damage + " damage to " +
-                        defender.getName() + "!");
+                System.out.println(
+                        StyleHelper.damage_message(
+                                attacker.getName()
+                                        + " deals "
+                                        + damage
+                                        + " damage to "
+                                        + defender.getName()
+                                        + "!"
+                        )
+                );
                 defender.loseHealth(damage);
 
             }

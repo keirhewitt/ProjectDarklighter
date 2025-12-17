@@ -68,6 +68,12 @@ public class Religion implements java.io.Serializable {
             6,
             0);
 
+    private Scripture hermes = new Scripture("Hermes",
+            "A messenger breezes across the sand with divine focus; his wings contorted and stretched backwards in the movement",
+            "Greek Gods",
+            1,
+            2);
+
     public Religion() {
         scripture.add(cain);
         scripture.add(abel);
@@ -75,6 +81,7 @@ public class Religion implements java.io.Serializable {
         scripture.add(hades);
         scripture.add(adam);
         scripture.add(matthew);
+        scripture.add(hermes);
         active = null;
     }
 
@@ -117,4 +124,6 @@ public class Religion implements java.io.Serializable {
     public Scripture getAres() {return ares;}
 
     public Scripture getMatthew() {return matthew;}
+
+    public Scripture getHermes() {return hermes;}
 }

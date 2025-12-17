@@ -218,7 +218,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
 
     public String toString() {
-        return  "              | " + getName().toUpperCase() + '\n' +
+        return  StyleHelper.style(getName().toUpperCase(), StyleHelper.BG_RED, StyleHelper.BOLD) + '\n' +
                 "````````````````````````" + '\n' +
                 "Attack        | " + getAttack().getStat_level() + " |" + '\n' +
                 "Strength      | " + getStrength().getStat_level() + " |" + '\n' +
@@ -230,7 +230,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
                 "Max Health    | " + getMaxHealth().getStat_level() + " |" + '\n' +
                 "------------------------" + '\n' +
                 "Level:        | " + getLevel().getStat_level() + " |" + '\n' +
-                "XP:           | " + getXpReward() + " |";
+                "XP:           | " + StyleHelper.style(getXpReward(), StyleHelper.YELLOW) + " |";
     }
 
     /**

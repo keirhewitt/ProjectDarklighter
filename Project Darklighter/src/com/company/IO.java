@@ -1,6 +1,7 @@
 package com.company;
 
 import javax.sound.midi.SysexMessage;
+import javax.swing.text.Style;
 import java.io.IOException;
 import java.util.*;
 
@@ -305,8 +306,7 @@ public final class IO  implements java.io.Serializable{
      */
     public static void enter_continue() {
         System.out.println();
-        System.out.println(IO.T_Y +"Press [Enter] to continue"+IO.T_RS);
-        Darklighter.INPUT.nextLine();
+        System.out.println(StyleHelper.style("Press [Enter] to continue", StyleHelper.YELLOW));
         Darklighter.INPUT.nextLine();
     }
 
@@ -412,7 +412,6 @@ public final class IO  implements java.io.Serializable{
      * Prompts for next command
      */
     public static String standard_turn() {
-        String choice = "";
         System.out.println(Darklighter.player.getName()
                 + " [ LEVEL-"
                 + Darklighter.player.getLevel().getStat_level()
@@ -428,10 +427,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         System.out.print("Enter a command > ");
 
-        choice = Darklighter.INPUT.next();
-
-        return choice;
-
+        return readLine().trim().toLowerCase();
     }
 
     /**
@@ -1061,77 +1057,6 @@ public final class IO  implements java.io.Serializable{
     }
 
     /**
-     * Displays all of the Players healing items in their inventory
-     *
-     * Does this by calling the Inventory method 'show_healing_items()' via the Player object
-     *
-     * @param player
-     */
-    public static void show_player_healing_items(Player player) {
-        if (!player.has_healing_items()) {
-            System.out.println("You don't have any healing items!");
-        } else {
-            player.getInventory().show_healing_items();             // Calls the Inventory method via Player
-            System.out.println();
-
-            System.out.print("Select a healing item > ");
-
-            try {
-                int choice = Integer.parseInt(Darklighter.INPUT.nextLine());
-                player.heal(player
-                        .getInventory()
-                        .choose_healing_item(choice)
-                        );
-
-            } catch (IndexOutOfBoundsException ie) {
-                System.out.println();
-                System.out.println("Please choose an item from the list!");
-                show_player_healing_items(player);
-            } catch (ClassCastException ce) {
-                System.out.println();
-                System.out.println("Please enter an ID from the list!");
-                show_player_healing_items(player);
-            }
-        }
-
-    }
-
-    /**
-     * Displays all the Player's weapons in their inventory
-     *
-     * Calls the Inventory method 'show_all_weapons()'
-     *
-     * @param player
-     */
-    public static void show_player_weapons(Player player) {
-        if (!player.has_weapons()) {
-            System.out.println("You don't have any other weapons!");
-        } else {
-            player.getInventory().show_all_weapons();
-            System.out.println();
-
-            System.out.print("Select a weapon > ");
-            int choice = Integer.parseInt(Darklighter.INPUT.nextLine());
-
-            try {
-                player.setEquipped_weapon(player
-                        .getInventory()
-                        .choose_weapon(choice));
-
-                System.out.println("You equip your " + T_BL + player
-                        .getEquipped_weapon()
-                        .getName()
-                        + T_RS);
-            } catch (NullPointerException e) {
-                System.out.println();
-                System.out.println("Please choose a weapon shown in the table via ID");
-                show_player_weapons(player);
-            }
-
-        }
-    }
-
-    /**
      * Shows all relevant combat information related to the enemy
      *
      * Equipped items, abilities, active status effects
@@ -1280,16 +1205,13 @@ public final class IO  implements java.io.Serializable{
     }
 
     public static int combat_message(String message) throws IOException {
-        int response = 0;
-        String ret = "";
         System.out.println("1. Attack");
         System.out.println("2. Heal");
         System.out.println("3. Change Weapon");
         System.out.println("4. Flee");
-        System.out.println(message);
+        System.out.print(message);
         try {
-            ret = Darklighter.INPUT.next();
-            response = Integer.parseInt(ret);
+            return Integer.parseInt(readLine().trim().toLowerCase());
         } catch (ClassCastException ce) {
             System.out.println();
             System.out.println("Please enter a numeric value from the list!");
@@ -1299,7 +1221,7 @@ public final class IO  implements java.io.Serializable{
             System.out.println("Please enter a numerical value.");
             combat_message(message);
         }
-        return response;
+        return 0;
     }
 
     public static void use_currency_item(Item item) {
@@ -1804,6 +1726,14 @@ public final class IO  implements java.io.Serializable{
 
     }
 
+    public static String yesNo() {
+        return " ("
+                + StyleHelper.style("y", StyleHelper.GREEN, StyleHelper.BOLD)
+                + "/"
+                + StyleHelper.style("n", StyleHelper.RED, StyleHelper.BOLD)
+                + ")";
+    }
+
     /**
      * Prompts player with yes/no to confirm an action
      * @param message
@@ -1811,32 +1741,9 @@ public final class IO  implements java.io.Serializable{
      */
     public static boolean confirm_action(String message) {
         String ret = "";
-        System.out.println(message + " (y/n)");
+        System.out.println(message + yesNo());
         System.out.print(" > ");
 
-
-        ret = Darklighter.INPUT.next().trim().toLowerCase();
-
-        while (!ret.equals("y") && !ret.equals("n")) {
-
-            System.out.println();
-            System.out.print("Invalid input, please enter 'y' or 'n' > ");
-
-            ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
-        }
-
-        if (ret.equals("y")) {
-            return true;
-        }
-        return false;
-
-    }
-
-    public static void altar_event(Altar altar) throws InterruptedException {
-        String ret = "";
-
-        System.out.println();
-        System.out.print("You come across an altar, inspect it? (y/n) > ");
 
         ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
 
@@ -1848,6 +1755,22 @@ public final class IO  implements java.io.Serializable{
             ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
         }
 
+        return ret.equals("y");
+    }
+
+    public static void altar_event(Altar altar) throws InterruptedException {
+        System.out.print("You come across an altar, inspect it? " + yesNo() + " > ");
+
+        String ret = readLine().trim().toLowerCase();
+
+        while (!ret.equals("y") && !ret.equals("n")) {
+
+            System.out.println();
+            System.out.print("Invalid input, please enter 'y' or 'n' > ");
+
+            ret = readLine().trim().toLowerCase();
+        }
+
         if (ret.equals("y")) {
             System.out.println();
             System.out.println(altar.getDescription());
@@ -1856,7 +1779,7 @@ public final class IO  implements java.io.Serializable{
             if (altar.getScripture() != null && altar.getAlignment() != null) {
                 System.out.println("On a dusty plaque at the foot of the monument, you make out a word ... ");
                 System.out.println("... .");
-                System.out.println("'" + altar.getAlignment().toString() + "'");
+                System.out.println("'" + altar.getAlignment() + "'");
                 System.out.println();
                 System.out.print("Accept the lessons from this altar? (y/n) > ");
                 if (Darklighter.INPUT.nextLine().equals("y")) {
@@ -1866,8 +1789,7 @@ public final class IO  implements java.io.Serializable{
                     System.out.println("Alignment changed - " + Darklighter
                             .player
                             .getReligion()
-                            .get_alignment()
-                            .toString());
+                            .get_alignment());
                     if (Darklighter.player.getFaith().getStat_level() >= altar.getScripture().getFaith_level_required()) {
                         Darklighter.player.set_active_scripture(altar.getScripture());
                         System.out.println();
@@ -1899,20 +1821,24 @@ public final class IO  implements java.io.Serializable{
         }
     }
 
+    public static String readLine() {
+        String line = Darklighter.INPUT.nextLine();
+        while (line.isEmpty()) {
+            line = Darklighter.INPUT.nextLine();
+        }
+        return line;
+    }
+
     public static void pickup_event(Item item) throws IOException {
-        String ret = "";
-
         System.out.println();
-        System.out.print("You find '" + item.getName() + "', would you like to pick it up? (y/n) > ");
+        System.out.print("You find '" + StyleHelper.style(item.getName(), StyleHelper.BLUE, StyleHelper.BOLD) + "', would you like to pick it up?" + yesNo() + " > ");
 
-        ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
+        String ret = readLine().trim().toLowerCase();
 
         while (!ret.equals("y") && !ret.equals("n")) {
-
             System.out.println();
-            System.out.print("Invalid input, please enter 'y' or 'n' > ");
-
-            ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
+            System.out.print(StyleHelper.style("Invalid input, please enter 'y' or 'n' > ", StyleHelper.ITALIC));
+            ret = readLine().trim().toLowerCase();
         }
 
         if (ret.equals("y")) {
@@ -1932,9 +1858,9 @@ public final class IO  implements java.io.Serializable{
         System.out.println("What would you like to do with this?");
         System.out.println();
 
-        if (i instanceof Armour || i instanceof Shield || i instanceof Weapon) {
+        if (i instanceof Armour || i instanceof Weapon) {
 
-            if ( i instanceof Armour || i instanceof Shield) {
+            if ( i instanceof Armour) {
                 i.print_to_string_armour_shield();
             } else {
                 i.print_to_string_weapon();

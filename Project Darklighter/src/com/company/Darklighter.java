@@ -35,9 +35,15 @@ public class Darklighter  implements java.io.Serializable{
         boolean status = false;
         do {
             IO.game_intro();
-            //Thread.sleep(2000);
+
+            System.out.println("\n\n\n");
+            DB_.registerGameResources();
+            System.out.println("\n");
+
+            Thread.sleep(2000);
+
             IO.welcome();
-            //print_current_directory();
+
             String selection = INPUT.nextLine();
             switch (selection) {
                 case "1":
@@ -79,49 +85,7 @@ public class Darklighter  implements java.io.Serializable{
 
                 status = true;
 
-                //player.add_to_inventory(db_.ashblossom);           // Test purposes
-                //player.add_to_inventory(db_.boar_tusk);            // Test purposes
-                //player.add_to_inventory(db_.crypt_shrooms);        // Test purposes
-                //player.add_to_inventory(db_.kohllden);             // Test purposes
-                //player.add_to_inventory(db_.wold_pelt);            // Test purposes
-                //player.add_to_inventory(db_.comfrey_root);         // Test purposes
-                //player.add_to_inventory(db_.rat_tail);             // Test purposes
-                player.add_to_inventory(db_.eyk_de_velle_blossom); // Test purposes
-                player.add_to_inventory(db_.wormgrass);            // Test purposes
-                player.add_to_inventory(db_.viruscea);             // Test purposes
-                //player.add_to_inventory(db_.bear_fat);             // Test purposes
-                player.add_to_inventory(db_.dram_soot);            // Test purposes
-                player.add_to_inventory(db_.asptongue_mold);       // Test purposes
-                player.add_to_inventory(db_.lemon);                // Test purposes
-                player.add_to_inventory(db_.bunchweed);            // Test purposes
-                player.add_to_inventory(db_.caraway_seed);         // Test purposes
-                //player.add_to_inventory(db_.basil);                // Test purposes
-                player.add_to_inventory(db_.tsuebell);             // Test purposes
-                player.add_to_inventory(db_.glowing_nettle);       // Test purposes
-                player.add_to_inventory(db_.ghostly_matter);       // Test purposes
-                player.add_to_inventory(db_.holly);                // Test purposes
-                player.add_to_inventory(db_.tess_essence);         // Test purposes
-                player.add_to_inventory(db_.cadmia);               // Test purposes
-                //player.add_to_inventory(db_.cinnamon);             // Test purposes
-                player.add_to_inventory(db_.cloves);               // Test purposes
-                //player.add_to_inventory(db_.mandrake);             // Test purposes
-                player.add_to_inventory(db_.toadstools);           // Test purposes
-                player.add_to_inventory(db_.anise);                // Test purposes
-                player.add_to_inventory(db_.chalk);                // Test purposes
-
                 player.add_to_inventory(db_.generate_random_normal_item());
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
-                db_.generate_random_normal_item().print_to_string();
                 player.add_to_inventory(db_.generate_random_normal_item());
                 player.add_to_inventory(db_.generate_random_normal_item());
                 player.add_to_inventory(db_.generate_random_normal_item());
@@ -131,7 +95,7 @@ public class Darklighter  implements java.io.Serializable{
                 player.add_to_inventory(db_.generate_random_normal_item());
                 player.add_to_inventory(db_.generate_random_normal_item());
             }
-        } while (status == false);
+        } while (!status);
 
         game_loop(true);
 
@@ -229,6 +193,7 @@ public class Darklighter  implements java.io.Serializable{
                     System.out.println();
                     System.out.println(player.getCurrent_room());           // Prints current room object
                     Thread.sleep(2500);
+                    IO.enter_continue();
                     System.out.println("\n\n");
                     break;
                 case "f", "F":
@@ -302,8 +267,7 @@ public class Darklighter  implements java.io.Serializable{
             // Quest?
             // Religious monument/altar?
 
-        //int encounter_type = db_.random_loot_chance(6);
-        int encounter_type =1;
+        int encounter_type = db_.random_loot_chance(2);
 
         switch (encounter_type) {
             case 1:                                                     // Fight
@@ -354,16 +318,11 @@ public class Darklighter  implements java.io.Serializable{
         boolean combat = true;
         boolean player_turn = false;
         boolean enemy_turn = false;
-        int p_roll = 0;
-        int e_roll = 0;
+        int p_roll = player.roll_stat(player.getInitiative().getStat_level());
+        int e_roll = enemy.roll_stat(enemy.getInitiative().getStat_level());
         int choice = 0;
 
-        do {
-            p_roll = player.roll_stat(player.getInitiative().getStat_level());
-            e_roll = enemy.roll_stat(enemy.getInitiative().getStat_level());
-        } while (p_roll != e_roll);
-
-        if (p_roll > e_roll) {
+        if (p_roll > e_roll || p_roll == e_roll) {
             player_turn = true;
         } else {
             enemy_turn = true;
@@ -374,8 +333,6 @@ public class Darklighter  implements java.io.Serializable{
             while (player_turn) {
 
                 int attack_option = 0;
-
-                System.out.println();
 
                 IO.display_player_info();
                 player.decrease_active_status_effects();                // decreases active status effects
@@ -406,13 +363,13 @@ public class Darklighter  implements java.io.Serializable{
 
                     // Heal
                     case 2:
-                        IO.show_player_healing_items(player);
+                        player.show_player_healing_items();
                         enemy_turn = true;
                         player_turn = false;
                         break;
                         // Change Weapon
                     case 3:
-                        IO.show_player_weapons(player);
+                        player.show_player_weapons();
                         enemy_turn = true;
                         player_turn = false;
                         break;

@@ -334,7 +334,7 @@ public class Darklighter  implements java.io.Serializable{
         boolean enemy_turn = false;
         int p_roll = player.roll_stat(player.getInitiative().getStat_level());
         int e_roll = enemy.roll_stat(enemy.getInitiative().getStat_level());
-        int choice = 0;1
+        int choice = 0;
 
         if (p_roll > e_roll || p_roll == e_roll) {
             player_turn = true;

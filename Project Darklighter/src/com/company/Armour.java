@@ -50,16 +50,6 @@ public class Armour extends Item implements java.io.Serializable {
         );
     }
 
-    public void setDamage_absorption_modifier(double modifier) {
-        this.damage_absorption_modifier = modifier;
-    }
-
-    public void setArmour_durability(int durability) {
-        this.armour_durability = durability;
-    }
-
-    public void setDefence_rating(int defence_rating) { this.defence_rating = defence_rating; }
-
     //public void setArmour_type(ItemCategory type) {
         //this.armour_type = type;
     //}

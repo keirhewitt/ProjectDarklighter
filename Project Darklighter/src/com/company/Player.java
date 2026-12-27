@@ -1,6 +1,7 @@
 package com.company;
 
 import java.util.ArrayList;
+import java.util.function.IntFunction;
 
 /**
  * Player inherits from Character and contains the unique field 'current_xp' which will track xp progress over time
@@ -58,7 +59,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
      */
     public void add_xp(int amount) {
         this.current_xp += amount;
-        System.out.println("You have gained " + IO.T_BL + amount + IO.T_RS + " xp");
+        System.out.println("You have gained " + StyleHelper.BLUE + amount + StyleHelper.RESET + " xp");
         getPlayerLevel();
     }
 
@@ -109,113 +110,25 @@ public class Player extends Character implements InventoryManagement, java.io.Se
 
     public int getCurrent_pos_y() { return current_pos_y; }
 
-    public void print_room_grid() {
-        if (current_room instanceof RoomHallway) {
-            ((RoomHallway) current_room).print_grid_hallway();
-        } else if (current_room instanceof RoomRiver) {
-            ((RoomRiver) current_room).print_grid_river();
-        } else if (current_room instanceof RoomBoss) {
-            // print boss
-        } else {
-            current_room.print_grid();
-        }
-    }
-
+    public void print_room_grid() { current_room.print_grid(); }
 
     /**
-     * --- Movement
+     * --- Movement (the room decides if the player can move, and tells them if not)
      */
     public void move_north() {
-
-        if (current_room instanceof RoomHallway) {
-            if (((RoomHallway) current_room).check_north_hallway()) {
-                current_pos_x -= 1;
-            }
-
-        } else if (current_room instanceof RoomRiver) {
-            if (((RoomRiver) current_room).check_river_north()) {
-                current_pos_x-=1;
-            }
-
-        } else if (current_room instanceof RoomBoss) {
-            // Check boss room
-
-        } else {
-            if ((current_room.check_north())) {
-                current_pos_x -= 1;
-            } else {
-                System.out.println("You cannot move North!");
-            }
-        }
+        if (current_room.check_north()) { current_pos_x -= 1; }
     }
 
     public void move_east() {
-        if (current_room instanceof RoomHallway) {
-            if (((RoomHallway) current_room).check_east_hallway()) {
-                current_pos_y += 1;
-            }
-
-        } else if (current_room instanceof RoomRiver) {
-            if (((RoomRiver) current_room).check_river_east()) {
-                current_pos_y += 1;
-            }
-
-        } else if (current_room instanceof RoomBoss) {
-            // Check boss room
-
-        } else {
-            if ((current_room.check_east())) {
-                current_pos_y += 1;
-            } else {
-                System.out.println("You cannot move East!");
-            }
-        }
+        if (current_room.check_east()) { current_pos_y += 1; }
     }
 
     public void move_west() {
-        if (current_room instanceof RoomHallway) {
-            if (((RoomHallway) current_room).check_west_hallway()) {
-                current_pos_y -= 1;
-            }
-
-        } else if (current_room instanceof RoomRiver) {
-            if (((RoomRiver) current_room).check_river_west()) {
-                current_pos_y -= 1;
-            }
-
-        } else if (current_room instanceof RoomBoss) {
-            // Check boss room
-
-        } else {
-            if ((current_room.check_west())) {
-                current_pos_y -= 1;
-            } else {
-                System.out.println("You cannot move West!");
-            }
-        }
+        if (current_room.check_west()) { current_pos_y -= 1; }
     }
 
     public void move_south() {
-        if (current_room instanceof RoomHallway) {
-            if (((RoomHallway) current_room).check_south_hallway()) {
-                current_pos_x += 1;
-            }
-
-        } else if (current_room instanceof RoomRiver) {
-            if (((RoomRiver) current_room).check_river_south()) {
-                current_pos_x+=1;
-            }
-
-        } else if (current_room instanceof RoomBoss) {
-            // Check boss room
-
-        } else {
-            if ((current_room.check_south())) {
-                current_pos_x += 1;
-            } else {
-                System.out.println("You cannot move South!");
-            }
-        }
+        if (current_room.check_south()) { current_pos_x += 1; }
     }
 
     public void archive_current_room() {
@@ -230,20 +143,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
      * @return true if encounter (1) or false if not (0 or 2)
      */
     public boolean is_encounter() {
-        if (current_room instanceof RoomRiver) {
-            if (current_room.check_tile(current_pos_x, current_pos_y) == 3) {
-                System.out.println("Sphinx event");
-                return true;
-            }
-        }
-        else if (current_room instanceof RoomHallway) {
-            return current_room.check_tile(current_pos_x, current_pos_y) == 1;
-        }
-
-        else  {
-            return current_room.check_tile(current_pos_x, current_pos_y) == 1;
-        }
-        return false;
+        return current_room.is_encounter(current_pos_x, current_pos_y);
     }
 
     /**
@@ -315,16 +215,9 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     // Reduced in quantity or;
     // Removed
     public void has_used(Item item) {
-        boolean duplicate = false;
-        for (Item i: getInventory().return_inventory()) {
-            if (i.getName().equals(item.getName())) {
-                if (i.getQuantity() > 1) {
-                    duplicate = true;
-                    i.decreaseQuantity(1);
-                }
-            }
-        }
-        if (!duplicate) {
+        if (item.getQuantity() > 1) {
+            item.decreaseQuantity(1);
+        } else {
             remove_from_inventory(item);
         }
     }
@@ -373,21 +266,8 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             getInventory().show_all_weapons();
             System.out.println();
 
-            System.out.print("Select a weapon > ");
-
-            try {
-                int choice = Integer.parseInt(IO.readLine().trim());
-                setEquipped_weapon(getInventory().choose_weapon(choice));
-                System.out.println("You equip your " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
-            } catch (IndexOutOfBoundsException ie) {
-                System.out.println();
-                System.out.println("Please choose an item from the list!");
-                show_player_healing_items();
-            } catch (ClassCastException ce) {
-                System.out.println();
-                System.out.println("Please enter a number from the list!");
-                show_player_healing_items();
-            }
+            setEquipped_weapon(choose_from_table("Select a weapon > ", getInventory()::choose_weapon));
+            System.out.println("You equip your " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
         }
     }
 
@@ -398,20 +278,25 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             getInventory().show_healing_items();             // Calls the Inventory method via Player
             System.out.println();
 
-            System.out.print("Select a healing item > ");
+            heal(choose_from_table("Select a healing item > ", getInventory()::choose_healing_item));
+        }
+    }
 
+    /**
+     * Keeps asking until the player enters an ID from the table they have just been shown
+     */
+    private <T extends Item> T choose_from_table(String prompt, IntFunction<T> choose) {
+        while (true) {
+            System.out.print(prompt);
             try {
-                int choice = Integer.parseInt(IO.readLine().trim());
-                heal(getInventory().choose_healing_item(choice));
-            } catch (IndexOutOfBoundsException ie) {
-                System.out.println();
-                System.out.println("Please choose an item from the list!");
-                show_player_healing_items();
-            } catch (ClassCastException ce) {
-                System.out.println();
-                System.out.println("Please enter a number from the list!");
-                show_player_healing_items();
+                T item = choose.apply(Integer.parseInt(IO.readLine().trim()));
+                if (item != null) {
+                    return item;
+                }
+            } catch (NumberFormatException e) {
+                // Not a number, so ask again below
             }
+            System.out.println("Please enter a number from the list!");
         }
     }
 
@@ -465,20 +350,6 @@ public class Player extends Character implements InventoryManagement, java.io.Se
 
     public Religion getReligion() { return religion; }
 
-    public String toString() {
-        return  StyleHelper.style(getName().toUpperCase(), StyleHelper.BG_YELLOW, StyleHelper.BOLD) + '\n' +
-                "````````````````````````" + '\n' +
-                "Attack        | " + getAttack().getStat_level() + " |" + '\n' +
-                "Strength      | " + getStrength().getStat_level() + " |" + '\n' +
-                "Defence       | " + getDefence().getStat_level() + " |" + '\n' +
-                "Dexterity     | " + getDexterity().getStat_level() + " |" + '\n' +
-                "Intelligence  | " + getIntelligence().getStat_level() + " |" + '\n' +
-                "Faith         | " + getFaith().getStat_level() + " |" + '\n' +
-                "Initiative    | " + getInitiative().getStat_level() + " |" + '\n' +
-                "Max Health    | " + getMaxHealth().getStat_level() + " |" + '\n' +
-                "------------------------" + '\n' +
-                "Level:        | " + getLevel().getStat_level() + " |";
-
-    }
+    public String toString() { return stat_table(StyleHelper.BG_YELLOW); }
 
 }

@@ -21,9 +21,6 @@ public class Character implements Combat, java.io.Serializable  {
     private Dice d1 = new Dice();
     private DB_ db_ = new DB_();
 
-    // Character's position in a room
-    private int position_x;
-    private int position_y;
 
 
     /**
@@ -43,7 +40,6 @@ public class Character implements Combat, java.io.Serializable  {
                                         */
     private HashMap<StatusEffect, Integer> active_status_effects = new HashMap<>();      // Contains status effects and Num of turns affected
 
-    private Alchemy alchemy;                      // Init alchemy
 
     public final ArrayList<Stat> stats = new ArrayList<>();                 // ArrayList of all Stat's
     private final HashMap<Ability, Boolean> abilities = new HashMap<>();    // HashMap of Ability/Boolean - whether they can use them
@@ -83,7 +79,6 @@ public class Character implements Combat, java.io.Serializable  {
     /**
          Body parts
                         */
-    private Weapon main_hand = fists;               // Main hand can only be Weapons
     private Item off_hand = null;                   // This can either be a Weapon or a Shield (Item main class as standard)
     private Armour chest = null;                    // Null if no Armour is equipped
     private Armour head = null;                     // Null if no Armour is equipped
@@ -180,7 +175,6 @@ public class Character implements Combat, java.io.Serializable  {
         this.name = name;
         this.type = type;
         inventory = null;
-        alchemy = new Alchemy();
         equipped_weapon = fists;
         active_scripture = null;
         stats.add(attack);
@@ -196,10 +190,6 @@ public class Character implements Combat, java.io.Serializable  {
         this.setLevel(calculate_level());
         init_abilities_array();
     }
-
-    public int getPosition_x() { return position_x; }
-
-    public int getPosition_y() { return position_y; }
 
     public Stat getDefence() {
         return defence;
@@ -297,17 +287,7 @@ public class Character implements Combat, java.io.Serializable  {
 
     public void set_off_hand(Item item) { this.off_hand = item; }
 
-    public void set_main_hand(Weapon weapon) { this.main_hand = weapon; }
-
-    public void setPosition(int x, int y) { this.position_x=x; this.position_y=y; }
-
-    public void increaseLevel(int amount) { this.level.increaseStatLevel(amount); }
-
     public void setType(String type) { this.type = type; }
-
-    public void setName(String name) {
-        this.name = name;
-    }
 
     /**
      * This will initialise the inventory with option for no. of slots
@@ -356,13 +336,15 @@ public class Character implements Combat, java.io.Serializable  {
             System.out.println("Throwing your head back, you hastily ingest the " +
                     formula.getName() +
                     ", contorting your expression at the taste.");
-            add_status_effect(get_effect_from_alchemy(formula));
+            StatusEffect effect = get_effect_from_alchemy(formula);
+            if (effect != null) {
+                add_status_effect(effect);
+            } else if ("health".equals(formula.getStat_affected())) {       // Health potions heal straight away
+                gainHealth(formula.getAmount_affected());
+                System.out.println(getName() + " healed for " + StyleHelper.style(formula.getAmount_affected(), StyleHelper.GREEN) + " hp!");
+            }
             inventory.replace_with(formula.getContainer(), formula);
         }
-    }
-
-    public boolean is_equipped(Item i) {
-        return head.equals(i) || chest.equals(i) || main_hand.equals(i) || off_hand.equals(i);
     }
 
     /**
@@ -409,14 +391,6 @@ public class Character implements Combat, java.io.Serializable  {
 
 
     /**
-     * Checks if the weapon has a Formula applied to it
-     * @param w
-     * @return
-     */
-    public boolean weapon_has_formula(Weapon w) {
-        return w.getCurrent_effect() != null;
-    }
-    /**
      * When a weapon attacks, pass the Formula from it through here to get the StatusEffect it
      * will inflict on the opponent from the Formula
      * @param f - Weapon Formula
@@ -424,28 +398,19 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public StatusEffect get_effect_from_alchemy(Formula f) {
 
-        if (f.getName().equals("Elixir of Might")) {
-            return e_might;
-        } else if (f.getName().equals("Draught of Frailty")) {
-            return d_frailty;
-        } else if (f.getName().equals("Menial Poison")) {
-            return menial_p;
-        } else if (f.getName().equals("Vigorous Poison")) {
-            return vigorous_p;
-        } else if (f.getName().equals("Discernment Essence")) {
-            return discernment_e;
-        } else if (f.getName().equals("Fleet-Foot Elixir")) {
-            return f_foot_elixir;
-        } else if (f.getName().equals("Club-Foot Concoction")) {
-            return c_foot_con;
-        } else if (f.getName().equals("Potion of Thick-Skin")) {
-            return p_thick_skin;
-        } else if (f.getName().equals("Potion of Diminutive Size")) {
-            return p_dim_size;
-        } else if (f.getName().equals("Weed-Brain Concoction")) {
-            return weed_brain;
+        switch (f.getName()) {
+            case "Elixir of Might":             return e_might;
+            case "Draught of Frailty":          return d_frailty;
+            case "Menial Poison":               return menial_p;
+            case "Vigorous Poison":             return vigorous_p;
+            case "Discernment Essence":         return discernment_e;
+            case "Fleet-Foot Elixir":           return f_foot_elixir;
+            case "Club-Foot Concoction":        return c_foot_con;
+            case "Potion of Thick-Skin":        return p_thick_skin;
+            case "Potion of Diminutive Size":   return p_dim_size;
+            case "Weed-Brain Draught":          return weed_brain;
+            default:                            return null;
         }
-        return null;
     }
 
     /**
@@ -468,13 +433,13 @@ public class Character implements Combat, java.io.Serializable  {
             process_static_status_effects(statusEffect);
             System.out.println(this.name + " has increased their "+ statusEffect.getStat_affected().getName() + " by "
                     + statusEffect.getAmount_per_turn()
-                    + " points due to " +IO.T_P + statusEffect.getName() +IO.T_RS + "."
+                    + " points due to " +StyleHelper.PURPLE + statusEffect.getName() +StyleHelper.RESET + "."
             );
         } else if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {       // Set level to this for x turns
             process_static_status_effects(statusEffect);
             System.out.println(this.name + " has had their "+ statusEffect.getStat_affected().getName() + " reduced by "
                     + statusEffect.getAmount_per_turn()
-                    + " points due to " +IO.T_R + statusEffect.getName() +IO.T_RS + "."
+                    + " points due to " +StyleHelper.RED + statusEffect.getName() +StyleHelper.RESET + "."
             );
         }
     }
@@ -487,7 +452,8 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void decrease_active_status_effects() {
         if (!active_status_effects.isEmpty()) {
-            for (Map.Entry<StatusEffect, Integer> set : active_status_effects.entrySet()) {
+            // Loop over a copy, since expired effects are removed as we go
+            for (Map.Entry<StatusEffect, Integer> set : new ArrayList<>(active_status_effects.entrySet())) {
                 process_status_effects(set.getKey());                                    // Process the status effect, unless it's static
                 set.setValue(set.getValue() - 1);                                        // Reduce the num of turns by 1
                 if (set.getValue() == 0) {                                               // If the num of turns = 0, remove status effect
@@ -504,39 +470,27 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     /**
+     * Alters the stat for STATIC status effects
      * This is called during 'add_status_effect' so that the value is only added ONCE.
-     *
-     * Does the Stat alter for STATIC status effects
-     * @param statusEffect
      */
     public void process_static_status_effects(StatusEffect statusEffect) {
-        for (Stat s: this.stats) {
-            if (s.getName()
-                    .equalsIgnoreCase(statusEffect.getStat_affected()
-                            .getName())) {
-                if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {
-                    s.decreaseStatLevel(statusEffect.getAmount_per_turn());                 // If it's a static minus, add the value back on to the stat
-                } else {
-                    s.increaseStatLevel(statusEffect.getAmount_per_turn());                 // Else, subtract from the stat to get to the original value
-                }
-            }
-        }
+        change_affected_stat(statusEffect, statusEffect.getType() != StatusEffectType.STATIC_MINUS);
     }
 
     /**
-     * After STATIC StatusEffect expires, reset the stat to the original value
-     *
-     * @param statusEffect
+     * After STATIC StatusEffect expires, do the opposite to reset the stat to the original value
      */
     public void reset_stat_static_effect(StatusEffect statusEffect) {
+        change_affected_stat(statusEffect, statusEffect.getType() == StatusEffectType.STATIC_MINUS);
+    }
+
+    private void change_affected_stat(StatusEffect statusEffect, boolean increase) {
         for (Stat s: this.stats) {
-            if (s.getName()
-                    .equalsIgnoreCase(statusEffect.getStat_affected()
-                            .getName())) {
-                if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {
-                    s.increaseStatLevel(statusEffect.getAmount_per_turn());                 // If it's a static minus, add the value back on to the stat
+            if (s.getName().equalsIgnoreCase(statusEffect.getStat_affected().getName())) {
+                if (increase) {
+                    s.increaseStatLevel(statusEffect.getAmount_per_turn());
                 } else {
-                    s.decreaseStatLevel(statusEffect.getAmount_per_turn());                 // Else, subtract from the stat to get to the original value
+                    s.decreaseStatLevel(statusEffect.getAmount_per_turn());
                 }
             }
         }
@@ -732,9 +686,9 @@ public class Character implements Combat, java.io.Serializable  {
                             return false;
                         }
 
-                        // If Shield DEFENCE ability, does character have a shield?
-                    } else if (ability.isShield() && character.off_hand instanceof Shield){
-                        return true;
+                        // Otherwise only Shield DEFENCE abilities need anything equipped
+                    } else {
+                        return !ability.isShield() || character.off_hand instanceof Shield;
                     }
                 }
             }
@@ -772,49 +726,28 @@ public class Character implements Combat, java.io.Serializable  {
      * @return int - final damage
      */
     public int return_damage_after_armour_defense(int initial_damage, Character defender) {
-        int damage = initial_damage;
+        int damage = absorb_damage(initial_damage, defender, defender.getChestArmour());
+        return absorb_damage(damage, defender, defender.getHeadArmour());
+    }
 
-        if (defender.getChestArmour() != null && defender.getChestArmour().getArmour_durability() > 0) {
-
-            if (defender.getChestArmour().getDamage_absorption_modifier() != 0.00) {
-
-                int armour_absorption = (int) Math.floor((damage * defender.getChestArmour().getDamage_absorption_modifier()) - damage);
-
-                defender.getChestArmour().damage_armour(armour_absorption);
-
-                if (armour_absorption > 0) {
-                    System.out.println(defender.getName() + "'s " + defender.getChestArmour().getName() + " deflects " + IO.T_P + armour_absorption + IO.T_RS + " points of damage.");
-                }
-                if (defender.getChestArmour().getArmour_durability() <= 0) {
-                    System.out.println(defender.getName() + "'s " + defender.getChestArmour().getName() + " has been broken!");
-                }
-
-                damage = damage - armour_absorption;
-            }
+    /**
+     * Returns the damage left after a single piece of armour has deflected some of it
+     */
+    private int absorb_damage(int damage, Character defender, Armour armour) {
+        if (armour == null || armour.getArmour_durability() <= 0 || armour.getDamage_absorption_modifier() == 0.00) {
+            return damage;
         }
 
+        int absorption = (int) Math.floor((damage * armour.getDamage_absorption_modifier()) - damage);
+        armour.damage_armour(absorption);
 
-        if (defender.getHeadArmour() != null && defender.getHeadArmour().getArmour_durability() > 0) {
-
-            if (defender.getHeadArmour().getDamage_absorption_modifier() != 0.00) {
-
-                int head_armour_absorption = (int) Math.floor((damage * defender.getHeadArmour().getDamage_absorption_modifier()) - damage);
-
-                defender.getHeadArmour().damage_armour(head_armour_absorption);
-
-                if (head_armour_absorption > 0) {
-                    System.out.println(defender.getName() + "'s " + defender.getHeadArmour().getName() + " deflects " + IO.T_P + head_armour_absorption + IO.T_RS + " points of damage.");
-                }
-                if (defender.getHeadArmour().getArmour_durability() <= 0) {
-                    System.out.println(defender.getName() + "'s " + defender.getHeadArmour().getName() + " has been broken!");
-                }
-
-                damage = damage - head_armour_absorption;
-            }
-
+        if (absorption > 0) {
+            System.out.println(defender.getName() + "'s " + armour.getName() + " deflects " + StyleHelper.PURPLE + absorption + StyleHelper.RESET + " points of damage.");
         }
-
-        return damage;
+        if (armour.getArmour_durability() <= 0) {
+            System.out.println(defender.getName() + "'s " + armour.getName() + " has been broken!");
+        }
+        return damage - absorption;
     }
 
     /**
@@ -851,16 +784,16 @@ public class Character implements Combat, java.io.Serializable  {
      * @return Formula
      */
     public Formula get_weapon_formula() {
-        if (this.equipped_weapon.getCurrent_effect() != null) {
-            return this.equipped_weapon.getCurrent_effect();
-        }
-        return null;
+        return this.equipped_weapon.getCurrent_effect();
     }
 
 
-    public String toString() {
-        return  "              | " + name + '\n' +
-                "---------------------------" + '\n' +
+    /**
+     * Table of the character's name, stats and level
+     */
+    protected String stat_table(String name_colour) {
+        return  StyleHelper.style(getName().toUpperCase(), name_colour, StyleHelper.BOLD) + '\n' +
+                "````````````````````````" + '\n' +
                 "Attack        | " + getAttack().getStat_level() + " |" + '\n' +
                 "Strength      | " + getStrength().getStat_level() + " |" + '\n' +
                 "Defence       | " + getDefence().getStat_level() + " |" + '\n' +
@@ -869,317 +802,123 @@ public class Character implements Combat, java.io.Serializable  {
                 "Faith         | " + getFaith().getStat_level() + " |" + '\n' +
                 "Initiative    | " + getInitiative().getStat_level() + " |" + '\n' +
                 "Max Health    | " + getMaxHealth().getStat_level() + " |" + '\n' +
-                "Level:        | " + getLevel().getStat_level();
+                "------------------------" + '\n' +
+                "Level:        | " + getLevel().getStat_level() + " |";
     }
 
     // Interface methods
     @Override
     public void attack(Character attacker, Weapon weapon, Character defender, Ability attack_type) {
         int damage = 0;
-        int bonus_damage = 0;
-        boolean attack = true;
+        boolean attack = attack_type != steadfast_block && attack_type != combat_profile;   // Is it supposed to do damage?
         StatusEffect statusEffect = null;
-        Formula formula = null;
 
-        if (attack_type.getWeapon_type() != AttackType.NA) {
-
+        if (attack) {
             damage = weapon.getAttackDamage()
                     + attacker.roll_stat(attacker.getStrength().getStat_level()/2)
                     - defender.roll_stat(defender.getDefence().getStat_level()/2);
-
         }
 
-        if ( attack_type.getName().equalsIgnoreCase("punch") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " throws a punch !"));
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("slash") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " slashes their blade towards " + defender.getName() + "!"));
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("stab") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " stabs at " + defender.getName() + "!"));
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("crush") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " attempts to crush " + defender.getName() + "!"));
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("pirouette strike") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName()+ " skillfully pirouettes into a slashing strike.."));
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll(dexterity.statRoll())/3 + 1);
-                damage += bonus_damage;
+        System.out.println(StyleHelper.attack_message(attacker.getName() + attack_text(attack_type, attacker, defender)));
 
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = pirouette_strike.getStatusEffect();
-                }
+        if (attack_type == steadfast_block) {
+            statusEffect = attack_type.getStatusEffect();       // No roll chance for steadfast_block
+        } else if (attack_type == combat_profile) {
+            defender.show_character_resistances();              // Reveal defender's weaknesses
+        } else if (damage > 0) {
+            int bonus_damage = roll_bonus_damage(attack_type);
+            damage += bonus_damage;
+
+            if (bonus_damage > 0 && d1.chance_roll() < 0.3) {   // Basic attacks have no bonus or status effect
+                statusEffect = attack_type.getStatusEffect();
             }
         }
-        else if ( attack_type.getName().equalsIgnoreCase("maul") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName() + " brings their "
-                        + attacker.getEquipped_weapon().getName()
-                        + " down upon " + defender.getName() + " in a crushing blow!"
-                    )
-            );
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll(strength.statRoll())/3 + 1);
-                damage += bonus_damage;
-
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = maul.getStatusEffect();
-                }
-            }
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("lunging stab") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName()
-                                    + " quickly exerts their body and thrusts their blade"
-                                    + " towards the midriff of "
-                                    + defender.getName()
-                                    + "!"
-                    )
-            );
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll(dexterity.statRoll())/4 + 3);
-                damage += bonus_damage;
-
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = lunging_stab.getStatusEffect();
-                }
-            }
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("steadfast block") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName()
-                                    + " assumes a defensive position, raising their shield "
-                                    + "in anticipation of an attack."
-                    )
-            );
-
-            // No roll chance for steadfast_block
-            statusEffect = steadfast_block.getStatusEffect();         // FOR 1 TURN
-            attack = false;
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("spinning kick") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName()
-                                    + " launches from their standing position and sends a swinging kick"
-                                    + " towards the head of "
-                                    + defender.getName()
-                                    + "!"
-                    )
-            );
-
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll((dexterity.statRoll()) /3) + (strength.getStat_level() / 3) + 1);
-                damage += bonus_damage;
-
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = spinning_kick.getStatusEffect();
-                }
-            }
-
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("smite") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " smites their opponent with " + attacker.getEquipped_weapon().getName() + "!"));
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll((strength.statRoll()) / 4) + 6);
-                damage += bonus_damage;
-
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = smite.getStatusEffect();
-                }
-            }
-
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("haymaker") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " throws a haymaker towards " + defender.getName() + "!"));
-
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll(strength.statRoll())/3 + 2);
-                damage += bonus_damage;
-
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = haymaker.getStatusEffect();
-                }
-            }
-
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("shield bash") )
-        {
-            System.out.println(StyleHelper.attack_message(attacker.getName() + " bashes " + defender.getName() + " with their shield!"));
-
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll(defence.statRoll())/3 + 2);
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = shield_bash.getStatusEffect();
-                }
-            }
-
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("upward slash") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName()
-                                    + " angles their sword towards "
-                                    + defender.getName()
-                                    + " and slices upwards with great force!"
-                    )
-            );
-
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll(strength.statRoll())/4 + 7);
-                damage += bonus_damage;
-
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = upward_slash.getStatusEffect();
-                }
-            }
-
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("hermes rush") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName()
-                                    + " darts forward with godly might and thrusts their "
-                                    + attacker.getEquipped_weapon().getName()
-                                    + " into "
-                                    + defender.getName()
-                                    + "!"
-                    )
-            );
-
-            if (damage > 0)
-            {
-                bonus_damage = (int)(d1.manualDiceRoll((dexterity.statRoll()) / 3) + 4 + (faith.statRoll()) / 3);
-                damage += bonus_damage;
-                if (d1.chance_roll() < 0.3)
-                {
-                    statusEffect = hermes_rush.getStatusEffect();
-                }
-            }
-
-        }
-        else if ( attack_type.getName().equalsIgnoreCase("combat profile") )
-        {
-            System.out.println(
-                    StyleHelper.attack_message(
-                            attacker.getName()
-                                    + " analyses "
-                                    + defender.getName()
-                                    + " and identifies their weaknesses."
-                    )
-            );
-
-            // REVEAL DEFENDERS WEAKNESSES
-            defender.show_character_resistances();
-            attack = false;
-
-        }
-
-        formula = get_weapon_formula();
 
         // If armour is present and has > 0 durability, block some damage
         if (damage > 0) {
             damage = return_damage_after_armour_defense(damage, defender);
         }
 
-        // Only print this if attack was supposed to do damage
-        // i.e. not for steadfast block or combat profile
         if (attack) {
-            if (damage <= 0) {
-
-                damage = 0;
-
-                System.out.println(
-                        StyleHelper.attack_miss_message(
-                                attacker.getName()
-                                        + " does no damage to "
-                                        + defender.getName()
-                        )
-                );
-            } else if (damage > defender.getHealth().getStat_level()) {
-
-                damage = defender.getHealth().getStat_level();
-
-                System.out.println(
-                        StyleHelper.damage_message(
-                                attacker.getName()
-                                        + " finishes "
-                                        + defender.getName()
-                                        + " with "
-                                        + attacker.getEquipped_weapon().getName()
-                                        + "!"
-                        )
-                );
-                defender.loseHealth(damage);
-
-            } else {
-
-                System.out.println(
-                        StyleHelper.damage_message(
-                                attacker.getName()
-                                        + " deals "
-                                        + damage
-                                        + " damage to "
-                                        + defender.getName()
-                                        + "!"
-                        )
-                );
-                defender.loseHealth(damage);
-
-            }
+            deal_damage(attacker, defender, damage);
         }
         if (statusEffect != null) {         // Process statusEffects, if attack rolled for it
             attack_status_effects_processing(statusEffect, attacker, defender);
         }
 
-        /**
-         * If weapon has Formula applied, apply it to defender and remove it from the Weapon
-         */
-        if (weapon_has_formula(this.equipped_weapon)) {
-
-            if (formula != null) {
-                attack_status_effects_processing(get_effect_from_alchemy(this.equipped_weapon.getCurrent_effect()), attacker, defender);
-                System.out.println(attacker.getName() +
-                        " applies " +
-                        formula.getName() +
-                        " to " +
-                        defender.getName() +
-                        "!");
-                this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
+        // If weapon has Formula applied, apply it to defender and remove it from the Weapon
+        Formula formula = get_weapon_formula();
+        if (formula != null) {
+            StatusEffect formula_effect = get_effect_from_alchemy(formula);
+            if (formula_effect != null) {                   // Weapon oils only affect damage
+                attack_status_effects_processing(formula_effect, attacker, defender);
             }
+            System.out.println(attacker.getName() + " applies " + formula.getName() + " to " + defender.getName() + "!");
+            this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
+        }
+    }
+
+    private void deal_damage(Character attacker, Character defender, int damage) {
+        if (damage <= 0) {
+            System.out.println(StyleHelper.attack_miss_message(
+                    attacker.getName() + " does no damage to " + defender.getName()));
+            return;
+        }
+
+        int health = defender.getHealth().getStat_level();
+        if (damage > health) {
+            System.out.println(StyleHelper.damage_message(
+                    attacker.getName() + " finishes " + defender.getName()
+                            + " with " + attacker.getEquipped_weapon().getName() + "!"));
+        } else {
+            System.out.println(StyleHelper.damage_message(
+                    attacker.getName() + " deals " + damage + " damage to " + defender.getName() + "!"));
+        }
+        defender.loseHealth(Math.min(damage, health));
+    }
+
+    /**
+     * What is shown when the ability is used, following the attacker's name
+     */
+    private String attack_text(Ability ability, Character attacker, Character defender) {
+        String target = defender.getName();
+        String weapon = attacker.getEquipped_weapon().getName();
+
+        switch (ability.getName()) {
+            case "Punch":            return " throws a punch !";
+            case "Slash":            return " slashes their blade towards " + target + "!";
+            case "Stab":             return " stabs at " + target + "!";
+            case "Crush":            return " attempts to crush " + target + "!";
+            case "Pirouette Strike": return " skillfully pirouettes into a slashing strike..";
+            case "Maul":             return " brings their " + weapon + " down upon " + target + " in a crushing blow!";
+            case "Lunging Stab":     return " quickly exerts their body and thrusts their blade towards the midriff of " + target + "!";
+            case "Steadfast Block":  return " assumes a defensive position, raising their shield in anticipation of an attack.";
+            case "Spinning Kick":    return " launches from their standing position and sends a swinging kick towards the head of " + target + "!";
+            case "Smite":            return " smites their opponent with " + weapon + "!";
+            case "Haymaker":         return " throws a haymaker towards " + target + "!";
+            case "Shield Bash":      return " bashes " + target + " with their shield!";
+            case "Upward Slash":     return " angles their sword towards " + target + " and slices upwards with great force!";
+            case "Hermes Rush":      return " darts forward with godly might and thrusts their " + weapon + " into " + target + "!";
+            case "Combat Profile":   return " analyses " + target + " and identifies their weaknesses.";
+            default: throw new IllegalArgumentException("No attack text for " + ability.getName());
+        }
+    }
+
+    /**
+     * Rolls the extra damage for special attacks, basic attacks return 0
+     */
+    private int roll_bonus_damage(Ability ability) {
+        switch (ability.getName()) {
+            case "Pirouette Strike": return d1.manualDiceRoll(dexterity.statRoll())/3 + 1;
+            case "Maul":             return d1.manualDiceRoll(strength.statRoll())/3 + 1;
+            case "Lunging Stab":     return d1.manualDiceRoll(dexterity.statRoll())/4 + 3;
+            case "Spinning Kick":    return d1.manualDiceRoll(dexterity.statRoll()/3) + strength.getStat_level()/3 + 1;
+            case "Smite":            return d1.manualDiceRoll(strength.statRoll()/4) + 6;
+            case "Haymaker":         return d1.manualDiceRoll(strength.statRoll())/3 + 2;
+            case "Shield Bash":      return d1.manualDiceRoll(defence.statRoll())/3 + 2;
+            case "Upward Slash":     return d1.manualDiceRoll(strength.statRoll())/4 + 7;
+            case "Hermes Rush":      return d1.manualDiceRoll(dexterity.statRoll()/3) + 4 + faith.statRoll()/3;
+            default:                 return 0;
         }
     }
 
@@ -1188,7 +927,6 @@ public class Character implements Combat, java.io.Serializable  {
 
     @Override
     public boolean flee() {
-        int flee_chance = 0;
         int rand_num = d1.diceRoll();
 
         if (rand_num > 3) {

@@ -102,5 +102,16 @@ public class ArmourDefinitions {
                         true, false,
                         new ItemType[]{ItemType.ABSORBS}));
 
+        // Shields
+        DB_.registerShield(new Shield("Steel Round Shield", "A sturdy shield made from steel.", 2.3,
+                38, 4, 20, 8.0));
+        DB_.registerShield(new Shield("Bronze Buckler", "Small and reliable bronze shield.", 1.85,
+                22, 2, 15, 2.5));
+        DB_.registerShield(new Shield("Iron Kite Shield", "Relaible kite-shield, made from iron.", 2.3,
+                30, 3, 18, 4.0));
+        DB_.registerShield(new Shield("Iron Buckler", "Small iron buckler, great for movement.", 1.9,
+                32, 4, 15, 4.5));
+        DB_.registerShield(new Shield("Wynswood Kite-Shield", "Resilient Wynswood fashioned into a kite-shield",  2.5,
+                46, 6, 30, 9.5));
     }
 }

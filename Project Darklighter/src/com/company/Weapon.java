@@ -1,6 +1,5 @@
 package com.company;
 
-import java.text.Normalizer;
 
 /**
  * Weapon derives from base class Item
@@ -14,9 +13,9 @@ public class Weapon extends Item implements java.io.Serializable{
 
     private Dice d1 = new Dice();
 
-    private String signifier = "(oil)";     // For when the weapon has a Formula applied to it
 
     private int max_damage;                 // Max hit value
+    private int uncoated_max_damage;        // Max damage without any formula applied
     private AttackType attack_style;        // Slash,crush,stab etc...
     private Formula current_effect;         // Any formula applied to the weapon
 
@@ -68,6 +67,10 @@ public class Weapon extends Item implements java.io.Serializable{
      * @param f
      */
     public void add_effect(Formula f) {
+        if (current_effect == null) {
+            uncoated_max_damage = max_damage;
+        }
+        this.max_damage = uncoated_max_damage;
         this.current_effect=f;
         if (current_effect.getOperator() == "*") {
             this.max_damage*=current_effect.getItem_mod();
@@ -89,11 +92,8 @@ public class Weapon extends Item implements java.io.Serializable{
 
     public void remove_current_effect() {
         this.current_effect=null;
+        this.max_damage = uncoated_max_damage;
         this.remove_formula();
-    }
-
-    public void setAttack_style(AttackType attack_style) {
-        this.attack_style=attack_style;
     }
 
 }

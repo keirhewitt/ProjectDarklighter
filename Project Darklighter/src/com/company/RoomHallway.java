@@ -7,7 +7,6 @@ package com.company;
 public class RoomHallway extends Room {
 
     public String[][] tiles = new String[7][7];
-    private Dice d1 = new Dice();
 
     /**
               0,0     0,1     0,2     0,3     0,4     0,5     0,6
@@ -36,7 +35,6 @@ public class RoomHallway extends Room {
     public RoomHallway(Player player) {
         super(player);
         create_hallway_room();
-        this.player=player;
         player.set_current_position(6, 3);
         tiles[0][3] = String.valueOf(2);                // Door will always be 0,3 in this room
     }
@@ -51,48 +49,21 @@ public class RoomHallway extends Room {
         return Integer.parseInt(tiles[x][y]);
     }
 
-    public void print_grid_hallway() {
-
-        int player_percentage = Math.round((player.getHealth().getStat_level() * 10) / player.getMaxHealth().getStat_level());
-        String health_bar = "[ ";
-        for (int i = 1; i <= player_percentage; i++) { health_bar+="▓ "; }
-        for(int i = 1; i <= 10-player_percentage;i++) { health_bar+="░ "; }
-        health_bar += "]";
-
-        System.out.println("\n\n\n\n\n\n\n\n\n");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|               HEALTH - "+health_bar+"                 |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.format(middleAlignRoom, "              Currently Equipped: " + player.getEquipped_weapon().getName());
-        System.out.println();
-        System.out.println("| - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|");
-        System.out.println("|                                                                |");
-        System.out.println("|                                                                |");
-
-        for (int i = 0; i < tiles.length; i++) {
-            System.out.print("|           ");
-            for (int j = 0; j < tiles[0].length; j++) {
-
-                if (player.getCurrent_pos_x() == i && player.getCurrent_pos_y() == j) { // Print position of player
-                    System.out.print("| "+IO.T_Y +"X"+IO.T_RS +" | ");
-                } else if (j == 3) {
-                    System.out.print("| " + tiles[i][j] + " | ");
-                } else {
-                    System.out.print("< "+IO.T_B +"#"+IO.T_RS + " > ");
-                }
-            }
-            System.out.println("           |");
-        }
-        System.out.println("|                                                                |");
-        System.out.println("|                                                                |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|                                                                |");
-        System.out.println("|                For info on controls type 'help'                |");
-        System.out.println("| --------------------------------+----------------------------- |");
-        System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
+    @Override
+    public void encounter_completed(int x, int y) {
+        tiles[x][y] = "0";
     }
 
+    @Override
+    protected void print_tile(int x, int y, boolean player_here) {
+        if (player_here) {
+            System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");
+        } else if (y == 3) {
+            System.out.print("| " + tiles[x][y] + " | ");
+        } else {
+            System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
+        }
+    }
 
     public void create_hallway_room() {
         for (int i = 0; i < tiles.length; i++) {
@@ -111,30 +82,24 @@ public class RoomHallway extends Room {
         tiles[6][3] = "2";                      // Door will always be this position for these rooms
     }
 
-    public boolean check_north_hallway() {
-        if (player.getCurrent_pos_x() < 1) {
-            System.out.println("You need to go through the door to move North!");
-            return false;
-        }
-        return true;
+    @Override
+    public boolean check_north() {
+        return can_move(player.getCurrent_pos_x() >= 1, "You need to go through the door to move North!");
     }
 
-    public boolean check_south_hallway() {
-        if (player.getCurrent_pos_x() > 5) {
-            System.out.println("You need to go through the door to move South!");
-            return false;
-        }
-        return true;
+    @Override
+    public boolean check_south() {
+        return can_move(player.getCurrent_pos_x() <= 5, "You need to go through the door to move South!");
     }
 
-    public boolean check_east_hallway() {
-        System.out.println("You are in a narrow brick hallway, you can neither move East nor West.");
-        return false;
+    @Override
+    public boolean check_east() {
+        return can_move(false, "You are in a narrow brick hallway, you can neither move East nor West.");
     }
 
-    public boolean check_west_hallway() {
-        System.out.println("You are in a narrow brick hallway, you can neither move East nor West.");
-        return false;
+    @Override
+    public boolean check_west() {
+        return check_east();
     }
 
     public String toString() {

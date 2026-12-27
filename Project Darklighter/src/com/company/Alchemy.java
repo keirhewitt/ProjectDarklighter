@@ -2,21 +2,16 @@ package com.company;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 public class Alchemy {
 
-    private DB_ db_ = new DB_();
     private ArrayList<Formula> known_recipes = new ArrayList<>();
     private ArrayList<Formula> unknown_recipes = new ArrayList<>();
     public String leftAlignFormat = "| %-13s | %-47s |%n";
     public String middleAlign = "| %-71s |";
 
-    private Ingredient ingredient1 = null;
-    private Ingredient ingredient2 = null;
-    private Ingredient ingredient3 = null;
-    private Ingredient ingredient4 = null;
-    private Ingredient ingredient5 = null;
+    public static final int SLOTS = 5;
+    private final Ingredient[] ingredients = new Ingredient[SLOTS];     // Empty slots are null
     public Formula the_formula = null;
 
     // Formula Ingredient lists
@@ -100,7 +95,7 @@ public class Alchemy {
                     "strength", 4,3,"+",null);   // Increased strength
 
     public Formula potion_of_diminutive_size =
-            new Formula(mini_strength_plus, "Potion of Diminutive Size", 64,
+            new Formula(mini_strength_minus, "Potion of Diminutive Size", 64,
                     "Decrease your foe's power.", Consistency.LIQUID,
                     "strength", 4,3,"-",null);   // Decreased strength
 
@@ -214,20 +209,12 @@ public class Alchemy {
      * @return true/false
      */
     public boolean check_formula() {
-        ArrayList<String> check_current_ingredients = new ArrayList<>();
-        if (ingredient1 != null) { check_current_ingredients.add(ingredient1.getName()); }
-        if (ingredient2 != null) { check_current_ingredients.add(ingredient2.getName()); }
-        if (ingredient3 != null) { check_current_ingredients.add(ingredient3.getName()); }
-        if (ingredient4 != null) { check_current_ingredients.add(ingredient4.getName()); }
-        if (ingredient5 != null) { check_current_ingredients.add(ingredient5.getName()); }
-
-
-        String[] check = check_current_ingredients.toArray(new String[check_current_ingredients.size()]);
-
-        if (is_formula(check)) {                // This function will alter the 'the_formula' String if true
-            return true;
+        ArrayList<String> names = new ArrayList<>();
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient != null) { names.add(ingredient.real_name()); }
         }
-        return false;
+
+        return is_formula(names.toArray(new String[0]));    // This will also set 'the_formula'
     }
 
     /**
@@ -238,123 +225,45 @@ public class Alchemy {
      */
     public Formula craft_formula(Item container) {
 
-        if (container != null) {
-
-            if (check_formula()) {                                  // If it is a correct formula
-
-                /**
-                 * **************************************************
-                 * If Item given to hold Formula is of type CONTAINER
-                 * **************************************************
-                 */
-                if (container.has_item_type(ItemType.CONTAINER)) {  // If the container has the ItemType 'CONTAINER'
-
-                    /**
-                     * -- CONTAINER items can hold LIQUID,GAS,SALVE,POWDER + MAGIC formula's
-                     */
-                    if (the_formula.getGroup() == Consistency.LIQUID
-                            || the_formula.getGroup() == Consistency.GAS
-                            || the_formula.getGroup() == Consistency.SALVE
-                            || the_formula.getGroup() == Consistency.POWDER
-                            || the_formula.getGroup() == Consistency.MAGIC) {  // Containers can hold these types
-
-                        /**
-                         * -- If it's a stat altering formula, create with this constructor
-                         */
-                        if (the_formula.isStat_formula()) {     // If formula is a stat altering formula
-                            Formula crafted_stat_formula = new Formula(the_formula.getRecipe(),
-                                    the_formula.getName(),
-                                    the_formula.getValue(),
-                                    the_formula.getDescription(),
-                                    the_formula.getGroup(),
-                                    the_formula.getStat_affected(),
-                                    the_formula.getAmount_affected(),
-                                    the_formula.getTurns_stat_affected(),
-                                    the_formula.getOperator(),
-                                    container);
-
-                            return crafted_stat_formula;
-
-                        /**
-                         * -- If it's an item altering formula, create with the other constructor
-                         */
-                        } else if (the_formula.isItem_formula()) { // If formula is an Item formula
-
-                            Formula crafted_item_formula = new Formula(the_formula.getRecipe(),
-                                    the_formula.getName(),
-                                    the_formula.getValue(),
-                                    the_formula.getDescription(),
-                                    the_formula.getGroup(),
-                                    the_formula.getItem_mod(),
-                                    the_formula.getOperator(),
-                                    container);
-
-                            return crafted_item_formula;
-                        } else {
-                            return null;                // Return null if the formula cannot go into container
-                        }
-                    }
-
-                /**
-                 * **************************************************
-                 * If Item given to hold Formula is of type POUCH
-                 * **************************************************
-                 */
-                } else if (container.has_item_type(ItemType.POUCH)) {              // If the container is a pouch
-
-                    /**
-                     * -- POUCH items can hold SALVE,POWDER or SOLID formula's
-                     */
-                    if (the_formula.getGroup() == Consistency.SALVE
-                            || the_formula.getGroup() == Consistency.POWDER
-                            || the_formula.getGroup() == Consistency.SOLID) {     // Pouches can hold these types
-
-                        /**
-                         * -- If it's a stat altering formula, create with this constructor
-                         */
-                        if (the_formula.isStat_formula()) {     // If formula is a stat altering formula
-                            Formula crafted_stat_formula = new Formula(the_formula.getRecipe(),
-                                    the_formula.getName(),
-                                    the_formula.getValue(),
-                                    the_formula.getDescription(),
-                                    the_formula.getGroup(),
-                                    the_formula.getStat_affected(),
-                                    the_formula.getAmount_affected(),
-                                    the_formula.getTurns_stat_affected(),
-                                    the_formula.getOperator(),
-                                    container);
-
-                            return crafted_stat_formula;
-
-                        /**
-                         * -- If it's an item altering formula, create with the other constructor
-                         */
-                        } else if (the_formula.isItem_formula()) { // If formula is an Item formula
-
-                            Formula crafted_item_formula = new Formula(the_formula.getRecipe(),
-                                    the_formula.getName(),
-                                    the_formula.getValue(),
-                                    the_formula.getDescription(),
-                                    the_formula.getGroup(),
-                                    the_formula.getItem_mod(),
-                                    the_formula.getOperator(),
-                                    container);
-
-                            return crafted_item_formula;
-                        }
-
-                    /**
-                     * **************************************************************
-                     * -- If Container is not of Type CONTAINER or POUCH, return NULL
-                     * **************************************************************
-                     */
-                    } else {
-                        return null;                // Return null if the formula cannot go into container
-                    }
-                }
-            }
+        if (container == null || !check_formula() || !can_store(container, the_formula.getGroup())) {
+            return null;
         }
-        return null;
+
+        if (the_formula.isStat_formula()) {             // Stat altering formula
+            return new Formula(the_formula.getRecipe(),
+                    the_formula.getName(),
+                    the_formula.getValue(),
+                    the_formula.getDescription(),
+                    the_formula.getGroup(),
+                    the_formula.getStat_affected(),
+                    the_formula.getAmount_affected(),
+                    the_formula.getTurns_stat_affected(),
+                    the_formula.getOperator(),
+                    container);
+        }
+
+        return new Formula(the_formula.getRecipe(),     // Item altering formula
+                the_formula.getName(),
+                the_formula.getValue(),
+                the_formula.getDescription(),
+                the_formula.getGroup(),
+                the_formula.getItem_mod(),
+                the_formula.getOperator(),
+                container);
+    }
+
+    /**
+     * CONTAINER items can hold anything except SOLID
+     * POUCH items can hold SALVE, POWDER or SOLID
+     */
+    private boolean can_store(Item container, Consistency group) {
+        if (container.has_item_type(ItemType.CONTAINER)) {
+            return group != Consistency.SOLID;
+        }
+        return container.has_item_type(ItemType.POUCH)
+                && (group == Consistency.SALVE
+                || group == Consistency.POWDER
+                || group == Consistency.SOLID);
     }
 
     /**
@@ -363,27 +272,16 @@ public class Alchemy {
      * @param i_list
      * @return true/false
      */
-    public Boolean is_formula(String[] i_list) {
-        List<Ingredient> user_list = new ArrayList(Arrays.asList(i_list));
-        int size = user_list.size();
+    public boolean is_formula(String[] i_list) {
+        String[] chosen = i_list.clone();
+        Arrays.sort(chosen);                                // Sort both lists, so order doesn't matter
 
-        for (Formula f: unknown_recipes) {                 // Loop through all unknown recipes (it has every recipe)
+        for (Formula f: unknown_recipes) {                  // Loop through all unknown recipes (it has every recipe)
+            String[] recipe = Arrays.stream(f.getRecipe()).map(Item::real_name).sorted().toArray(String[]::new);
 
-            ArrayList<String> compare_list = new ArrayList<>();
-
-            for (Ingredient i: f.getRecipe()) {            // Add each recipe ingredient to their own lists
-                compare_list.add(i.getName());
-            }
-
-            if (size == compare_list.size()) { // Make sure size is correct first, save processing time
-
-                user_list = new ArrayList(Arrays.asList(i_list)); // Re-init user_list (was removing all elements before)
-                user_list.retainAll(compare_list);         // Find all common elements
-
-                if (user_list.size() == size) {            // If every element is common, lists are match
-                    the_formula = f;                       // Set this var to the formula
-                    return true;
-                }
+            if (Arrays.equals(chosen, recipe)) {
+                the_formula = f;                            // Set this var to the formula
+                return true;
             }
         }
         the_formula = null;
@@ -396,33 +294,12 @@ public class Alchemy {
      */
     public void alchemy_crafting_UI() {
 
-        String ing = IO.T_BL+"Ingredient";
-        String ing1 = " - ";            // Placeholder names
-        String ing2 = " - ";
-        String ing3 = " - ";
-        String ing4 = " - ";
-        String ing5 = " - ";
-        String formula = IO.T_R+"? ? ?"+IO.T_RS;       // Placeholder - this will change dynamically - if Player knows formula it will be shown in text
+        String formula;                   // Shows the name if the Player has found a formula
 
-        if (ingredient1 != null) {      // Set names if Ingredients exist
-            ing1 = ingredient1.getName();
-        }
-        if (ingredient2 != null) {
-            ing2 = ingredient2.getName();
-        }
-        if (ingredient3 != null) {
-            ing3 = ingredient3.getName();
-        }
-        if (ingredient4 != null) {
-            ing4 = ingredient4.getName();
-        }
-        if (ingredient5 != null) {
-            ing5 = ingredient5.getName();
-        }
         if (the_formula != null) {        // If formula has been found, display the name
-            formula = IO.T_G+the_formula.getName()+IO.T_RS+"  <<  Enter ["+IO.T_Y+"Z"+IO.T_RS+"] to craft!";
+            formula = StyleHelper.GREEN+the_formula.getName()+StyleHelper.RESET+"  <<  Enter ["+StyleHelper.YELLOW+"Z"+StyleHelper.RESET+"] to craft!";
         } else {
-            formula = IO.T_R+"? ? ?"+IO.T_RS;
+            formula = StyleHelper.RED+"? ? ?"+StyleHelper.RESET;
         }
 
 
@@ -430,16 +307,13 @@ public class Alchemy {
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
         System.out.println("|                       ALCHEMY CRAFTING                         |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.format(leftAlignFormat, ing + " 1"+IO.T_RS, ing1);
-        System.out.println("+ -------------+------------------------------------------------ +");
-        System.out.format(leftAlignFormat, ing + " 2"+IO.T_RS, ing2);
-        System.out.println("+ -------------+------------------------------------------------ +");
-        System.out.format(leftAlignFormat, ing + " 3"+IO.T_RS, ing3);
-        System.out.println("+ -------------+------------------------------------------------ +");
-        System.out.format(leftAlignFormat, ing + " 4"+IO.T_RS, ing4);
-        System.out.println("+ -------------+------------------------------------------------ +");
-        System.out.format(leftAlignFormat, ing + " 5"+IO.T_RS, ing5);
-        System.out.println("+ -------------+------------------------------------------------ +");
+        for (int slot = 1; slot <= SLOTS; slot++) {
+            Ingredient ingredient = getIngredient(slot);
+            System.out.format(leftAlignFormat,
+                    StyleHelper.BLUE+"Ingredient "+slot+StyleHelper.RESET,
+                    ingredient == null ? " - " : ingredient.getName());
+            System.out.println("+ -------------+------------------------------------------------ +");
+        }
         System.out.println("|  > Enter up to 5 ingredients                                   |");
         System.out.println("+ -------------------------------------------------------------- +");
         System.out.format(middleAlign,formula);
@@ -450,80 +324,25 @@ public class Alchemy {
     }
 
     /**
-     *
      * Getting and setting Ingredients
-     *
+     * @param slot - 1 to SLOTS, as shown to the player
      */
+    public Ingredient getIngredient(int slot) {
+        return ingredients[slot - 1];
+    }
 
-    public boolean ing1() {
-        if (ingredient1 == null) {
-            return true;
+    public void setIngredient(int slot, Ingredient ingredient) {
+        ingredients[slot - 1] = ingredient;
+    }
+
+    /**
+     * Called once a formula has been crafted, takes one of each ingredient used from the player
+     */
+    public void use_up_ingredients(Player player) {
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient != null) { player.has_used(ingredient); }
         }
-        return false;
-    }
-    public boolean ing2() {
-        if (ingredient2 == null) {
-            return true;
-        }
-        return false;
-    }
-    public boolean ing3() {
-        if (ingredient3 == null) {
-            return true;
-        }
-        return false;
-    }
-    public boolean ing4() {
-        if (ingredient4 == null) {
-            return true;
-        }
-        return false;
-    }public boolean ing5() {
-        if (ingredient5 == null) {
-            return true;
-        }
-        return false;
-    }
-
-
-    public Ingredient getIngredient1() {
-        return ingredient1;
-    }
-
-    public Ingredient getIngredient2() {
-        return ingredient2;
-    }
-
-    public Ingredient getIngredient3() {
-        return ingredient3;
-    }
-
-    public Ingredient getIngredient4() {
-        return ingredient4;
-    }
-
-    public Ingredient getIngredient5() {
-        return ingredient5;
-    }
-
-    public void setIngredient1(Ingredient ingredient) {
-        this.ingredient1 = ingredient;
-    }
-
-    public void setIngredient2(Ingredient ingredient) {
-        this.ingredient2 = ingredient;
-    }
-
-    public void setIngredient3(Ingredient ingredient) {
-        this.ingredient3 = ingredient;
-    }
-
-    public void setIngredient4(Ingredient ingredient) {
-        this.ingredient4 = ingredient;
-    }
-
-    public void setIngredient5(Ingredient ingredient) {
-        this.ingredient5 = ingredient;
+        reset_ingredients();
     }
 
     /**
@@ -531,11 +350,7 @@ public class Alchemy {
      *
      */
     public void reset_ingredients() {
-        this.ingredient1=null;
-        this.ingredient2=null;
-        this.ingredient3=null;
-        this.ingredient4=null;
-        this.ingredient5=null;
+        Arrays.fill(ingredients, null);
         the_formula = null;
     }
 }

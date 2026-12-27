@@ -68,47 +68,31 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Check if player can move in this direction
+     * Check if player can move in this direction, and tell them if they can't
+     * Room types with their own rules override these
      * @return - true/false
      */
     public boolean check_north() {
-        if (player.getCurrent_pos_x() < 1) {
-            return false;
-        }
-        return true;
+        return can_move(player.getCurrent_pos_x() >= 1, "You cannot move North!");
     }
 
-    /**
-     * Check if player can move in this direction
-     * @return - true/false
-     */
     public boolean check_east() {
-        if (player.getCurrent_pos_y() > 5) {
-            return false;
-        }
-        return true;
+        return can_move(player.getCurrent_pos_y() <= 5, "You cannot move East!");
     }
 
-    /**
-     * Check if player can move in this direction
-     * @return - true/false
-     */
     public boolean check_west() {
-        if (player.getCurrent_pos_y() < 1) {
-            return false;
-        }
-        return true;
+        return can_move(player.getCurrent_pos_y() >= 1, "You cannot move West!");
     }
 
-    /**
-     * Check if player can move in this direction
-     * @return - true/false
-     */
     public boolean check_south() {
-        if (player.getCurrent_pos_x() > 5) {
-            return false;
+        return can_move(player.getCurrent_pos_x() <= 5, "You cannot move South!");
+    }
+
+    protected boolean can_move(boolean allowed, String blocked_message) {
+        if (!allowed) {
+            System.out.println(blocked_message);
         }
-        return true;
+        return allowed;
     }
 
     /**
@@ -128,16 +112,9 @@ public class Room implements java.io.Serializable  {
      */
     public void print_grid() {
 
-
-        int player_percentage = Math.round((player.getHealth().getStat_level() * 10) / player.getMaxHealth().getStat_level());
-        String health_bar = "[ ";
-        for (int i = 1; i <= player_percentage; i++) { health_bar+="▓ "; }
-        for(int i = 1; i <= 10-player_percentage;i++) { health_bar+="░ "; }
-        health_bar += "]";
-
         System.out.println("\n\n\n\n\n\n\n\n\n");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|               HEALTH - "+health_bar+"                 |");
+        System.out.println("|               HEALTH - " + health_bar() + "                 |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
         System.out.format(middleAlignRoom, "              Currently Equipped: " + player.getEquipped_weapon().getName());
         System.out.println();
@@ -145,25 +122,10 @@ public class Room implements java.io.Serializable  {
         System.out.println("|                                                                |");
         System.out.println("|                                                                |");
 
-        for (int i = 0; i < tiles.length; i++) {
+        for (int i = 0; i < 7; i++) {
             System.out.print("|           ");
-            for (int j = 0; j < tiles[0].length; j++) {
-
-                // Print position of player
-                if (player.getCurrent_pos_x() == i && player.getCurrent_pos_y() == j) {
-                    System.out.print("[ "+IO.T_Y +"X"+IO.T_RS +" ] ");
-                } else if (player.getCurrent_pos_x() == i && player.getCurrent_pos_y()+1 == j ||
-                        player.getCurrent_pos_x() == i && player.getCurrent_pos_y()-1 == j ||
-                        player.getCurrent_pos_y() == j && player.getCurrent_pos_x()-1 == i ||
-                        player.getCurrent_pos_y() == j && player.getCurrent_pos_x()+1 == i ||
-                        player.getCurrent_pos_x()+1 == i && player.getCurrent_pos_y()+1 == j ||
-                        player.getCurrent_pos_x()-1 == i && player.getCurrent_pos_y()-1 == j ||
-                        player.getCurrent_pos_y()+1 == j && player.getCurrent_pos_x()-1 == i ||
-                        player.getCurrent_pos_y()-1 == j && player.getCurrent_pos_x()+1 == i){
-                    System.out.print("[ " + tiles[i][j] + " ] ");
-                } else {
-                    System.out.print("[ "+IO.T_B +"#"+IO.T_RS + " ] ");
-                }
+            for (int j = 0; j < 7; j++) {
+                print_tile(i, j, player.getCurrent_pos_x() == i && player.getCurrent_pos_y() == j);
             }
             System.out.println("           |");
         }
@@ -171,13 +133,39 @@ public class Room implements java.io.Serializable  {
         System.out.println("|                                                                |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
         System.out.println("|                                                                |");
-        System.out.println("|                For info on controls type 'help'                |");
+        System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
     }
 
+    private String health_bar() {
+        int filled = (player.getHealth().getStat_level() * 10) / player.getMaxHealth().getStat_level();
+        String bar = "[ ";
+        for (int i = 1; i <= filled; i++) { bar += "▓ "; }
+        for (int i = 1; i <= 10 - filled; i++) { bar += "░ "; }
+        return bar + "]";
+    }
 
+    protected String controls_line() {
+        return "|                For info on controls type 'help'                |";
+    }
+
+    /**
+     * Prints a single tile - only the tiles next to the player are visible
+     */
+    protected void print_tile(int x, int y, boolean player_here) {
+        boolean visible = Math.abs(player.getCurrent_pos_x() - x) <= 1
+                && Math.abs(player.getCurrent_pos_y() - y) <= 1;
+
+        if (player_here) {
+            System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");
+        } else if (visible) {
+            System.out.print("[ " + tiles[x][y] + " ] ");
+        } else {
+            System.out.print("[ "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " ] ");
+        }
+    }
 
     /**
      * loops through tiles and sets each tile to 1 or 0 if not already a door (2)
@@ -207,6 +195,13 @@ public class Room implements java.io.Serializable  {
      */
     public int check_tile(int x, int y) {
         return (int)tiles[x][y];
+    }
+
+    /**
+     * Checks if there is an encounter at the given tile
+     */
+    public boolean is_encounter(int x, int y) {
+        return check_tile(x, y) == 1;
     }
 
     /**

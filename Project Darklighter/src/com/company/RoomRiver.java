@@ -3,8 +3,6 @@ package com.company;
 public class RoomRiver extends Room {
 
     private String[][] alt_tiles = new String[7][7];
-    private String middleAlignRoom = "| %-63s|";
-    private Player player;
     /**
      * 0,0     0,1     0,2     0,3     0,4     0,5     0,6
      * < >     < >     < >     |__|    < >     < >     < >
@@ -32,9 +30,7 @@ public class RoomRiver extends Room {
     public RoomRiver(Player player) {
         super(player);
         create_river_grid();
-        this.player=player;
         player.set_current_position(6, 3);
-        alt_tiles[0][3] = String.valueOf(2);                // Door will always be 0,3 in this room
     }
 
     public int check_tile(int x, int y) {
@@ -46,36 +42,52 @@ public class RoomRiver extends Room {
         return 0;
     }
 
-    /**
-     * River located at x=3, check next position not on bridge (3,3)
-     * @return true/false
-     */
-    public boolean check_river_north() {
-        if (player.getCurrent_pos_x() - 1 == 3 && alt_tiles[player.getCurrent_pos_x()-1][player.getCurrent_pos_y()] != alt_tiles[3][3]) {
-            System.out.println();
-            System.out.println("A river flows through the middle of this area, you cannot cross it!");
-            return false;
+    @Override
+    public boolean is_encounter(int x, int y) {
+        if (check_tile(x, y) == 3) {
+            System.out.println("Sphinx event");
+            return true;
         }
-        if (player.getCurrent_pos_x() < 1) {
-            return false;
-        }
-        return true;
+        return false;
+    }
+
+    @Override
+    public boolean check_north() {
+        return !river_blocks(player.getCurrent_pos_x() - 1) && player.getCurrent_pos_x() >= 1;
+    }
+
+    @Override
+    public boolean check_south() {
+        return !river_blocks(player.getCurrent_pos_x() + 1) && player.getCurrent_pos_x() <= 5;
     }
 
     /**
-     * River located at x=3, check next position not on bridge (3,3)
-     * @return true/false
+     * River located at x=3, it can only be crossed at the bridge (3,3)
      */
-    public boolean check_river_south() {
-        if (player.getCurrent_pos_x() + 1 == 3 && alt_tiles[player.getCurrent_pos_x()+1][player.getCurrent_pos_y()] != alt_tiles[3][3]) {
+    private boolean river_blocks(int next_x) {
+        if (next_x == 3 && player.getCurrent_pos_y() != 3) {
             System.out.println();
             System.out.println("A river flows through the middle of this area, you cannot cross it!");
-            return false;
+            return true;
         }
-        if (player.getCurrent_pos_x() > 5) {
-            return false;
-        }
-        return true;
+        return false;
+    }
+
+    @Override
+    public boolean check_east() {
+        return can_leave_bridge()
+                && can_move(player.getCurrent_pos_y() <= 5, "You cannot move any further East.");
+    }
+
+    @Override
+    public boolean check_west() {
+        return can_leave_bridge()
+                && can_move(player.getCurrent_pos_y() >= 1, "You cannot move any further West.");
+    }
+
+    private boolean can_leave_bridge() {
+        boolean on_bridge = player.getCurrent_pos_x() == 3 && player.getCurrent_pos_y() == 3;
+        return can_move(!on_bridge, "There is a flowing river either side of this bridge!");
     }
 
     /**
@@ -98,69 +110,20 @@ public class RoomRiver extends Room {
         alt_tiles[6][3] = "2";
     }
 
-    public boolean check_river_east() {
-        if (player.getCurrent_pos_x() == 3 && player.getCurrent_pos_y() == 3) {
-            System.out.println("There is a flowing river either side of this bridge!");
-            return false;
-        } else if (player.getCurrent_pos_y() > 5) {
-            System.out.println("You cannot move any further East.");
-            return false;
-        }
-        return true;
+    @Override
+    protected String controls_line() {
+        return "|    Movement:  'w','a','s','d'   |      Inventory: 'i'          |";
     }
 
-    public boolean check_river_west() {
-        if (player.getCurrent_pos_x() == 3 && player.getCurrent_pos_y() == 3) {
-            System.out.println("There is a flowing river either side of this bridge!");
-            return false;
-        } else if (player.getCurrent_pos_y() < 1) {
-            System.out.println("You cannot move any further West.");
-            return false;
+    @Override
+    protected void print_tile(int x, int y, boolean player_here) {
+        if (player_here) {
+            System.out.print("< "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" > ");
+        } else if (x == 3 && y == 3) {
+            System.out.print("| " + alt_tiles[x][y] + " | ");
+        } else {
+            System.out.print("< " + alt_tiles[x][y] + " > ");
         }
-        return true;
-    }
-
-    public void print_grid_river() {
-
-        int player_percentage = Math.round((player.getHealth().getStat_level() * 10) / player.getMaxHealth().getStat_level());
-        String health_bar = "[ ";
-        for (int i = 1; i <= player_percentage; i++) { health_bar+="▓ "; }
-        for(int i = 1; i <= 10-player_percentage;i++) { health_bar+="░ "; }
-        health_bar += "]";
-
-        System.out.println("\n\n\n\n\n\n\n\n\n");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|               HEALTH - "+health_bar+"                 |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.format(middleAlignRoom, "              Currently Equipped: " + player.getEquipped_weapon().getName());
-        System.out.println();
-        System.out.println("| - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|");
-        System.out.println("|                                                                |");
-        System.out.println("|                                                                |");
-
-        for (int i = 0; i < alt_tiles.length; i++) {
-            System.out.print("|           ");
-            for (int j = 0; j < alt_tiles[0].length; j++) {
-
-                // Print position of player
-                if (player.getCurrent_pos_x() == i && player.getCurrent_pos_y() == j) {
-                    System.out.print("< "+IO.T_Y +"X"+IO.T_RS +" > ");
-                } else if (i==3 && j==3) {
-                    System.out.print("| " + alt_tiles[i][j] + " | ");
-                } else {
-                    System.out.print("< " + alt_tiles[i][j] + " > ");
-                }
-            }
-            System.out.println("           |");
-        }
-        System.out.println("|                                                                |");
-        System.out.println("|                                                                |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|                                                                |");
-        System.out.println("|    Movement:  'w','a','s','d'   |      Inventory: 'i'          |");
-        System.out.println("| --------------------------------+----------------------------- |");
-        System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
     }
 
     public String toString() {

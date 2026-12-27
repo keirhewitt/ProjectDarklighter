@@ -46,17 +46,7 @@ public class StyleHelper {
     // BASIC HELPERS
     // =========================
 
-    /** Wraps text with a single ANSI code and resets after. */
-    public static String style(String ansi, String text) {
-        return ansi + text + RESET;
-    }
-
-    /** Easy method for parsing any numbers */
-    public static String style(int ansi, String text) {
-        return ansi + text + RESET;
-    }
-
-    /** Wraps text with multiple ANSI codes. */
+    /** Wraps text with one or more ANSI codes and resets after. */
     public static String style(String text, String... ansiCodes) {
         StringBuilder sb = new StringBuilder();
         for (String code : ansiCodes) sb.append(code);
@@ -72,26 +62,6 @@ public class StyleHelper {
         return sb.toString();
     }
 
-
-    // =========================
-    // CONVENIENCE HELPERS
-    // =========================
-
-    public static String red(String text)       { return style(RED, text); }
-    public static String green(String text)     { return style(GREEN, text); }
-    public static String blue(String text)      { return style(BLUE, text); }
-    public static String yellow(String text)    { return style(YELLOW, text); }
-    public static String purple(String text)    { return style(PURPLE, text); }
-    public static String cyan(String text)      { return style(CYAN, text); }
-
-    public static String bold(String text)      { return style(BOLD, text); }
-    public static String italic(String text)    { return style(ITALIC, text); }
-    public static String underline(String text) { return style(UNDER, text); }
-
-    public static String bgRed(String text)     { return style(BG_RED, text); }
-    public static String bgBlue(String text)    { return style(BG_BLUE, text); }
-    public static String bgGreen(String text)   { return style(BG_GREEN, text); }
-    public static String bgYellow(String text)  { return style(BG_YELLOW, text); }
 
     // =========================
     // POPULAR STYLES

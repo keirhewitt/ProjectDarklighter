@@ -37,17 +37,5 @@ public class Altar implements java.io.Serializable  {
         return god;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public void setAlignment(Alignment god) {
-        this.god = god;
-    }
-
-    public void setScripture(Scripture scripture) {
-        this.scripture = scripture;
-    }
-
 }
 

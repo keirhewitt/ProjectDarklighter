@@ -2,7 +2,7 @@ package com.company;
 
 import java.util.Arrays;
 
-public class Item implements java.io.Serializable{
+public class Item implements java.io.Serializable, Cloneable {
 
     private String name;
     private String name_soaked;     // Name when item is soaked with Formula/liquid
@@ -21,6 +21,7 @@ public class Item implements java.io.Serializable{
 
     private String writings = "";           // If anything has been written on this
     private boolean soaked = false;         // Check if item has been soaked
+    private boolean too_wet_to_burn = false; // Soaked with something that isn't oil
     private boolean contains_formula = false; // Check if item contains formula
     public boolean alight = false;          // Item on fire?
 
@@ -99,10 +100,8 @@ public class Item implements java.io.Serializable{
             soaked=true;
             // If this has been soaked with anything
 
-            // If liquid soaked was not oil and Item had type 'FUEl', remove FUEL now
-            if (Arrays.asList(itemType).contains(ItemType.FUEL) && !liquid.getName().equalsIgnoreCase("oil")){
-                Arrays.asList(itemType).remove(ItemType.FUEL);
-            }
+            // Anything but oil stops this from being FUEL until it dries
+            too_wet_to_burn = !liquid.getName().equalsIgnoreCase("oil");
 
             this.weight=weight*1.3;         // Increase weight of item
             // Return weight of item + weight of liquid
@@ -114,6 +113,7 @@ public class Item implements java.io.Serializable{
     public void dry(Item item) {
         if (this.soaked) {
             this.soaked = false;
+            this.too_wet_to_burn = false;
         }
     }
 
@@ -129,6 +129,9 @@ public class Item implements java.io.Serializable{
      * @return
      */
     public boolean has_item_type(ItemType it) {
+        if (it == ItemType.FUEL && too_wet_to_burn) {
+            return false;
+        }
         if (Arrays.asList(itemType).contains(it)) {
             return true;
         }
@@ -371,6 +374,21 @@ public class Item implements java.io.Serializable{
     public void setQuantity(int value)              { this.quantity = value; }
 
     public void decreaseQuantity(int value)         { this.quantity -= value; }
+
+    /**
+     * Takes one off this stack
+     * @return - the single item, still the same type (Weapon, Formula etc.) and in the same state
+     */
+    public Item split_one() {
+        try {
+            Item one = (Item) clone();
+            one.quantity = 1;
+            this.quantity -= 1;
+            return one;
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException(e);             // Can't happen, Item is Cloneable
+        }
+    }
 
     public ItemType[] getItemType()                 { return itemType; }
 

@@ -1,5 +1,7 @@
 package com.company;
 
+import java.util.*;
+
 /**
  * Rooms will be the stages for each encounter
  * Player will move between randomly generated rooms, populated with enemies, loot etc.
@@ -22,6 +24,9 @@ public class Room implements java.io.Serializable  {
     public Player player;
     public String middleAlignRoom = "| %-63s|";
     public boolean visited = false;
+
+    private static final int SIZE = 7;                                      // Rooms are SIZE x SIZE tiles
+    private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
 
     /**
 
@@ -108,6 +113,60 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
+     * Items lying on the given tile
+     */
+    public List<Item> items_at(int x, int y) {
+        return ground.computeIfAbsent(x * SIZE + y, tile -> new ArrayList<>());
+    }
+
+    /**
+     * Leaves an item on the given tile, where it stays until somebody picks it up
+     * @return - false if the item was lost instead (i.e. fell in a river)
+     */
+    public boolean place_item(Item item, int x, int y) {
+        items_at(x, y).add(item);
+        return true;
+    }
+
+    /**
+     * Can something be thrown through this tile? Anything else is a wall
+     */
+    protected boolean is_open(int x, int y) {
+        return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+    }
+
+    /**
+     * How many tiles something travels from (x,y) before it runs out of distance or hits a wall
+     */
+    public int throw_distance(int x, int y, int move_x, int move_y, int max) {
+        int travelled = 0;
+        while (travelled < max && is_open(x + move_x * (travelled + 1), y + move_y * (travelled + 1))) {
+            travelled++;
+        }
+        return travelled;
+    }
+
+    /**
+     * What to draw for a tile the player can see - items show on free tiles, but never hide a door or encounter
+     */
+    protected String tile_symbol(int x, int y, Object tile) {
+        if (tile.toString().equals("0") && !items_at(x, y).isEmpty()) {
+            return StyleHelper.GREEN + "*" + StyleHelper.RESET;
+        }
+        return tile.toString();
+    }
+
+    private void print_items_here() {
+        List<String> names = new ArrayList<>();
+        for (Item item : items_at(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
+            names.add(IO.item_label(item));
+        }
+        if (!names.isEmpty()) {
+            System.out.println("On the ground: " + String.join(", ", names) + " - enter 'p' to pick up");
+        }
+    }
+
+    /**
      * Display the grid
      */
     public void print_grid() {
@@ -136,7 +195,9 @@ public class Room implements java.io.Serializable  {
         System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
+        System.out.println("|   * → ITEM ON THE GROUND  |  p → PICK UP                       |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
+        print_items_here();
     }
 
     private String health_bar() {
@@ -161,7 +222,7 @@ public class Room implements java.io.Serializable  {
         if (player_here) {
             System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");
         } else if (visible) {
-            System.out.print("[ " + tiles[x][y] + " ] ");
+            System.out.print("[ " + tile_symbol(x, y, tiles[x][y]) + " ] ");
         } else {
             System.out.print("[ "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " ] ");
         }

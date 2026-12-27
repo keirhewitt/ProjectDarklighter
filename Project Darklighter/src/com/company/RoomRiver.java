@@ -110,6 +110,17 @@ public class RoomRiver extends Room {
         alt_tiles[6][3] = "2";
     }
 
+    /**
+     * Anything landing in the river is swept away, unless it lands on the bridge
+     */
+    @Override
+    public boolean place_item(Item item, int x, int y) {
+        if (x == 3 && y != 3) {
+            return false;
+        }
+        return super.place_item(item, x, y);
+    }
+
     @Override
     protected String controls_line() {
         return "|    Movement:  'w','a','s','d'   |      Inventory: 'i'          |";
@@ -122,7 +133,7 @@ public class RoomRiver extends Room {
         } else if (x == 3 && y == 3) {
             System.out.print("| " + alt_tiles[x][y] + " | ");
         } else {
-            System.out.print("< " + alt_tiles[x][y] + " > ");
+            System.out.print("< " + tile_symbol(x, y, alt_tiles[x][y]) + " > ");
         }
     }
 

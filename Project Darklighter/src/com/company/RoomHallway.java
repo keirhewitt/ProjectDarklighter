@@ -55,11 +55,16 @@ public class RoomHallway extends Room {
     }
 
     @Override
+    protected boolean is_open(int x, int y) {
+        return super.is_open(x, y) && y == 3;       // Brick walls on both sides
+    }
+
+    @Override
     protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");
         } else if (y == 3) {
-            System.out.print("| " + tiles[x][y] + " | ");
+            System.out.print("| " + tile_symbol(x, y, tiles[x][y]) + " | ");
         } else {
             System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
         }

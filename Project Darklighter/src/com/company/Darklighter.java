@@ -75,6 +75,10 @@ public class Darklighter  implements java.io.Serializable{
 
             if (!selection.isEmpty()) {
 
+                room_number = 1;                    // Nothing carries over from the last run
+                enemies_killed = 0;
+                rooms_encountered = 0;
+
                 player = new Player(selection, "Human");
                 dungeon = new Dungeon(player);
                 Room first_room = dungeon.get_room(room_number);
@@ -160,6 +164,10 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     System.out.println("\n\n");
                     break;
+                case "p":
+                    IO.pick_up_items();                                     // Pick up items on this tile
+                    IO.enter_continue();
+                    break;
                 case "f":
                     IO.open_alchemy_crafting();
                     break;
@@ -186,8 +194,13 @@ public class Darklighter  implements java.io.Serializable{
 
     /**
      * Called after the player moves, starts whatever is on the tile they are now on
+     * Items lying on a door or encounter are offered first, as the player may not be on this tile afterwards
      */
     private static void process_tile() throws IOException, InterruptedException {
+        if (player.on_interactive_tile()) {
+            IO.offer_items_here();
+        }
+
         if (player.is_encounter()) {
             create_encounter();
         } else if (player.at_previous_door()) {

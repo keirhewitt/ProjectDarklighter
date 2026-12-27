@@ -8,7 +8,6 @@ public class Inventory implements java.io.Serializable {
     private DB_ db_ = new DB_();
     private ArrayList<Item> inventory_items = new ArrayList<Item>();
     private int slots;
-    private int empty_slots;
 
     private final List<Item> shown_items = new ArrayList<>();       // Items in the table last shown to the player
 
@@ -22,7 +21,6 @@ public class Inventory implements java.io.Serializable {
 
     public Inventory(int slots) {
         this.slots = slots;
-        this.empty_slots = slots;
     }
 
     /**
@@ -62,12 +60,11 @@ public class Inventory implements java.io.Serializable {
     // Do the same with healing items
     // NOT weapons
     public void addToInventory(Item item) {
-        if (empty_slots > 0) {                          // If not slots left
+        if (getEmpty_slots() > 0) {                       // If not slots left
             if (check_duplicate(item)) {        // If inventory contains instance of item
                 add_duplicate(item);            // Add to the duplicate instead of adding a new item
             } else {                                    // If new item, add to inventory and reduce slots
                 inventory_items.add(item);
-                this.empty_slots -= 1;
             }
         } else {
             System.out.println("There is no space left in your inventory!");
@@ -76,33 +73,24 @@ public class Inventory implements java.io.Serializable {
 
 
     /**
-     * This just removes the item from the inventory
-     *
-     * ********** Will need to make this drop to the ground
+     * This just removes the item from the inventory, see IO.drop_item for dropping it in the room
      * @param item - Item to drop
      */
     public void remove_item(Item item) {
         if (inventory_items.contains(item)) {
             inventory_items.remove(item);
-            this.empty_slots += 1;
         } else {
             System.out.println("You do not have this item to drop!");
         }
     }
 
     public int getEmpty_slots() {
-        return empty_slots;
+        return slots - inventory_items.size();
     }
 
     public boolean check_duplicate(Item item) {
         for (Item i: inventory_items) {
-            if (i instanceof Formula && item instanceof Formula) {
-                if (((Formula) i).getContainer() != ((Formula) item).getContainer()) {
-                    return false;
-                }
-            }
-            if (i.getName().equals(item.getName()) && i.getWeight().equals(item.getWeight())
-            && i.getValue() == item.getValue()) {
+            if (can_stack(i, item)) {
                 return true;
             }
         }
@@ -111,11 +99,23 @@ public class Inventory implements java.io.Serializable {
 
     public void add_duplicate(Item item) {
         for (Item i: inventory_items) {
-            if (i.getName().equals(item.getName()) && i.getWeight().equals(item.getWeight())
-                    && i.getValue() == item.getValue()) {
-                i.increaseQuantity(1);
+            if (can_stack(i, item)) {
+                i.increaseQuantity(i == item ? 1 : item.getQuantity());     // Adding an item to itself adds one more
+                return;
             }
         }
+    }
+
+    private boolean can_stack(Item a, Item b) {
+        if (a instanceof Formula && b instanceof Formula
+                && ((Formula) a).getContainer() != ((Formula) b).getContainer()) {
+            return false;
+        }
+        return a.getName().equals(b.getName())
+                && a.real_name().equals(b.real_name())              // Undiscovered ingredients share a name
+                && a.get_writings().equals(b.get_writings())        // Don't lose anything written on them
+                && a.getWeight().equals(b.getWeight())
+                && a.getValue() == b.getValue();
     }
 
     public void display_inventory() {

@@ -322,14 +322,14 @@ public final class IO  implements java.io.Serializable{
                 " |mt-2_;----.___|");
         System.out.println();
         System.out.println("You encounter a door... walk through it? (y/n) > ");
-        if (Darklighter.INPUT.next().equals("y")) {
+        if (read_yes_no()) {
             Darklighter.next_room();
             System.out.println("You walk through the door");
             System.out.println("\n\n\n\n\n\n\n");
             System.out.println("You enter a similarly dark and gloomy room..");
             enter_continue();
             System.out.println();
-        } else if (Darklighter.INPUT.next().equals("n")) {
+        } else {
             System.out.println();
             System.out.println("You choose not to walk through the door.");
             System.out.println();
@@ -355,13 +355,13 @@ public final class IO  implements java.io.Serializable{
                 "|_| ,'__________|_|");
         System.out.println();
         System.out.println("You walk back to the previous door, walk through it? (y/n) > ");
-        if (Darklighter.INPUT.nextLine().equals("y")) {
+        if (read_yes_no()) {
             Darklighter.previous_room();
             System.out.println("\n\n\n\n\n\n\n");
             System.out.println("You re-enter this room.");
             enter_continue();
             System.out.println();
-        } else if (Darklighter.INPUT.nextLine().equals("n")) {
+        } else {
             System.out.println();
             System.out.println("You turn away from the previous room.");
             System.out.println();
@@ -894,7 +894,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println("Write something on the " + surface.getName() +".");
         System.out.print(" > ");
 
-        note = Darklighter.INPUT.next();
+        note = readLine().trim();
 
         surface.write_on(note);
     }
@@ -973,19 +973,15 @@ public final class IO  implements java.io.Serializable{
      * @return
      */
     public static int show_player_attacks() {
-        int response = 0;
-        String ret = "";
         Darklighter.player.show_player_abilities_in_battle();
-        Darklighter.INPUT.nextLine();
+        System.out.print(" > ");
         try {
-            ret = Darklighter.INPUT.next();
-            response = Integer.parseInt(ret);
+            return Integer.parseInt(readLine().trim());
         } catch (NumberFormatException nf) {
             System.out.println();
             System.out.println("Please enter a numeric value from the list!");
-            Darklighter.player.show_player_abilities_in_battle();
+            return 0;                       // Not a valid ability, so the player is asked again
         }
-        return response;
     }
 
     public static int combat_message(String message) throws IOException {
@@ -999,9 +995,8 @@ public final class IO  implements java.io.Serializable{
         } catch (NumberFormatException ne) {
             System.out.println();
             System.out.println("Please enter a numerical value.");
-            combat_message(message);
+            return combat_message(message);
         }
-        return 0;
     }
 
     /**
@@ -1018,14 +1013,11 @@ public final class IO  implements java.io.Serializable{
      * Keeps asking until the player enters a number from 1 to max
      */
     private static int read_choice(int max) {
-        DECISION = 0;
-
         while (true) {
             try {
-                DECISION = Darklighter.INPUT.nextInt();
-                Darklighter.INPUT.nextLine();
-            } catch (InputMismatchException ie) {
-                System.out.println();
+                DECISION = Integer.parseInt(readLine().trim());
+            } catch (NumberFormatException ne) {
+                DECISION = 0;
             }
 
             if (DECISION >= 1 && DECISION <= max) {
@@ -1034,7 +1026,6 @@ public final class IO  implements java.io.Serializable{
 
             System.out.println("Please enter a value from 1-" + max);
             System.out.print(" > ");
-            Darklighter.INPUT.nextLine();
         }
     }
 

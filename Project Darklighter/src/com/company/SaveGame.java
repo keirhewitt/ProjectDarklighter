@@ -18,6 +18,7 @@ public class SaveGame implements Serializable {
     private final int room_number;
     private final int enemies_killed;
     private final int rooms_encountered;
+    private final EventLog event_log;
 
     private SaveGame() {
         player = Darklighter.player;
@@ -25,6 +26,7 @@ public class SaveGame implements Serializable {
         room_number = Darklighter.room_number;
         enemies_killed = Darklighter.enemies_killed;
         rooms_encountered = Darklighter.rooms_encountered;
+        event_log = Darklighter.event_log;
     }
 
     public static boolean exists() {
@@ -59,5 +61,6 @@ public class SaveGame implements Serializable {
         Darklighter.room_number = saved.room_number;
         Darklighter.enemies_killed = saved.enemies_killed;
         Darklighter.rooms_encountered = saved.rooms_encountered;
+        Darklighter.event_log = saved.event_log;
     }
 }

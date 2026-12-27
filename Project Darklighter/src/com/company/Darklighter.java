@@ -17,6 +17,8 @@ public class Darklighter  implements java.io.Serializable{
     public static Encounter encounter = new Encounter();
     public static int room_number = 1;
     public static Dungeon dungeon = null;
+    public static EventLog event_log = new EventLog();
+    public static boolean pauses = true;                          // Tests turn this off, so they don't have to wait
 
     /**
      * Run the main menu
@@ -28,6 +30,15 @@ public class Darklighter  implements java.io.Serializable{
         main_menu();
     }
 
+    /**
+     * Gives the player time to read what was just printed
+     */
+    public static void pause(int milliseconds) throws InterruptedException {
+        if (pauses) {
+            Thread.sleep(milliseconds);
+        }
+    }
+
     public static void main_menu() throws InterruptedException, IOException {
         boolean status = false;
         do {
@@ -37,7 +48,7 @@ public class Darklighter  implements java.io.Serializable{
             DB_.registerGameResources();
             System.out.println("\n");
 
-            Thread.sleep(2000);
+            pause(2000);
 
             IO.welcome();
 
@@ -66,6 +77,21 @@ public class Darklighter  implements java.io.Serializable{
 
     }
 
+    /**
+     * Puts a new player in the first room of a new dungeon, nothing carries over from the last run
+     */
+    static void start_run(String player_name) {
+        room_number = 1;
+        enemies_killed = 0;
+        rooms_encountered = 1;
+        event_log = new EventLog();
+
+        player = new Player(player_name, "Human");
+        dungeon = new Dungeon(player);
+        dungeon.get_room(room_number).enter_room();
+        event_log.record(player.getName() + " entered the dungeon");
+    }
+
     public static void newGame() throws InterruptedException, IOException {
         boolean status = false;
         do {
@@ -74,14 +100,7 @@ public class Darklighter  implements java.io.Serializable{
 
             if (!selection.isEmpty()) {
 
-                room_number = 1;                    // Nothing carries over from the last run
-                enemies_killed = 0;
-                rooms_encountered = 0;
-
-                player = new Player(selection, "Human");
-                dungeon = new Dungeon(player);
-                Room first_room = dungeon.get_room(room_number);
-                first_room.enter_room();
+                start_run(selection);
 
                 status = true;
 
@@ -119,9 +138,9 @@ public class Darklighter  implements java.io.Serializable{
         System.out.println();
         System.out.println();
         System.out.println();
-        Thread.sleep(2500);
+        pause(2500);
         System.out.println("Welcome, " +StyleHelper.BLUE + player.getName()+StyleHelper.RESET);
-        Thread.sleep(3000);
+        pause(3000);
         IO.clear_screen();
         game_loop(false);
         return true;
@@ -133,11 +152,11 @@ public class Darklighter  implements java.io.Serializable{
 
             //IO.spawn_intro();
 
-            //Thread.sleep(10000);
+            //pause(10000);
 
             //IO.room_intro();
 
-            //Thread.sleep(3000);
+            //pause(3000);
 
             //IO.enter_continue();
         }
@@ -170,7 +189,7 @@ public class Darklighter  implements java.io.Serializable{
                 case "e":
                     System.out.println();
                     System.out.println(player.getCurrent_room());           // Prints current room object
-                    Thread.sleep(2500);
+                    pause(2500);
                     IO.enter_continue();
                     System.out.println("\n\n");
                     break;
@@ -183,7 +202,7 @@ public class Darklighter  implements java.io.Serializable{
                     break;
                 case "help":
                     IO.print_help();
-                    Thread.sleep(2500);
+                    pause(2500);
                     IO.enter_continue();
                     break;
                 default:
@@ -197,6 +216,9 @@ public class Darklighter  implements java.io.Serializable{
             IO.player_death();
             System.out.println("Enemies slain - " + enemies_killed);
             System.out.println("Rooms encountered - " + rooms_encountered);
+            System.out.println();
+            event_log.tell_story();
+            IO.enter_continue();                        // The credits clear the screen
             IO.credits();
         }
 
@@ -211,12 +233,13 @@ public class Darklighter  implements java.io.Serializable{
         step.run();
 
         if (player.getCurrent_pos_x() != x || player.getCurrent_pos_y() != y) {
+            event_log.next_turn();
             Room room = player.getCurrent_room();       // Before process_tile, as that may lead to another room
             room.burn(player);                          // Before tick, so only fire the player could see hurts them
-            room.tick();
             if (player.hasDied()) {
                 return;
             }
+            room.tick();
         }
         process_tile();
     }
@@ -249,7 +272,9 @@ public class Darklighter  implements java.io.Serializable{
 
         }
         Room next_room = dungeon.get_room(room_number);
-        if (!next_room.enter_room()) {
+        if (!next_room.enter_room()) {                  // First time in this room
+            rooms_encountered += 1;
+            event_log.record(player.getName() + " reached room " + room_number);
             player.add_xp(room_number*10);
         }
     }
@@ -312,18 +337,26 @@ public class Darklighter  implements java.io.Serializable{
                 break;
         }
         player.complete_encounter();
-        Thread.sleep(1500);
+        pause(1500);
     }
 
     /**
      * After each round of a fight, fire on this tile hurts both sides and then spreads
      */
     static void fire_burns_fighters(Player player, Enemy enemy) {
+        event_log.next_turn();
         Room room = player.getCurrent_room();
         room.burn(enemy);
         room.burn(player);
-        room.tick();
+        if (!player.hasDied()) {
+            room.tick();
+        }
         room.print_news();
+    }
+
+    private static void record_kill(Character killer, Character killed) {
+        event_log.record(killer.getName() + " killed " + killed.getName()
+                + " with " + killer.getEquipped_weapon().getName());
     }
 
     public static void fight(Player player, Enemy enemy) throws IOException, InterruptedException {
@@ -354,7 +387,7 @@ public class Darklighter  implements java.io.Serializable{
                 System.out.println();
                 IO.show_combat_information(player, enemy);
 
-                Thread.sleep(2000);
+                pause(2000);
 
                 choice = IO.combat_message("Select your move > ");
 
@@ -367,7 +400,10 @@ public class Darklighter  implements java.io.Serializable{
 
                         player.attack(player, player.getEquipped_weapon(), enemy, attack_ability);
 
-                        if (enemy.hasDied()) { combat = false; }
+                        if (enemy.hasDied()) {
+                            record_kill(player, enemy);
+                            combat = false;
+                        }
                         break;
                     case 2:                                             // Heal
                         player.show_player_healing_items();
@@ -394,7 +430,7 @@ public class Darklighter  implements java.io.Serializable{
                 enemy.decrease_active_status_effects();
                 IO.show_combat_information(player, enemy);
 
-                Thread.sleep(2000);
+                pause(2000);
 
                 // Check if enemy has died each loop
                 // If so, add xp reward, end turn&combat
@@ -413,12 +449,16 @@ public class Darklighter  implements java.io.Serializable{
 
                     if (enemy_choice == 3) {
                         System.out.println(enemy.getName() + " manages to flee!");
+                        event_log.record(enemy.getName() + " fled from " + player.getName());
                         combat = false;
                     } else {
                         // Attack, or try to heal first (2) and attack if there is nothing to heal with
                         if (enemy_choice == 1 || !enemy.check_healing()) {
                             enemy.attack(enemy, enemy.getEquipped_weapon(), player, enemy.roll_combat_ability());
-                            if (player.hasDied()) { combat = false; }
+                            if (player.hasDied()) {
+                                record_kill(enemy, player);
+                                combat = false;
+                            }
                         }
                         player_turn = true;
                     }
@@ -434,7 +474,7 @@ public class Darklighter  implements java.io.Serializable{
                         }
                     }
 
-                    Thread.sleep(2000);
+                    pause(2000);
                 }
 
             }

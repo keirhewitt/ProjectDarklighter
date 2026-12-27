@@ -26,6 +26,7 @@ abstract class GameTest {
 
     protected static final String ENTER = "";
     protected static final String YES = "y";
+    protected static final String NO = "n";
 
     protected static final Tile CENTRE_TILE = new Tile(Room.SIZE / 2, Room.SIZE / 2);
 
@@ -33,6 +34,8 @@ abstract class GameTest {
 
     protected static final Path SAVE_FOLDER;
     protected static final Path SAVE_FILE;
+
+    protected static final String PLAYER_NAME = "Bob";
 
     // The game only reads this setting once, so it has to be set before anything else happens
     static {
@@ -44,6 +47,7 @@ abstract class GameTest {
         SAVE_FOLDER = TEMP_FOLDER.resolve("save_game");
         SAVE_FILE = SAVE_FOLDER.resolve("save.ser");
         System.setProperty("darklighter.save_dir", SAVE_FOLDER.toString());
+        Darklighter.pauses = false;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> delete(TEMP_FOLDER)));
     }
 
@@ -59,13 +63,8 @@ abstract class GameTest {
         delete(SAVE_FOLDER);
 
         DB_.registerGameResources();
-        player = new Player("Bob", "Human");
-        Darklighter.player = player;
-        Darklighter.dungeon = new Dungeon(player);
-        Darklighter.room_number = 1;
-        Darklighter.enemies_killed = 0;
-        Darklighter.rooms_encountered = 0;
-        Darklighter.dungeon.get_room(1).enter_room();
+        Darklighter.start_run(PLAYER_NAME);
+        player = Darklighter.player;
         output.reset();
     }
 
@@ -84,6 +83,17 @@ abstract class GameTest {
         Tile east()  { return new Tile(x, y + 1); }
     }
 
+    /**
+     * Turns every door and encounter in the player's room into a free tile, so nothing gets in the way
+     */
+    protected void make_room_empty() {
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) {
+                player.getCurrent_room().encounter_completed(x, y);
+            }
+        }
+    }
+
     protected Tile players_tile() {
         return new Tile(player.getCurrent_pos_x(), player.getCurrent_pos_y());
     }
@@ -91,6 +101,18 @@ abstract class GameTest {
     protected static int health_of(Character character) {
         return character.getHealth().getStat_level();
     }
+
+    /**
+     * A weak enemy, for the player to fight
+     */
+    protected Enemy rat() {
+        int first_room = 1;                             // Enemies are weakest here
+        return new Enemy("Rat", "Rat", player, first_room);
+    }
+
+    protected void step_north() throws Exception { Darklighter.move(player::move_north); }
+
+    protected void step_south() throws Exception { Darklighter.move(player::move_south); }
 
     /**
      * Sets both current and maximum health, so the character isn't wounded

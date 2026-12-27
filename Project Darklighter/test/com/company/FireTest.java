@@ -23,11 +23,7 @@ class FireTest extends GameTest {
     @BeforeEach
     void start_in_an_empty_room() {
         room = player.getCurrent_room();
-        for (int x = 0; x < Room.SIZE; x++) {
-            for (int y = 0; y < Room.SIZE; y++) {
-                room.encounter_completed(x, y);         // Turns doors and encounters into free tiles
-            }
-        }
+        make_room_empty();
     }
 
     // ---------------------------------------------------------------- 1. Fire spreads to flammable things
@@ -366,9 +362,6 @@ class FireTest extends GameTest {
         assertEquals(rat_health_before - Room.FIRE_DAMAGE, health_of(rat));
     }
 
-    /**
-     * Plays a whole fight, so it takes several seconds because of the pauses in combat
-     */
     @Test
     void an_enemy_killed_by_fire_ends_the_fight_and_counts_as_a_kill() throws Exception {
         String flee = "4";                              // Does nothing yet, so only the fire can hurt the rat
@@ -400,11 +393,6 @@ class FireTest extends GameTest {
 
     private static Item game_item(String name)  { return DB_.NORMAL_ITEM.get(name); }
 
-    private Enemy rat() {
-        int first_room = 1;                             // Enemies are weakest here
-        return new Enemy("Rat", "Rat", player, first_room);
-    }
-
     private static Item lit(Item item) {
         item.set_alight();
         return item;
@@ -420,10 +408,6 @@ class FireTest extends GameTest {
     private void pass_turns(int turns) {
         for (int turn = 0; turn < turns; turn++) { pass_one_turn(); }
     }
-
-    private void step_north() throws Exception  { Darklighter.move(player::move_north); }
-
-    private void step_south() throws Exception  { Darklighter.move(player::move_south); }
 
     private static void assertOnFire(Item item) {
         assertTrue(item.alight, item.real_name() + " should be on fire");

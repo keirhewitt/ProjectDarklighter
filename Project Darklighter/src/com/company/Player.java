@@ -90,6 +90,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
                                     "   ██████ ███████  ████  ██████ ███████     ██████ ██      ");
                 System.out.println( "+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
                 super.setLevel(level);
+                Darklighter.event_log.record(getName() + " reached level " + level);
                 System.out.println("| You are now level " + StyleHelper.style(getLevel().getStat_level(), StyleHelper.BLUE, StyleHelper.BOLD));
             }
         }

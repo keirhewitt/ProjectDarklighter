@@ -81,7 +81,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 # Keeping it a roguelike
 
 - [ ] **Randomise what players work out:** which ingredient does what, which god hates what. The rules stay the same, so knowledge still carries over between runs
-- [ ] **A seed for each run:** same seed, same world. Also makes bugs easy to reproduce (`Dice` objects each make their own `Random`, and `manualDiceRollBetween` uses `Math.random()`)
+- [ ] **A seed for each run:** same seed, same world. Also makes bugs easy to reproduce (every roll now comes from the one `Random` in `Dice`, so that is what needs the seed)
 - [ ] **Pressure:** hunger, light or a growing threat, so players can't safely try everything
 - [ ] **Choices over random rewards:** let players see or smell what's ahead, and decide whether to risk it
 
@@ -95,12 +95,8 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Enemies gained 8 levels per room, and levelling up gave the player nothing
 - [x] Enemies below 20% health always healed or fled, and never attacked
 - [x] Fleeing from combat wasn't built yet
-- [ ] **Next:** `Dice.manualDiceRollBetween` never rolls its highest number, so starting stats stop at 9 instead of 10.
-      Enemy health adds 1 to make up for it, so remove that at the same time
-- [ ] **Next, with the dice fix:** let tests choose what the dice rolls, so they can predict exactly what happens.
-      Then rewrite the tests that still play a round until something happens, and keep only a few averages for balance.
-      Nothing tests these until then: critical hits on somebody off balance, recognising an enemy's race and size,
-      Combat Profile working, a feint working on an enemy that isn't guarding, and wounded enemies running away more
+- [x] The dice never rolled their highest number, so starting stats stopped at 9 instead of 10
+- [x] Tests couldn't choose what the dice rolled, so they could only count how often something happened
 - [ ] Some enemy names have a stray space, as in "Fox , Knight of Solace Harbor", and "throws a punch !" does too
 - [ ] The boss room isn't built yet, and the player can't move in it
 - [ ] The Sphinx encounter isn't built yet, and the bridge gives a new encounter every time

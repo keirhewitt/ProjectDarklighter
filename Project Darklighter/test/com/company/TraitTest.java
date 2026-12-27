@@ -64,6 +64,18 @@ class TraitTest extends GameTest {
     }
 
     @Test
+    void a_wounded_goblin_is_likelier_to_run_away_than_a_wounded_orc() {
+        Enemy goblin = enemy(Trait.GOBLIN, Trait.MEDIUM);
+        Enemy orc = enemy(Trait.ORC, Trait.MEDIUM);
+        for (Enemy enemy : List.of(goblin, orc)) {
+            set_full_health(enemy, 100);
+            enemy.getHealth().setStat_level(50);
+        }
+
+        assertTrue(goblin.run_away_chance() > orc.run_away_chance());
+    }
+
+    @Test
     void small_enemies_prefer_quick_attacks_and_huge_ones_prefer_heavy_attacks() {
         Enemy small = enemy(Trait.HUMAN, Trait.SMALL);
         Enemy huge = enemy(Trait.HUMAN, Trait.HUGE);

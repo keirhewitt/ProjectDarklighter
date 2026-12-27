@@ -1,37 +1,52 @@
 package com.company;
 import java.util.Random;
+import java.util.function.BiPredicate;
+import java.util.function.IntBinaryOperator;
 
+/**
+ * Every random thing in the game comes from here
+ */
 public class Dice implements java.io.Serializable {
-    Random rand = new Random();
+
+    private static final Random RANDOM = new Random();
+
+    // How to roll. Tests replace these to choose what happens, see GameTest
+    static final IntBinaryOperator RANDOM_NUMBER = (min, max) -> min + RANDOM.nextInt(max - min + 1);
+    static final BiPredicate<Gamble, Double> RANDOM_GAMBLE = (gamble, chance) -> RANDOM.nextDouble() < chance;
+    static IntBinaryOperator number_roller = RANDOM_NUMBER;
+    static BiPredicate<Gamble, Double> gambler = RANDOM_GAMBLE;
 
     public Dice() {
         // Default constructor
     }
 
     // Return num between 1 - 6
-    public int diceRoll() { return rand.nextInt(6) + 1; }
+    public int diceRoll() { return manualDiceRoll(6); }
 
     // Manual dice roll, return num between 1 - (max)
     public int manualDiceRoll(int max) {
         if (max <= 0) {
             return 0;
         }
-        if (max == 1) {
-            return 1;
-        }
-        return rand.nextInt(max) + 1;
+        return manualDiceRollBetween(1, max);
     }
 
-    // Return random num between min-max
-    public int manualDiceRollBetween(int min, int max) { return (int)(Math.random() * (max - min) + min); }
+    // Return random num between min-max, including both of them
+    public int manualDiceRollBetween(int min, int max) { return number_roller.applyAsInt(min, max); }
 
     // Return random num between 0.00 - 1.00 * 3
     public double decimalDiceRoll() {
-        return rand.nextDouble() * 3.00;
+        return RANDOM.nextDouble() * 3.00;
     }
 
     // Return double 0.00 - 1.00
-    public double chance_roll() { return rand.nextDouble(); }
+    public double chance_roll() { return RANDOM.nextDouble(); }
+
+    /**
+     * Rolls for whether something happens
+     * @param chance - from 0 to 1. Something with no chance never happens, whatever is rolled
+     */
+    public boolean happens(Gamble gamble, double chance) { return chance > 0 && gambler.test(gamble, chance); }
 
     // Used for generating the tiles in each room
     // Returns either a 1 or 0

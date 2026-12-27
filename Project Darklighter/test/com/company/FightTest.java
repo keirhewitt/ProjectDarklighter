@@ -8,18 +8,16 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.function.BooleanSupplier;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The rules of a fight:
  *  1. The enemy shows its next move before the player chooses, but a feint looks like a quick attack
- *  2. Blocking stops most of the damage, and blocking a heavy attack usually leaves the enemy off balance
+ *  2. Blocking stops most of the damage, and blocking a heavy attack can leave the enemy off balance
  *  3. Falling for a feint leaves the blocker off balance, but so does feinting at an enemy who sees through it
  *     Whoever lands a feint acts next, before the other side can do anything about it
- *  4. The next attack on somebody off balance is usually a critical hit
+ *  4. The next attack on somebody off balance can be a critical hit
  *  5. The player can flee, and the enemy stays where it was
  *  6. Choosing something impossible doesn't cost the player their turn
  *  7. Whoever has the better initiative roll goes first, but nobody starts off balance. An enemy that goes first
@@ -28,25 +26,36 @@ import static org.junit.jupiter.api.Assertions.*;
  *  9. Every attack can miss. Attack makes that less likely, and the other side's Dexterity makes it likelier
  * 10. Nothing else happens to somebody who has died
  *
- * Every choice is a gamble, but these tests don't check the odds. Where a rule only matters after a certain roll, they
- * play the round until that happens, or many times to show that the rule always holds. A few check averages for balance.
+ * Nothing is left to chance here. Every normal attack by either side does exactly NORMAL_DAMAGE, and no gamble happens
+ * (nobody misses, lands a critical hit, falls for the player's feint and so on) unless the test says so.
  */
 class FightTest extends GameTest {
 
-    private static final int MANY_TIMES = 1000;
-    private static final int UNBEATABLE_DEXTERITY = 100;
-    private static final int UNBEATABLE_ACCURACY = 100;
-    private static final int UNBEATABLE_INITIATIVE = 1_000_000_000;       // It is rolled, so has to be huge
+    private static final int NORMAL_DAMAGE = 40;
+    private static final int HEAVY_DAMAGE = 80;
+    private static final int CRITICAL_DAMAGE = 60;
+    private static final int BLOCKED_DAMAGE = 10;
+    private static final int BLOCKED_HEAVY_DAMAGE = 20;
+
+    private static final int AVERAGE = 5;
+    private static final int UNBEATABLE = 100;
+    private static final String STANDARD_ATTACK = "1";
+    private static final PlayerMove NOTHING_USEFUL = PlayerMove.FEINT;      // Never works unless the test says so
 
     private Enemy rat;
     private Fight fight;
 
     @BeforeEach
-    void start_a_fight_nobody_will_win_quickly() {
+    void start_an_evenly_matched_fight() {
         make_room_empty();
+        leave_nothing_to_chance();
         rat = rat();
-        rat.getInventory().return_inventory().clear();
-        heal_both_sides();
+        for (Character fighter : List.of(player, rat)) {
+            set_full_health(fighter, PLENTY_OF_HEALTH);
+            always_does_normal_damage(fighter);
+            fighter.setAttack(AVERAGE);
+            fighter.setDexterity(AVERAGE);
+        }
         fight = new Fight(player, rat);
     }
 
@@ -73,6 +82,35 @@ class FightTest extends GameTest {
     }
 
     @Test
+    void a_heavy_attack_does_twice_the_damage_of_a_quick_one() {
+        fight.play_round(NOTHING_USEFUL, EnemyMove.QUICK_ATTACK);
+        assertDamageTaken(NORMAL_DAMAGE, player);
+
+        heal_both_sides();
+        fight.play_round(NOTHING_USEFUL, EnemyMove.HEAVY_ATTACK);
+        assertDamageTaken(HEAVY_DAMAGE, player);
+    }
+
+    @Test
+    void an_enemy_that_is_winding_up_or_guarding_does_no_damage() {
+        player_attacks_during(EnemyMove.WIND_UP);
+        player_attacks_during(EnemyMove.GUARD);
+
+        assertDamageTaken(0, player);
+    }
+
+    @Test
+    void an_enemy_that_is_winding_up_or_guarding_can_lash_out_with_a_quick_attack() {
+        make_happen(Gamble.LASH_OUT);
+
+        for (EnemyMove seems_safe : List.of(EnemyMove.WIND_UP, EnemyMove.GUARD)) {
+            heal_both_sides();
+            player_attacks_during(seems_safe);
+            assertDamageTaken(NORMAL_DAMAGE, player);
+        }
+    }
+
+    @Test
     void an_enemy_is_likelier_to_lash_out_the_closer_it_is_to_death() {
         assertLashOutChance(2, at_health_percent(100));
         assertLashOutChance(2, at_health_percent(30));
@@ -86,68 +124,65 @@ class FightTest extends GameTest {
         assertLashOutChance(12, at_health_percent(4));
     }
 
-    @Test
-    void a_heavy_attack_does_more_damage_than_a_quick_one() {
-        assertTrue(average_damage_to_player(EnemyMove.HEAVY_ATTACK, PlayerMove.CHANGE_WEAPON)
-                > average_damage_to_player(EnemyMove.QUICK_ATTACK, PlayerMove.CHANGE_WEAPON));
-    }
-
     // ---------------------------------------------------------------- 2. Blocking
 
     @Test
-    void blocking_stops_at_least_half_the_damage() {
-        rat.setStrength(UNBEATABLE_STRENGTH);
+    void blocking_a_quick_attack_stops_three_quarters_of_the_damage() {
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.QUICK_ATTACK);
 
-        double unblocked = average_damage_to_player(EnemyMove.QUICK_ATTACK, PlayerMove.CHANGE_WEAPON);
-        double blocked = average_damage_to_player(EnemyMove.QUICK_ATTACK, PlayerMove.BLOCK);
-
-        assertTrue(blocked <= unblocked / 2, blocked + " should be at most half of " + unblocked);
+        assertDamageTaken(BLOCKED_DAMAGE, player);
     }
 
     @Test
-    void a_guarding_enemy_takes_at_most_half_the_damage() {
-        player.setStrength(UNBEATABLE_STRENGTH);
+    void blocking_a_quick_attack_does_not_leave_anybody_off_balance() {
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.QUICK_ATTACK);
 
-        double unguarded = average_damage_to_rat(EnemyMove.WIND_UP);
-        double guarded = average_damage_to_rat(EnemyMove.GUARD);
-
-        assertTrue(guarded <= unguarded / 2, guarded + " should be at most half of " + unguarded);
+        assertNobodyIsOffBalance();
     }
 
     @Test
-    void an_enemy_left_open_by_a_blocked_heavy_attack_loses_its_next_turn() {
-        do {
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
-        } while (!fight.is_enemy_exposed());
+    void a_guarding_enemy_stops_three_quarters_of_the_damage() {
+        player_attacks_during(EnemyMove.GUARD);
+
+        assertDamageTaken(BLOCKED_DAMAGE, rat);
+    }
+
+    @Test
+    void a_guard_that_holds_against_a_heavy_attack_leaves_the_enemy_off_balance() {
+        make_happen(Gamble.GUARD_HOLDS);
+
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
+
+        assertDamageTaken(BLOCKED_HEAVY_DAMAGE, player);
+        assertTrue(fight.is_enemy_exposed());
+    }
+
+    @Test
+    void a_guard_that_breaks_only_turns_a_heavy_attack_into_a_normal_one() {
+        prevent(Gamble.GUARD_HOLDS);
+
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
+
+        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertNobodyIsOffBalance();
+    }
+
+    @Test
+    void an_enemy_left_off_balance_by_a_blocked_heavy_attack_loses_its_next_turn() {
+        make_happen(Gamble.GUARD_HOLDS);
+
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
         assertEquals(EnemyMove.OFF_BALANCE, fight.next_enemy_move());
     }
 
     @Test
-    void blocking_a_heavy_attack_stops_at_least_half_the_damage_on_average() {
-        double unblocked = average_damage_to_player(EnemyMove.HEAVY_ATTACK, PlayerMove.CHANGE_WEAPON);
-        double blocked = average_damage_to_player(EnemyMove.HEAVY_ATTACK, PlayerMove.BLOCK);
-
-        assertTrue(blocked <= unblocked / 2, blocked + " should be at most half of " + unblocked);
-    }
-
-    @Test
-    void blocking_a_quick_attack_does_not_leave_anybody_open() {
-        fight.play_round(PlayerMove.BLOCK, EnemyMove.QUICK_ATTACK);
-
-        assertFalse(fight.is_enemy_exposed());
-        assertFalse(fight.is_player_exposed());
-    }
-
-    @Test
     void the_heavy_attack_is_described_before_the_result_of_blocking_it() {
-        do {
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
-        } while (!fight.is_enemy_exposed());
+        make_happen(Gamble.GUARD_HOLDS);
 
-        int attack = Math.max(printed().lastIndexOf("damage to Bob"), printed().lastIndexOf("finishes Bob"));
-        int result_of_blocking = printed().lastIndexOf("Your guard holds");
-        assertTrue(attack >= 0 && attack < result_of_blocking);
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
+
+        assertShownInOrder("damage to Bob", "Your guard holds");
     }
 
     // ---------------------------------------------------------------- 3. Feints
@@ -165,60 +200,92 @@ class FightTest extends GameTest {
         player_attacks_during(EnemyMove.FEINT);
 
         assertFalse(fight.is_player_exposed());
-        assertEquals(PLENTY_OF_HEALTH, health_of(player));
+        assertDamageTaken(0, player);
     }
 
     @Test
-    void feinting_at_a_guarding_enemy_leaves_the_player_off_balance_if_it_fails() {
-        for (int i = 0; i < MANY_TIMES; i++) {
-            fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
+    void an_enemy_that_falls_for_a_feint_is_off_balance_whatever_it_was_doing() {
+        make_happen(Gamble.ENEMY_FALLS_FOR_FEINT);
 
-            assertNotEquals(fight.is_enemy_exposed(), fight.is_player_exposed(), "Exactly one of them should be open");
+        for (EnemyMove move : List.of(EnemyMove.GUARD, EnemyMove.WIND_UP, EnemyMove.QUICK_ATTACK, EnemyMove.HEAVY_ATTACK)) {
+            fight.play_round(PlayerMove.FEINT, move);
+
+            assertTrue(fight.is_enemy_exposed(), move.name());
+            assertFalse(fight.is_player_exposed(), move.name());
         }
     }
 
     @Test
     void an_enemy_that_falls_for_a_feint_does_not_attack() {
-        rat.setStrength(UNBEATABLE_STRENGTH);               // Every attack would hurt
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
+        make_happen(Gamble.ENEMY_FALLS_FOR_FEINT);
 
-            fight.play_round(PlayerMove.FEINT, EnemyMove.HEAVY_ATTACK);
+        fight.play_round(PlayerMove.FEINT, EnemyMove.HEAVY_ATTACK);
 
-            if (fight.is_enemy_exposed()) { assertEquals(PLENTY_OF_HEALTH, health_of(player)); }
-        }
+        assertDamageTaken(0, player);
+    }
+
+    @Test
+    void a_guarding_enemy_that_sees_through_a_feint_leaves_the_player_off_balance() {
+        prevent(Gamble.ENEMY_FALLS_FOR_FEINT);
+
+        fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
+
+        assertTrue(fight.is_player_exposed());
+        assertFalse(fight.is_enemy_exposed());
+    }
+
+    @Test
+    void any_other_enemy_that_sees_through_a_feint_just_carries_on() {
+        prevent(Gamble.ENEMY_FALLS_FOR_FEINT);
+
+        fight.play_round(PlayerMove.FEINT, EnemyMove.QUICK_ATTACK);
+
+        assertNobodyIsOffBalance();
+        assertDamageTaken(NORMAL_DAMAGE, player);
+    }
+
+    @Test
+    void a_guarding_enemy_is_likelier_to_fall_for_a_feint_than_any_other() {
+        fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
+        double chance_when_guarding = last_chance_of(Gamble.ENEMY_FALLS_FOR_FEINT);
+
+        fight.play_round(PlayerMove.FEINT, EnemyMove.WIND_UP);
+        double chance_when_not = last_chance_of(Gamble.ENEMY_FALLS_FOR_FEINT);
+
+        assertTrue(chance_when_guarding > chance_when_not);
+    }
+
+    @Test
+    void an_enemy_that_lands_a_feint_attacks_before_the_player_can_act() {
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
+        assertDamageTaken(0, player);
+
+        fight.start_next_round();
+
+        assertDamageTaken(NORMAL_DAMAGE, player);
     }
 
     @Test
     void the_player_can_be_killed_before_they_can_act_on_a_feint_they_fell_for() {
-        rat.setStrength(UNBEATABLE_STRENGTH);
-        int nearly_dead = 1;
-        int killed = 0;
-        for (int i = 0; i < MANY_TIMES && killed == 0; i++) {
-            set_full_health(player, nearly_dead);
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
-            fight.start_next_round();
-            if (player.hasDied()) { killed++; }
-        }
+        set_full_health(player, NORMAL_DAMAGE);
 
-        assertEquals(1, killed);
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
+        fight.start_next_round();
+
+        assertTrue(player.hasDied());
         assertTrue(fight.is_over());
     }
 
     @Test
     void the_enemy_only_gets_one_attack_from_a_feint() {
-        rat.setStrength(UNBEATABLE_STRENGTH);
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
-            fight.start_next_round();
-            heal_both_sides();
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
+        fight.start_next_round();
+        heal_both_sides();
 
-            fight.start_next_round();
+        fight.start_next_round();
 
-            assertFalse(fight.is_player_exposed());
-            assertEquals(PLENTY_OF_HEALTH, health_of(player));
-        }
+        assertFalse(fight.is_player_exposed());
+        assertDamageTaken(0, player);
     }
 
     @Test
@@ -232,32 +299,78 @@ class FightTest extends GameTest {
 
     @Test
     void an_enemy_whose_feint_did_not_work_does_not_act_first() {
-        rat.setStrength(UNBEATABLE_STRENGTH);
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            player_attacks_during(EnemyMove.FEINT);
-            fight.start_next_round();
+        player_attacks_during(EnemyMove.FEINT);
 
-            assertEquals(PLENTY_OF_HEALTH, health_of(player));
-        }
+        fight.start_next_round();
+
+        assertDamageTaken(0, player);
     }
 
     @Test
     void a_player_who_lands_a_feint_acts_before_the_enemy() {
-        rat.setStrength(UNBEATABLE_STRENGTH);
         leave_rat_off_balance();
-        heal_both_sides();
 
         fight.start_next_round();
 
         assertTrue(fight.is_enemy_exposed());
-        assertEquals(PLENTY_OF_HEALTH, health_of(player));
+        assertDamageTaken(0, player);
     }
 
     // ---------------------------------------------------------------- 4. Critical hits
 
     @Test
-    void an_opening_only_lasts_one_turn() {
+    void a_critical_hit_on_an_enemy_does_half_as_much_damage_again_and_ignores_its_defence() {
+        leave_rat_off_balance();
+        rat.setDefence(UNBEATABLE);
+        make_happen(Gamble.CRITICAL_HIT);
+
+        player_attacks_during(EnemyMove.OFF_BALANCE);
+
+        assertDamageTaken(CRITICAL_DAMAGE, rat);
+    }
+
+    @Test
+    void a_critical_hit_on_the_player_does_half_as_much_damage_again_and_ignores_their_defence() {
+        player.setDefence(UNBEATABLE);
+        make_happen(Gamble.CRITICAL_HIT);
+
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
+        fight.start_next_round();
+
+        assertDamageTaken(CRITICAL_DAMAGE, player);
+    }
+
+    @Test
+    void an_enemy_that_recovers_in_time_takes_a_normal_attack() {
+        leave_rat_off_balance();
+        prevent(Gamble.CRITICAL_HIT);
+
+        player_attacks_during(EnemyMove.OFF_BALANCE);
+
+        assertDamageTaken(NORMAL_DAMAGE, rat);
+    }
+
+    @Test
+    void only_somebody_off_balance_can_take_a_critical_hit() {
+        make_happen(Gamble.CRITICAL_HIT);
+
+        player_attacks_during(EnemyMove.QUICK_ATTACK);
+
+        assertDamageTaken(NORMAL_DAMAGE, rat);
+        assertDamageTaken(NORMAL_DAMAGE, player);
+    }
+
+    @Test
+    void a_defence_that_is_too_good_stops_a_normal_attack_completely() {
+        rat.setDefence(UNBEATABLE);
+
+        player_attacks_during(EnemyMove.WIND_UP);
+
+        assertDamageTaken(0, rat);
+    }
+
+    @Test
+    void being_off_balance_only_lasts_one_turn() {
         leave_rat_off_balance();
 
         fight.play_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
@@ -266,14 +379,12 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void nobody_starts_a_fight_off_balance() throws Exception {
-        int enough_fights_to_be_sure = 100;
-        for (int i = 0; i < enough_fights_to_be_sure; i++) {
-            heal_both_sides();
-            type_every_round(FLEE);                         // Fleeing never puts anybody off balance
+    void nobody_starts_a_fight_off_balance_whoever_goes_first() {
+        make_quicker(player, rat);
+        fight_until_the_players_first_move();
 
-            new Fight(player, rat).run();
-        }
+        make_quicker(rat, player);
+        fight_until_the_players_first_move();
 
         String enemy_loses_its_turn = fight.warning(EnemyMove.OFF_BALANCE);
         assertFalse(printed().contains("OFF BALANCE"));
@@ -297,13 +408,14 @@ class FightTest extends GameTest {
     // ---------------------------------------------------------------- 5. Fleeing
 
     @Test
-    void fleeing_takes_the_player_back_and_leaves_the_wounded_enemy_where_it_was() throws Exception {
+    void escaping_takes_the_player_back_and_leaves_the_wounded_enemy_where_it_was() throws Exception {
         Tile where_the_player_came_from = players_tile();
         Tile rats_tile = players_tile().north();
-        int wounded = PLENTY_OF_HEALTH - 1;                 // Not enough to make it run away
+        int wounded = PLENTY_OF_HEALTH - 1;
         rat.getHealth().setStat_level(wounded);
         player.getCurrent_room().place_enemy(rat, rats_tile.x(), rats_tile.y());
-        type_every_round(FLEE);
+        make_happen(Gamble.ESCAPE);
+        type(FLEE);
 
         step_north();
 
@@ -313,8 +425,34 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void fleeing_is_safer_when_the_enemy_is_not_about_to_attack() {
-        assertTrue(times_fled_from(EnemyMove.WIND_UP) > times_fled_from(EnemyMove.HEAVY_ATTACK));
+    void a_player_who_escapes_is_not_attacked() {
+        make_happen(Gamble.ESCAPE);
+
+        fight.play_round(PlayerMove.FLEE, EnemyMove.HEAVY_ATTACK);
+
+        assertTrue(fight.player_fled());
+        assertDamageTaken(0, player);
+    }
+
+    @Test
+    void a_player_who_fails_to_escape_is_still_attacked() {
+        prevent(Gamble.ESCAPE);
+
+        fight.play_round(PlayerMove.FLEE, EnemyMove.HEAVY_ATTACK);
+
+        assertFalse(fight.is_over());
+        assertDamageTaken(HEAVY_DAMAGE, player);
+    }
+
+    @Test
+    void escaping_is_likelier_when_the_enemy_is_not_about_to_attack() {
+        fight.play_round(PlayerMove.FLEE, EnemyMove.WIND_UP);
+        double chance_when_safe = last_chance_of(Gamble.ESCAPE);
+
+        fight.play_round(PlayerMove.FLEE, EnemyMove.HEAVY_ATTACK);
+        double chance_when_attacked = last_chance_of(Gamble.ESCAPE);
+
+        assertTrue(chance_when_safe > chance_when_attacked);
     }
 
     // ---------------------------------------------------------------- 6. Mistakes
@@ -354,35 +492,51 @@ class FightTest extends GameTest {
     // ---------------------------------------------------------------- 7. Who goes first
 
     @Test
-    void an_enemy_that_goes_first_always_attacks_before_showing_its_next_move() {
-        rat.getInitiative().setStat_level(UNBEATABLE_INITIATIVE);
-        rat.setStrength(UNBEATABLE_STRENGTH);
-        List<String> warnings = Stream.of(EnemyMove.values()).map(fight::warning).toList();
+    void an_enemy_that_goes_first_attacks_before_the_player_chooses_a_move() {
+        make_quicker(rat, player);
 
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            String shown = shown_during(this::player_is_hurt_before_their_first_move);
-            int attack = Math.max(shown.indexOf("damage to Bob"), shown.indexOf("but misses!"));
-            int first_warning = warnings.stream().mapToInt(shown::indexOf).filter(at -> at >= 0).min().orElseThrow();
+        fight_until_the_players_first_move();
 
-            assertTrue(attack >= 0 && attack < first_warning, shown);
-        }
+        assertDamageTaken(NORMAL_DAMAGE, player);
+    }
+
+    @Test
+    void an_enemy_that_goes_first_attacks_before_showing_its_next_move() {
+        make_quicker(rat, player);
+
+        fight_until_the_players_first_move();
+
+        String shown = printed();
+        int attack = shown.indexOf("damage to Bob");
+        int first_warning = Arrays.stream(EnemyMove.values()).map(fight::warning)
+                .mapToInt(shown::indexOf).filter(at -> at >= 0).min().orElseThrow();
+        assertTrue(attack >= 0 && attack < first_warning, shown);
     }
 
     @Test
     void a_player_who_goes_first_cannot_be_hurt_before_they_choose_a_move() {
-        int slowest = 1;                                    // The player wins if they roll the same
-        rat.getInitiative().setStat_level(slowest);
-        rat.setStrength(UNBEATABLE_STRENGTH);
+        make_quicker(player, rat);
 
-        assertEquals(0, times(this::player_is_hurt_before_their_first_move));
+        fight_until_the_players_first_move();
+
+        assertDamageTaken(0, player);
     }
 
     @Test
-    void the_player_is_told_who_goes_first() {
-        rat.getInitiative().setStat_level(UNBEATABLE_INITIATIVE);
+    void the_player_goes_first_if_both_roll_the_same() {
+        rat.setInitiative(AVERAGE);
+        player.setInitiative(AVERAGE);
 
-        player_is_hurt_before_their_first_move();
+        fight_until_the_players_first_move();
+
+        assertTrue(printed().contains("You are quicker, and move first!"));
+    }
+
+    @Test
+    void the_player_is_told_when_the_enemy_goes_first() {
+        make_quicker(rat, player);
+
+        fight_until_the_players_first_move();
 
         assertTrue(printed().contains("Rat is quicker, and moves first!"));
     }
@@ -399,8 +553,8 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void the_standard_attack_never_runs_out() {
-        for (int i = 0; i < MANY_TIMES; i++) { use(player, player.standard_attack()); }
+    void the_standard_attack_can_be_used_again() {
+        use(player, player.standard_attack());
 
         assertCanUse(player, player.standard_attack());
     }
@@ -428,11 +582,11 @@ class FightTest extends GameTest {
     @Test
     void enemies_can_only_use_each_special_ability_once_too() {
         Ability haymaker = teach_haymaker_to(rat);
+        assertEquals(haymaker, rat.roll_combat_ability());
+
         use(rat, haymaker);
 
-        for (int i = 0; i < MANY_TIMES; i++) {
-            assertNotEquals(haymaker, rat.roll_combat_ability());
-        }
+        assertEquals(rat.standard_attack(), rat.roll_combat_ability());
     }
 
     @Test
@@ -445,74 +599,81 @@ class FightTest extends GameTest {
         assertTrue(printed().contains("Haymaker (used)"));
     }
 
+    @Test
+    void a_haymaker_can_lower_the_enemys_defence() {
+        make_happen(Gamble.STATUS_EFFECT);
+
+        use(player, teach_haymaker_to(player));
+
+        assertTrue(rat.getActive_status_effects().containsKey(player.haymaker.getStatusEffect()));
+    }
+
     // ---------------------------------------------------------------- 9. Missing
 
     @Test
-    void a_miss_does_no_damage() {
-        player.setDexterity(UNBEATABLE_DEXTERITY);
+    void a_player_who_misses_does_no_damage_and_is_told() {
+        make_happen(Gamble.MISS);
 
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            if (rat_misses_with(EnemyMove.HEAVY_ATTACK)) {
-                assertEquals(PLENTY_OF_HEALTH, health_of(player));
-            }
-        }
+        player_attacks_during(EnemyMove.WIND_UP);
+
+        assertDamageTaken(0, rat);
+        assertTrue(printed().contains("Bob tries to hit Rat with Crush, but misses!"));
+    }
+
+    @Test
+    void an_enemy_that_misses_does_no_damage_however_hard_it_attacks() {
+        make_happen(Gamble.MISS);
+
+        fight.play_round(NOTHING_USEFUL, EnemyMove.QUICK_ATTACK);
+        fight.play_round(NOTHING_USEFUL, EnemyMove.HEAVY_ATTACK);
+
+        assertDamageTaken(0, player);
+        assertTrue(printed().contains("Rat tries to hit Bob with Crush, but misses!"));
     }
 
     @Test
     void blocking_a_heavy_attack_that_misses_does_not_leave_the_enemy_off_balance() {
-        player.setDexterity(UNBEATABLE_DEXTERITY);
+        make_happen(Gamble.MISS, Gamble.GUARD_HOLDS);
 
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            String shown = shown_during(() -> fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK));
-            if (shown.contains("but misses!")) {
-                assertFalse(fight.is_enemy_exposed());
-                assertFalse(shown.contains("guard holds") || shown.contains("broke through"));
-            }
-        }
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
+
+        assertFalse(fight.is_enemy_exposed());
+        assertFalse(printed().contains("Your guard holds"));
     }
 
     @Test
     void a_special_ability_that_misses_is_still_used_up() {
         Ability haymaker = teach_haymaker_to(player);
-        rat.setDexterity(UNBEATABLE_DEXTERITY);
+        make_happen(Gamble.MISS);
+        type(number_of_ability("Haymaker"));
 
-        String missed = "with Haymaker, but misses!";
-        String shown = "";
-        for (int i = 0; i < MANY_TIMES && !shown.contains(missed); i++) {
-            player.recover_abilities();
-            type(number_of_ability("Haymaker"));
-            shown = shown_during(() -> fight.play_round(PlayerMove.ATTACK, EnemyMove.WIND_UP));
-        }
+        fight.play_round(PlayerMove.ATTACK, EnemyMove.WIND_UP);
 
-        assertTrue(shown.contains(missed));
+        assertDamageTaken(0, rat);
         assertCannotUse(player, haymaker);
     }
 
     @Test
     void a_more_accurate_attacker_misses_less() {
-        player.setAttack(5);
         double before = chance_player_misses();
 
-        player.setAttack(6);
+        player.setAttack(AVERAGE + 1);
 
         assertTrue(chance_player_misses() < before);
     }
 
     @Test
     void a_more_agile_defender_is_missed_more() {
-        rat.setDexterity(5);
         double before = chance_player_misses();
 
-        rat.setDexterity(6);
+        rat.setDexterity(AVERAGE + 1);
 
         assertTrue(chance_player_misses() > before);
     }
 
     @Test
     void even_the_most_accurate_attacker_can_miss() {
-        player.setAttack(UNBEATABLE_ACCURACY);
+        player.setAttack(UNBEATABLE);
 
         assertEquals(Fight.LOWEST_MISS_CHANCE, chance_player_misses());
         assertTrue(Fight.LOWEST_MISS_CHANCE > 0);
@@ -521,7 +682,7 @@ class FightTest extends GameTest {
     @Test
     void even_the_most_agile_defender_is_usually_hit() {
         double half_the_time = 0.5;
-        rat.setDexterity(UNBEATABLE_DEXTERITY);
+        rat.setDexterity(UNBEATABLE);
 
         assertEquals(Fight.HIGHEST_MISS_CHANCE, chance_player_misses());
         assertTrue(Fight.HIGHEST_MISS_CHANCE < half_the_time);
@@ -529,65 +690,94 @@ class FightTest extends GameTest {
 
     @Test
     void a_critical_hit_rarely_misses_however_agile_the_defender_is() {
-        boolean critical = true;
-        rat.setDexterity(UNBEATABLE_DEXTERITY);
+        leave_rat_off_balance();
+        rat.setDexterity(UNBEATABLE);
+        make_happen(Gamble.CRITICAL_HIT);
 
-        assertEquals(Fight.LOWEST_MISS_CHANCE, Fight.miss_chance(player, rat, critical));
+        player_attacks_during(EnemyMove.OFF_BALANCE);
+
+        assertEquals(Fight.LOWEST_MISS_CHANCE, last_chance_of(Gamble.MISS));
     }
 
     // ---------------------------------------------------------------- 10. Killing blows
 
     @Test
     void nothing_else_happens_to_an_enemy_after_the_killing_blow() {
-        boolean cannot_miss = true;
-        int normal_power = 1;
-        for (int i = 0; i < MANY_TIMES; i++) {              // Haymakers only lower defence some of the time
-            Enemy rat = rat();
-            set_full_health(rat, 1);
+        Ability haymaker = teach_haymaker_to(player);
+        set_full_health(rat, 1);
+        make_happen(Gamble.STATUS_EFFECT);                  // Which would lower the defence of anybody still alive
 
-            player.attack(rat, player.haymaker, normal_power, cannot_miss);
+        use(player, haymaker);
 
-            assertTrue(rat.hasDied());
-            assertTrue(rat.getActive_status_effects().isEmpty());
-        }
+        assertTrue(rat.hasDied());
+        assertTrue(rat.getActive_status_effects().isEmpty());
         assertTrue(printed().trim().endsWith("Rat has died!"), "Their death should be the last thing said about them");
     }
 
     // ---------------------------------------------------------------- Helpers
 
     /**
-     * Plays a round many times with both sides at full health, and counts how often it goes a certain way
+     * All of the damage comes from the weapon, so nothing else about the fighter changes it.
+     * They also aren't strong enough for any special abilities
      */
-    private int times(BooleanSupplier round) {
-        int count = 0;
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            if (round.getAsBoolean()) { count++; }
-        }
-        return count;
+    private static void always_does_normal_damage(Character fighter) {
+        fighter.setEquipped_weapon(new Weapon("Club", "", AttackType.CRUSH, 0.00, NORMAL_DAMAGE, new ItemType[]{ItemType.HITS}));
+        fighter.unequip_chest_armour();
+        fighter.equipHeadArmour(null);
+        fighter.setStrength(0);
+        fighter.setDefence(0);
     }
 
-    private String shown_during(Runnable round) {
-        int already_printed = printed().length();
-        round.run();
-        return printed().substring(already_printed);
+    private void heal_both_sides() {
+        set_full_health(player, PLENTY_OF_HEALTH);
+        set_full_health(rat, PLENTY_OF_HEALTH);
     }
 
-    private boolean rat_misses_with(EnemyMove enemy_move) {
-        fight = new Fight(player, rat);
-        return shown_during(() -> fight.play_round(PlayerMove.BLOCK, enemy_move)).contains("but misses!");
+    private static void assertDamageTaken(int expected, Character fighter) {
+        assertEquals(expected, PLENTY_OF_HEALTH - health_of(fighter), "Damage to " + fighter.getName());
+    }
+
+    private void assertNobodyIsOffBalance() {
+        assertFalse(fight.is_player_exposed(), "The player should not be off balance");
+        assertFalse(fight.is_enemy_exposed(), "The enemy should not be off balance");
+    }
+
+    private void assertShownInOrder(String first, String second) {
+        int start = printed().indexOf(first);
+        assertTrue(start >= 0 && printed().indexOf(second) > start, "Should show \"" + first + "\" then \"" + second + "\"");
+    }
+
+    private void player_attacks_during(EnemyMove enemy_move) {
+        type(STANDARD_ATTACK);
+        fight.play_round(PlayerMove.ATTACK, enemy_move);
+    }
+
+    /**
+     * The player lands a feint, then the gamble goes back to never happening
+     */
+    private void leave_rat_off_balance() {
+        make_happen(Gamble.ENEMY_FALLS_FOR_FEINT);
+        fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
+        prevent(Gamble.ENEMY_FALLS_FOR_FEINT);
+    }
+
+    /**
+     * Starts a fight, and stops it as soon as the player is asked for a move
+     */
+    private void fight_until_the_players_first_move() {
+        type();
+        assertThrows(NoSuchElementException.class, () -> new Fight(player, rat).run());
     }
 
     private double chance_player_misses() {
-        boolean critical = false;
-        return Fight.miss_chance(player, rat, critical);
+        player_attacks_during(EnemyMove.WIND_UP);
+        return last_chance_of(Gamble.MISS);
     }
 
     private int at_health_percent(int percent) { return percent; }
 
     private void assertLashOutChance(int expected_percent, int rats_health_percent) {
-        int max_health = 100;
-        set_full_health(rat, max_health);
+        set_full_health(rat, 100);
         rat.getHealth().setStat_level(rats_health_percent);
 
         assertEquals(expected_percent, fight.lash_out_percent(), "At " + rats_health_percent + "% health");
@@ -603,7 +793,6 @@ class FightTest extends GameTest {
     }
 
     private void use(Character attacker, Ability ability) {
-        heal_both_sides();
         int normal_power = 1;
         boolean ignores_defence = false;
         attacker.attack(attacker == player ? rat : player, ability, normal_power, ignores_defence);
@@ -615,63 +804,5 @@ class FightTest extends GameTest {
 
     private static void assertCannotUse(Character character, Ability ability) {
         assertFalse(character.compile_active_abilities_and_return().containsValue(ability), ability.getName() + " should be used up");
-    }
-
-    /**
-     * Starts a fight, and stops it as soon as the player is asked for a move
-     */
-    private boolean player_is_hurt_before_their_first_move() {
-        type();
-        assertThrows(NoSuchElementException.class, () -> new Fight(player, rat).run());
-        return health_of(player) < PLENTY_OF_HEALTH;
-    }
-
-    private void heal_both_sides() {
-        set_full_health(player, PLENTY_OF_HEALTH);
-        set_full_health(rat, PLENTY_OF_HEALTH);
-    }
-
-    private void leave_rat_off_balance() {
-        do {
-            fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
-        } while (!fight.is_enemy_exposed());
-    }
-
-    private void player_attacks_during(EnemyMove enemy_move) {
-        player.unequip_weapon();                            // So they can punch
-        type(number_of_ability("Punch"));
-        fight.play_round(PlayerMove.ATTACK, enemy_move);
-    }
-
-    private double average_damage_to_player(EnemyMove enemy_move, PlayerMove player_move) {
-        int total = 0;
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            String first_weapon = "1";
-            type(first_weapon);                             // Only asked for when changing weapon
-            new Fight(player, rat).play_round(player_move, enemy_move);
-            total += PLENTY_OF_HEALTH - health_of(player);
-        }
-        return (double) total / MANY_TIMES;
-    }
-
-    private double average_damage_to_rat(EnemyMove enemy_move) {
-        int total = 0;
-        for (int i = 0; i < MANY_TIMES; i++) {
-            heal_both_sides();
-            player_attacks_during(enemy_move);
-            total += PLENTY_OF_HEALTH - health_of(rat);
-        }
-        return (double) total / MANY_TIMES;
-    }
-
-    private int times_fled_from(EnemyMove enemy_move) {
-        int fled = 0;
-        for (int i = 0; i < MANY_TIMES; i++) {
-            Fight fight = new Fight(player, rat);
-            fight.play_round(PlayerMove.FLEE, enemy_move);
-            if (fight.player_fled()) { fled++; }
-        }
-        return fled;
     }
 }

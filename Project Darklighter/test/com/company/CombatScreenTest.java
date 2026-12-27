@@ -17,8 +17,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CombatScreenTest extends GameTest {
 
-    private static final int UNBEATABLE_INITIATIVE = 1_000_000_000;       // It is rolled, so has to be huge
-
     private Enemy rat;
 
     @BeforeEach
@@ -186,7 +184,8 @@ class CombatScreenTest extends GameTest {
 
     private void start_fight_until_first_move() {
         set_full_health(player, PLENTY_OF_HEALTH);
-        player.getInitiative().setStat_level(UNBEATABLE_INITIATIVE);        // So the rat can't do anything first
+        leave_nothing_to_chance();
+        make_quicker(player, rat);                      // So the rat can't do anything first
         type();
         assertThrows(NoSuchElementException.class, () -> new Fight(player, rat).run());
     }

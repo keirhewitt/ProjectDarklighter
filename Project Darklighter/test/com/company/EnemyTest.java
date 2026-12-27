@@ -4,9 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,13 +15,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *  3. Everything they carry is dropped where they die, and nothing if they flee
  *  4. Fire hurts them where they stand, and the player gets the credit
  *  5. They are saved with the room they are in
- *  6. They never run from a fight unless they are wounded
+ *  6. They sometimes run from a fight, more often the more wounded they are, but never when they are healthy
  *  7. In the first room they are a fair match for a new player: within 3 health of them
  */
 class EnemyTest extends GameTest {
 
     private static final int FIRST_ROOM = 1;
-    private static final int CHOICES_MADE = 10_000;
+    private static final int RUN_AWAY = 3;              // See Enemy.roll_combat_choice
 
     private Room room;
 
@@ -154,9 +152,11 @@ class EnemyTest extends GameTest {
         Item key = item("Key");
         Enemy rat = rat_carrying(key);
         set_full_health(rat, PLENTY_OF_HEALTH);
-        rat.getHealth().setStat_level(PLENTY_OF_HEALTH / 2);        // Wounded enough to sometimes run away
+        rat.getHealth().setStat_level(PLENTY_OF_HEALTH / 2);        // Only wounded enemies run away
         set_full_health(player, PLENTY_OF_HEALTH);
-        type_every_round(FEINT);
+        leave_nothing_to_chance();
+        make_happen(Gamble.ENEMY_RUNS_AWAY);
+        type(FEINT);
 
         Darklighter.fight(player, rat);
 
@@ -253,53 +253,51 @@ class EnemyTest extends GameTest {
     // ---------------------------------------------------------------- 6. Running away
 
     @Test
-    void an_enemy_that_is_not_wounded_never_runs_away() {
-        int full_health = 100;
+    void a_wounded_enemy_can_run_away() {
+        make_happen(Gamble.ENEMY_RUNS_AWAY);
+        prevent(Gamble.ENEMY_HEALS);
 
-        assertEquals(0, times_running_away_at(full_health));
+        assertEquals(RUN_AWAY, rat_at_health_percent(50).roll_combat_choice());
+    }
+
+    @Test
+    void an_enemy_that_is_not_wounded_never_runs_away() {
+        make_happen(Gamble.ENEMY_RUNS_AWAY);
+        prevent(Gamble.ENEMY_HEALS);
+
+        assertNotEquals(RUN_AWAY, rat_at_health_percent(100).roll_combat_choice());
+    }
+
+    @Test
+    void enemies_are_likelier_to_run_away_the_more_wounded_they_are() {
+        double wounded = rat_at_health_percent(50).run_away_chance();
+        double badly_wounded = rat_at_health_percent(30).run_away_chance();
+        double nearly_dead = rat_at_health_percent(10).run_away_chance();
+
+        assertTrue(wounded < badly_wounded);
+        assertTrue(badly_wounded < nearly_dead);
     }
 
     // ---------------------------------------------------------------- 7. A fair match
 
     @Test
     void enemies_in_the_first_room_have_within_3_health_of_a_new_player() {
-        int health_of_a_new_player = new Player(PLAYER_NAME, "Human").getMaxHealth().getStat_level();
-        int biggest_difference = 3;
+        int health_of_a_new_player = player.getMaxHealth().getStat_level();
 
-        for (Enemy enemy : many_enemies_in_the_first_room()) {
-            assertEquals(health_of_a_new_player, enemy.getMaxHealth().getStat_level(), biggest_difference);
-        }
-    }
+        roll_lowest_numbers();
+        assertEquals(health_of_a_new_player - 3, health_of(rat()));
 
-    @Test
-    void the_weakest_and_toughest_enemies_both_appear_in_the_first_room() {
-        List<Integer> healths = many_enemies_in_the_first_room().stream()
-                .map(enemy -> enemy.getMaxHealth().getStat_level()).toList();
-
-        assertEquals(Enemy.LEAST_HEALTH, Collections.min(healths));
-        assertEquals(Enemy.MOST_HEALTH, Collections.max(healths));
+        roll_highest_numbers();
+        assertEquals(health_of_a_new_player + 3, health_of(rat()));
     }
 
     // ---------------------------------------------------------------- Helpers
 
-    private List<Enemy> many_enemies_in_the_first_room() {
-        int many = 1000;
-        return Stream.generate(() -> Darklighter.encounter.generate_enemy(player, FIRST_ROOM)).limit(many).toList();
-    }
-
-    private int times_running_away_at(int percent_health) {
-        int run_away = 3;                               // See Enemy.roll_combat_choice
+    private Enemy rat_at_health_percent(int percent) {
         Enemy rat = rat();
-        rat.unequip_chest_armour();                     // Enemies in armour run away less, see Trait
-        rat.equipHeadArmour(null);
         set_full_health(rat, 100);
-        rat.getHealth().setStat_level(percent_health);
-
-        int count = 0;
-        for (int i = 0; i < CHOICES_MADE; i++) {
-            if (rat.roll_combat_choice() == run_away) { count++; }
-        }
-        return count;
+        rat.getHealth().setStat_level(percent);
+        return rat;
     }
 
     private static Item burning_cloth() {

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.NoSuchElementException;
-import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class PacingTest extends GameTest {
 
     private static final String PAUSE = "<pause>";
-    private static final int MANY_TIMES = 2000;          // Lashing out is rare
 
     private Enemy rat;
     private Fight fight;
@@ -31,7 +29,11 @@ class PacingTest extends GameTest {
     void start_a_fight_and_print_every_pause() {
         make_room_empty();
         Darklighter.pauser = milliseconds -> System.out.println(PAUSE);
+        leave_nothing_to_chance();
         rat = rat();
+        set_full_health(rat, PLENTY_OF_HEALTH);
+        rat.setStrength(UNBEATABLE_STRENGTH);           // So its attacks always hurt
+        set_full_health(player, PLENTY_OF_HEALTH);
         fight = new Fight(player, rat);
     }
 
@@ -39,14 +41,15 @@ class PacingTest extends GameTest {
 
     @Test
     void there_is_a_pause_between_the_players_action_and_the_enemys() {
-        String round = round_where(shown -> true, PlayerMove.BLOCK, EnemyMove.FEINT);
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.FEINT);
 
         assertPauseBetween("You raise your guard.", "It was a feint!", round);
     }
 
     @Test
     void there_is_a_pause_before_an_enemy_lashes_out() {
-        String round = round_where(shown -> shown.contains("lashes out"), PlayerMove.BLOCK, EnemyMove.WIND_UP);
+        make_happen(Gamble.LASH_OUT);
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
 
         assertPauseBetween("You raise your guard.", "suddenly lashes out!", round);
     }
@@ -55,7 +58,7 @@ class PacingTest extends GameTest {
 
     @Test
     void there_is_a_pause_between_an_attack_and_its_damage() {
-        String round = round_where(shown -> shown.contains("damage to Bob"), PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
         int pauses_before_the_attack_and_its_damage = 2;
         assertEquals(pauses_before_the_attack_and_its_damage, pauses_in(round.substring(0, round.indexOf("damage to Bob"))));
@@ -63,14 +66,16 @@ class PacingTest extends GameTest {
 
     @Test
     void there_is_a_pause_before_the_player_learns_if_their_guard_held() {
-        String round = round_where(shown -> shown.contains("Your guard holds"), PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
+        make_happen(Gamble.GUARD_HOLDS);
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
         assertPauseBetween("damage to Bob", "Your guard holds", round);
     }
 
     @Test
     void there_is_a_pause_before_the_player_learns_if_they_escaped() {
-        String round = round_where(shown -> shown.contains("You get away"), PlayerMove.FLEE, EnemyMove.GUARD);
+        make_happen(Gamble.ESCAPE);
+        String round = shown_during_round(PlayerMove.FLEE, EnemyMove.GUARD);
 
         assertPauseBetween("You make a run for it..", "You get away", round);
     }
@@ -79,14 +84,14 @@ class PacingTest extends GameTest {
     void there_is_a_pause_before_combat_profile_gives_its_answer() throws Exception {
         String study = "7";
         player.getIntelligence().setStat_level(player.combat_profile.getStat_requirement());
+        make_happen(Gamble.READ_ENEMY);
         fight.enemy_move = EnemyMove.FEINT;
         type(study, BLOCK);
 
         fight.choose_player_move();
 
         String after_studying = printed().substring(printed().indexOf("You study"));
-        String answer = after_studying.contains("it's a feint!") ? "it's a feint!" : "you can't read them";
-        assertPauseBetween("closely..", answer, after_studying);
+        assertPauseBetween("closely..", "it's a feint!", after_studying);
     }
 
     // ---------------------------------------------------------------- 3. Other pauses
@@ -113,7 +118,7 @@ class PacingTest extends GameTest {
     void there_is_a_pause_before_fire_burns_the_fighters() {
         drop_burning_cloth_under_player();
 
-        String round = round_where(shown -> true, PlayerMove.BLOCK, EnemyMove.FEINT);
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.FEINT);
 
         assertPauseBetween("It was a feint!", "The fire burns", round);
     }
@@ -122,7 +127,7 @@ class PacingTest extends GameTest {
 
     @Test
     void there_is_no_pause_for_an_enemy_that_does_nothing() {
-        String round = round_where(shown -> !shown.contains("lashes out"), PlayerMove.BLOCK, EnemyMove.GUARD);
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.GUARD);
 
         assertEquals(0, pauses_in(round));
     }
@@ -138,19 +143,10 @@ class PacingTest extends GameTest {
 
     // ---------------------------------------------------------------- Helpers
 
-    /**
-     * Plays the same round until it goes the way the test needs
-     */
-    private String round_where(Predicate<String> what_is_needed, PlayerMove player_move, EnemyMove enemy_move) {
-        for (int i = 0; i < MANY_TIMES; i++) {
-            set_full_health(player, PLENTY_OF_HEALTH);
-            set_full_health(rat, PLENTY_OF_HEALTH);
-            int already_printed = printed().length();
-            new Fight(player, rat).play_round(player_move, enemy_move);
-            String shown = printed().substring(already_printed);
-            if (what_is_needed.test(shown)) { return shown; }
-        }
-        return fail("This never happened in " + MANY_TIMES + " rounds");
+    private String shown_during_round(PlayerMove player_move, EnemyMove enemy_move) {
+        int already_printed = printed().length();
+        fight.play_round(player_move, enemy_move);
+        return printed().substring(already_printed);
     }
 
     private void drop_burning_cloth_under_player() {
@@ -160,7 +156,6 @@ class PacingTest extends GameTest {
     }
 
     private void start_fight_until_first_move() {
-        set_full_health(player, PLENTY_OF_HEALTH);
         type();
         assertThrows(NoSuchElementException.class, () -> new Fight(player, rat).run());
     }

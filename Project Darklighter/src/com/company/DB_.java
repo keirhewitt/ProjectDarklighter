@@ -218,6 +218,14 @@ public class DB_  implements java.io.Serializable {
 
     public Weapon return_random_weapon() { return new Weapon(pick_random(WEAPON.values())); }
 
+    public Weapon return_random_weapon_up_to(int max_damage) {
+        return new Weapon(pick_random(WEAPON.values().stream().filter(weapon -> weapon.getMax_damage() <= max_damage).toList()));
+    }
+
+    public Armour return_random_armour_up_to(int defence_rating) {
+        return new Armour(pick_random(ARMOUR.values().stream().filter(armour -> armour.getDefence_rating() <= defence_rating).toList()));
+    }
+
     public Ingredient return_random_ingredient() { return new Ingredient(pick_random(INGREDIENT.values())); }
 
     public Shield return_random_shield() { return new Shield(pick_random(SHIELD.values())); }

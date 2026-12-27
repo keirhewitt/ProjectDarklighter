@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.util.EnumSet;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,12 +20,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class IntelligenceTest extends GameTest {
 
-    private static final int MANY_TIMES = 1000;
     private static final int GENIUS = 1000;
     private static final String STUDY = "7";                // Combat Profile's number in the menu
 
     private static final String FEINT_REVEALED = "it's a feint!";
     private static final String STRIKE_REVEALED = "the strike is real!";
+    private static final String STUDY_FAILED = "you can't read them";
 
     private Enemy goblin;
     private Fight fight;
@@ -48,10 +47,45 @@ class IntelligenceTest extends GameTest {
     }
 
     @Test
+    void a_clever_enough_player_can_recognise_an_enemys_race_but_not_its_size() {
+        set_intelligence(enough_to_recognise);
+        make_happen(Gamble.RECOGNISE_RACE);
+        prevent(Gamble.RECOGNISE_SIZE);
+
+        fight.recognise_enemy();
+
+        assertEquals("goblin, size unknown", goblin.looks());
+    }
+
+    @Test
+    void a_clever_enough_player_can_recognise_an_enemys_size_but_not_its_race() {
+        set_intelligence(enough_to_recognise);
+        make_happen(Gamble.RECOGNISE_SIZE);
+        prevent(Gamble.RECOGNISE_RACE);
+
+        fight.recognise_enemy();
+
+        assertEquals("small, race unknown", goblin.looks());
+    }
+
+    @Test
+    void a_clever_enough_player_can_still_fail_to_recognise_anything() {
+        set_intelligence(enough_to_recognise);
+        prevent(Gamble.RECOGNISE_RACE, Gamble.RECOGNISE_SIZE);
+
+        fight.recognise_enemy();
+
+        assertEquals("unknown", goblin.looks());
+    }
+
+    @Test
     void a_player_who_is_not_clever_enough_never_recognises_anything() {
         set_intelligence(enough_to_recognise - 1);
+        make_happen(Gamble.RECOGNISE_RACE, Gamble.RECOGNISE_SIZE);
 
-        assertEquals(0, times_recognised(() -> goblin.is_race_known() || goblin.is_size_known()));
+        fight.recognise_enemy();
+
+        assertEquals("unknown", goblin.looks());
     }
 
     @Test
@@ -87,11 +121,30 @@ class IntelligenceTest extends GameTest {
     // ---------------------------------------------------------------- 2. Combat Profile
 
     @Test
-    void combat_profile_never_gives_the_wrong_answer() throws IOException {
+    void combat_profile_can_spot_a_feint() throws IOException {
         set_intelligence(enough_to_study);
+        make_happen(Gamble.READ_ENEMY);
 
-        assertEquals(0, times_studying_shows(STRIKE_REVEALED, EnemyMove.FEINT));
-        assertEquals(0, times_studying_shows(FEINT_REVEALED, EnemyMove.QUICK_ATTACK));
+        assertTrue(study_during(EnemyMove.FEINT).contains(FEINT_REVEALED));
+    }
+
+    @Test
+    void combat_profile_can_spot_a_real_strike() throws IOException {
+        set_intelligence(enough_to_study);
+        make_happen(Gamble.READ_ENEMY);
+
+        assertTrue(study_during(EnemyMove.QUICK_ATTACK).contains(STRIKE_REVEALED));
+    }
+
+    @Test
+    void the_player_is_told_when_combat_profile_fails_but_not_what_the_move_was() throws IOException {
+        set_intelligence(enough_to_study);
+        prevent(Gamble.READ_ENEMY);
+
+        String shown = study_during(EnemyMove.FEINT);
+
+        assertTrue(shown.contains(STUDY_FAILED));
+        assertFalse(shown.contains(FEINT_REVEALED) || shown.contains(STRIKE_REVEALED));
     }
 
     // ---------------------------------------------------------------- 3. When it can be used
@@ -185,31 +238,6 @@ class IntelligenceTest extends GameTest {
     private double study_chance_with(int intelligence) {
         set_intelligence(intelligence);
         return fight.study_chance();
-    }
-
-    /**
-     * Meets a new small goblin many times, and counts how often the player recognises what they should
-     */
-    private int times_recognised(BooleanSupplier what) {
-        int count = 0;
-        for (int i = 0; i < MANY_TIMES; i++) {
-            meet_a_small_goblin();
-            fight.recognise_enemy();
-            if (what.getAsBoolean()) { count++; }
-        }
-        return count;
-    }
-
-    /**
-     * Uses Combat Profile in many new fights, and counts how often it gives this answer
-     */
-    private int times_studying_shows(String answer, EnemyMove enemy_move) throws IOException {
-        int count = 0;
-        for (int i = 0; i < MANY_TIMES; i++) {
-            meet_a_small_goblin();
-            if (study_during(enemy_move).contains(answer)) { count++; }
-        }
-        return count;
     }
 
     private String study_during(EnemyMove enemy_move) throws IOException {

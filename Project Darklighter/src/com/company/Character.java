@@ -747,23 +747,13 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     public Armour return_levelled_armour_item() {
-        Armour armour = null;
         int max_defence_rating = (int) Math.floor(this.getLevel().getStat_level()/10+5);
-        do {
-            armour = db_.return_random_armour_item();
-        } while (armour.getDefence_rating() > max_defence_rating);
-
-        return armour;
+        return db_.return_random_armour_up_to(max_defence_rating);
     }
 
     public Weapon return_levelled_weapon_item() {
-        Weapon weapon = null;
         int max_damage_rating = (int) Math.floor(this.getLevel().getStat_level()/10+5);
-        do {
-            weapon = db_.return_random_weapon();
-        } while (weapon.getMax_damage() > max_damage_rating);
-
-        return weapon;
+        return db_.return_random_weapon_up_to(max_damage_rating);
     }
 
     /**
@@ -898,7 +888,7 @@ public class Character implements Combat, java.io.Serializable  {
             int bonus_damage = roll_bonus_damage(attack_type);
             damage += bonus_damage;
 
-            if (bonus_damage > 0 && d1.chance_roll() < 0.3) {   // Basic attacks have no bonus or status effect
+            if (bonus_damage > 0 && d1.happens(Gamble.STATUS_EFFECT, 0.3)) {   // Basic attacks have no bonus or status effect
                 statusEffect = attack_type.getStatusEffect();
             }
         }

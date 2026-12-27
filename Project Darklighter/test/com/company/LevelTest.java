@@ -81,19 +81,23 @@ class LevelTest extends GameTest {
     // ---------------------------------------------------------------- 3. How enemies keep up
 
     @Test
+    void new_players_and_first_room_enemies_have_stats_from_3_to_10() {
+        roll_lowest_numbers();
+        assertEquals(3, new Player(PLAYER_NAME, "Human").getStrength().getStat_level());
+        assertEquals(3, enemy_in_room(1).getStrength().getStat_level());
+
+        roll_highest_numbers();
+        assertEquals(10, new Player(PLAYER_NAME, "Human").getStrength().getStat_level());
+        assertEquals(10, enemy_in_room(1).getStrength().getStat_level());
+    }
+
+    @Test
     void enemies_gain_one_level_of_stats_for_each_room() {
-        int lowest_stat_in_first_room = 3;
-        int highest_stat_in_first_room = 9;
-        int enough_enemies_to_be_sure = 100;
-        int room = 5;
-        int gained = (room - 1) * Character.STAT_PER_LEVEL;
+        roll_highest_numbers();                         // So every enemy starts the same
+        int strength_in_first_room = enemy_in_room(1).getStrength().getStat_level();
 
-        for (int i = 0; i < enough_enemies_to_be_sure; i++) {
-            int strength = new Enemy("Rat", "Rat", player, room).getStrength().getStat_level();
-
-            assertTrue(strength >= lowest_stat_in_first_room + gained, "Too weak: " + strength);
-            assertTrue(strength <= highest_stat_in_first_room + gained, "Too strong: " + strength);
-        }
+        assertEquals(strength_in_first_room + Character.STAT_PER_LEVEL, enemy_in_room(2).getStrength().getStat_level());
+        assertEquals(strength_in_first_room + 4 * Character.STAT_PER_LEVEL, enemy_in_room(5).getStrength().getStat_level());
     }
 
     @Test
@@ -105,6 +109,8 @@ class LevelTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    private Enemy enemy_in_room(int room) { return new Enemy("Rat", "Rat", player, room); }
 
     private static int level_of(Character character) { return character.getLevel().getStat_level(); }
 }

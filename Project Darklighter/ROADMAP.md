@@ -14,7 +14,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 ---
 # Build order
 
-**Suggested path:** step 1 (done), then fire from step 3, then the event log from step 5. That shows whether the sandbox is fun before investing in religions and economies, which need a world with things happening in it to react to.
+**Suggested path:** step 1 (done), then fire from step 3 (done), then the event log from step 5 (done). That shows whether the sandbox is fun before investing in religions and economies, which need a world with things happening in it to react to.
 
 ## 1. Rooms that remember
 - [x] Items stay on the tile where they are dropped
@@ -50,7 +50,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] Enemies flee to another room, and come back later with a grudge, still wounded
 
 ## 5. Event log
-- [ ] *Start with:* a `WorldEvent` list, printed as "the story of your run" on death ("Turn 84: Bob burned down room 3")
+- [x] *Start with:* a `WorldEvent` list, printed as "the story of your run" on death ("Turn 84: Bob burned down room 3")
 - [ ] Characters, factions and gods react to the same log
 
 ## 6. Religion, factions and economy
@@ -72,7 +72,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Soaking something flammable crashed the game
 - [x] A new game started in the room you died in
 - [x] Saving crashed the game, and loading never found the save
-- [ ] "Rooms encountered" always shows 0, as nothing adds to it
+- [x] "Rooms encountered" always showed 0, as nothing added to it
 - [ ] Enemies below 20% health always heal or flee, never attack (`< 52` in `Enemy.roll_combat_choice()` looks like it should be `< 0.52`)
 - [ ] Fleeing from combat isn't built yet (it prints "Test Later")
 - [ ] The boss room isn't built yet, and the player can't move in it

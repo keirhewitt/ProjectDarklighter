@@ -174,6 +174,9 @@ public class Room implements java.io.Serializable  {
             print_news();                               // Say what killed them first
         }
         character.loseHealth(FIRE_DAMAGE);
+        if (character.hasDied()) {
+            Darklighter.event_log.record(character.getName() + " burned to death");
+        }
     }
 
     /**
@@ -192,10 +195,14 @@ public class Room implements java.io.Serializable  {
             }
         }
 
+        List<String> burnt = new ArrayList<>();
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
-                items_at(x, y).removeIf(this::burns_away);
+                items_at(x, y).removeIf(item -> burns_away(item, burnt));
             }
+        }
+        if (!burnt.isEmpty()) {
+            Darklighter.event_log.record("Fire destroyed " + String.join(", ", burnt));
         }
 
         for (Item item : catching) {
@@ -204,10 +211,11 @@ public class Room implements java.io.Serializable  {
         }
     }
 
-    private boolean burns_away(Item item) {
+    private boolean burns_away(Item item, List<String> burnt) {
         String label = IO.item_label(item);
         if (item.burn()) {
             news.add(label + " burns away to nothing.");
+            burnt.add(item.real_name());
             return true;
         }
         return false;

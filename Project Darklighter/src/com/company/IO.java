@@ -117,25 +117,25 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         System.out.println("The grid above shows you each"+StyleHelper.BLUE +" tile "+StyleHelper.RESET +"in the room");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         IO.enter_continue();
         System.out.println("The yellow '" +StyleHelper.YELLOW +"X"+StyleHelper.RESET +"' is YOU.");
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println();
         System.out.println("Each '"+StyleHelper.BLUE +"0"+StyleHelper.RESET +"' on the grid represents a free tile");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         IO.enter_continue();
         System.out.println();
         System.out.println("Each '"+StyleHelper.BLUE +"1"+StyleHelper.RESET +"' on the grid represents an encounter");
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println();
         System.out.println("This could be loot, an altar or a battle - you will only know once you move to the tile");
         System.out.println();
         IO.enter_continue();
         System.out.println("Each '"+StyleHelper.BLUE +"2"+StyleHelper.RESET +"' on the grid represents a door");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println("This will prompt you to go into the next room, leaving this one to come back to - if you wish.");
         System.out.println();
         IO.enter_continue();
@@ -144,7 +144,7 @@ public final class IO  implements java.io.Serializable{
 
         System.out.println("Now we're going to go over the controls");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.print("To move forward, you must enter a command - enter 'w' and then hit enter");
         System.out.print(" > ");
         while (!Darklighter.INPUT.nextLine().equals("w")) {
@@ -154,14 +154,14 @@ public final class IO  implements java.io.Serializable{
         Darklighter.player.move_north();
         System.out.println("You have moved north 1 tile space");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         IO.enter_continue();
 
         System.out.println("\n\n\n");
         System.out.println("At the moment we don't have any weapons or armour equipped, let's change that" +
                 "in case we run into an enemy!");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println("To open your inventory, input 'i' and press Enter");
         System.out.print(" > ");
         while (!Darklighter.INPUT.nextLine().equals("i")) {
@@ -171,7 +171,7 @@ public final class IO  implements java.io.Serializable{
         Darklighter.player.display_inventory();
         System.out.println();
         System.out.println("This screen shows us each item in our inventory and valuable information about it.");
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println("We select items from it by inputting the ID number and pressing Enter.");
         IO.enter_continue();
         System.out.println("Try and equip your weapon by inputting '1' and pressing Enter");
@@ -196,11 +196,11 @@ public final class IO  implements java.io.Serializable{
             show_player_inventory(Darklighter.player);
         }
 
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println();
         System.out.println("You have now equipped a weapon!");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println("It's now time to equip armour");
         IO.enter_continue();
         System.out.println();
@@ -225,11 +225,11 @@ public final class IO  implements java.io.Serializable{
             choice = Darklighter.INPUT.nextLine();
         }
 
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println();
         System.out.println("You have now equipped some armour!");
         System.out.println();
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         IO.enter_continue();
         clear_screen();
 
@@ -286,7 +286,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println("You stumble, and fall to your knees.. slain in Darklighter.");
         System.out.println("\n\n");
         System.out.println("Created by Keir Hewitt");
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
         System.out.println();
         System.out.println();
         System.out.println();
@@ -623,7 +623,7 @@ public final class IO  implements java.io.Serializable{
                             + Darklighter.player.get_alchemy().the_formula.getName()
                             + " inside " + container.getName()
                             + ".");
-                    Thread.sleep(2500);
+                    Darklighter.pause(2500);
                     return false;
                 } else {
                     System.out.println(crafted_formula.getName() + " created.");
@@ -634,6 +634,7 @@ public final class IO  implements java.io.Serializable{
                     System.out.println(crafted_formula.getDescription());   // This is null ?? Should be ""
                     if (Darklighter.player.getInventory().replace_with(crafted_formula,container)) {
                         Darklighter.player.get_alchemy().use_up_ingredients(Darklighter.player);
+                        Darklighter.event_log.record(Darklighter.player.getName() + " brewed " + crafted_formula.getName());
                         return true;
                     } else {
                         System.out.println("Error adding to inventory.");
@@ -739,7 +740,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         System.out.println("Going back to inventory...");
 
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
 
         System.out.println();
         System.out.println();
@@ -806,23 +807,21 @@ public final class IO  implements java.io.Serializable{
         } else if (i1.has_item_type(ItemType.FLAME) && i2.has_item_type(ItemType.FUEL) ||
                 i2.has_item_type(ItemType.FLAME) && i1.has_item_type(ItemType.FUEL)) {
 
-            if (i1.has_item_type(ItemType.FUEL)) {
-                if (confirm_action("Set " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " alight?")) {
-                    i1.set_alight();
-                    System.out.println(i1.getName() + " set alight.");
-                }
-            } else {
-                if (confirm_action("Set " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " alight?")) {
-                    i2.set_alight();
-                    System.out.println(i2.getName() + " set alight.");
-                }
-            }
+            light(i1.has_item_type(ItemType.FUEL) ? i1 : i2);
 
         } else {
             System.out.println("This does not produce anything.");
         }
-        Thread.sleep(2500);
+        Darklighter.pause(2500);
 
+    }
+
+    private static void light(Item item) {
+        if (confirm_action("Set " +StyleHelper.BLUE+ item.getName() +StyleHelper.RESET+ " alight?")) {
+            item.set_alight();
+            System.out.println(item.getName() + " set alight.");
+            Darklighter.event_log.record(Darklighter.player.getName() + " set " + item.real_name() + " alight");
+        }
     }
 
     private static void coat_weapon(Formula f, Weapon w) {
@@ -1377,6 +1376,8 @@ public final class IO  implements java.io.Serializable{
                 System.out.print("Accept the lessons from this altar? (y/n) > ");
                 if (Darklighter.INPUT.nextLine().equals("y")) {
                     Darklighter.player.getReligion().setAlignment(altar.getGod());
+                    Darklighter.event_log.record(
+                            Darklighter.player.getName() + " accepted the lessons of an altar to " + altar.getAlignment());
                     System.out.println();
                     System.out.println();
                     System.out.println("Alignment changed - " + Darklighter
@@ -1388,18 +1389,18 @@ public final class IO  implements java.io.Serializable{
                         System.out.println();
                         System.out.println("Your understanding and experience with theology grows, this\n" +
                                 "Lesson has bolstered your spirit and aligned your faith with a certain purpose.\n");
-                        Thread.sleep(2000);
+                        Darklighter.pause(2000);
                         System.out.println("Active" +StyleHelper.BLUE + "scripture " +StyleHelper.RESET +"set - ");
-                        Thread.sleep(1500);
+                        Darklighter.pause(1500);
                         System.out.println(Darklighter.player.get_active_scripture());
-                        Thread.sleep(1000);
+                        Darklighter.pause(1000);
                         IO.enter_continue();
                     } else {
                         System.out.println();
                         System.out.println("You attempt to understand the scripture.. the translation is hazy and\n " +
                                 "Leaves you unfulfilled, perhaps you should re-visit this once your connection\n" +
                                 "With theology is stronger.");
-                        Thread.sleep(1000);
+                        Darklighter.pause(1000);
                         IO.enter_continue();
                     }
                 } else {

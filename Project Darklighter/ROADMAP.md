@@ -60,9 +60,9 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] Resistances exist on every character but nothing uses them yet, they could depend on race
 - [ ] Traits change more than fighting: what they carry, how they move, who they get along with
 - [ ] **Next:** Enemies learn from the player's last few moves, so no single answer always works. Always a gamble,
-      hinted at but never explained, and forgotten if the player mixes things up. Start with intelligence and strength:
-  - [ ] Intelligence: feints fool them less often, and they fake a heavy attack if the player always blocks them
-  - [ ] Strength: likelier to break the guard of a player who blocks a lot
+      hinted at but never explained, and forgotten if the player mixes things up. Dexterity and initiative are left:
+  - [x] Intelligence: feints fool them less often, and they may fake a heavy attack if the player has been blocking
+  - [x] Strength: likelier to break the guard of a player who blocks a lot
   - [ ] Dexterity: likelier to dodge an attack that keeps being repeated
   - [ ] Initiative: likelier to attack a player who heals at predictable times
 - [ ] An enemy that sees through a feint could act first, like one that lands a feint does
@@ -102,7 +102,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Bleeding never did any damage
 - [x] Getting the same stat effect twice changed the stat forever
 - [ ] Smite's effect does nothing, as nothing in a fight uses faith
-- [ ] Weed-Brain Draught does nothing to enemies, as fights never use an enemy's intelligence
+- [x] Weed-Brain Draught did nothing to enemies. Now it makes them slower to learn
 - [ ] Nothing ever causes Confuse, Singe, Freeze or Contaminate
 - [ ] Status effects stand still between fights, so poison waits for the next one
 - [x] Tests couldn't choose what the dice rolled, so they could only count how often something happened

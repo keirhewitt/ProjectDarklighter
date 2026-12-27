@@ -46,17 +46,7 @@ public class StyleHelper {
     // BASIC HELPERS
     // =========================
 
-    /** Wraps text with a single ANSI code and resets after. */
-    public static String style(String ansi, String text) {
-        return ansi + text + RESET;
-    }
-
-    /** Easy method for parsing any numbers */
-    public static String style(int ansi, String text) {
-        return ansi + text + RESET;
-    }
-
-    /** Wraps text with multiple ANSI codes. */
+    /** Wraps text with one or more ANSI codes and resets after. */
     public static String style(String text, String... ansiCodes) {
         StringBuilder sb = new StringBuilder();
         for (String code : ansiCodes) sb.append(code);

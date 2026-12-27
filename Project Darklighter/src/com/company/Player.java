@@ -1,6 +1,7 @@
 package com.company;
 
 import java.util.ArrayList;
+import java.util.function.IntFunction;
 
 /**
  * Player inherits from Character and contains the unique field 'current_xp' which will track xp progress over time
@@ -214,16 +215,9 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     // Reduced in quantity or;
     // Removed
     public void has_used(Item item) {
-        boolean duplicate = false;
-        for (Item i: getInventory().return_inventory()) {
-            if (i.getName().equals(item.getName())) {
-                if (i.getQuantity() > 1) {
-                    duplicate = true;
-                    i.decreaseQuantity(1);
-                }
-            }
-        }
-        if (!duplicate) {
+        if (item.getQuantity() > 1) {
+            item.decreaseQuantity(1);
+        } else {
             remove_from_inventory(item);
         }
     }
@@ -272,21 +266,8 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             getInventory().show_all_weapons();
             System.out.println();
 
-            System.out.print("Select a weapon > ");
-
-            try {
-                int choice = Integer.parseInt(IO.readLine().trim());
-                setEquipped_weapon(getInventory().choose_weapon(choice));
-                System.out.println("You equip your " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
-            } catch (IndexOutOfBoundsException ie) {
-                System.out.println();
-                System.out.println("Please choose an item from the list!");
-                show_player_healing_items();
-            } catch (ClassCastException ce) {
-                System.out.println();
-                System.out.println("Please enter a number from the list!");
-                show_player_healing_items();
-            }
+            setEquipped_weapon(choose_from_table("Select a weapon > ", getInventory()::choose_weapon));
+            System.out.println("You equip your " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
         }
     }
 
@@ -297,20 +278,25 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             getInventory().show_healing_items();             // Calls the Inventory method via Player
             System.out.println();
 
-            System.out.print("Select a healing item > ");
+            heal(choose_from_table("Select a healing item > ", getInventory()::choose_healing_item));
+        }
+    }
 
+    /**
+     * Keeps asking until the player enters an ID from the table they have just been shown
+     */
+    private <T extends Item> T choose_from_table(String prompt, IntFunction<T> choose) {
+        while (true) {
+            System.out.print(prompt);
             try {
-                int choice = Integer.parseInt(IO.readLine().trim());
-                heal(getInventory().choose_healing_item(choice));
-            } catch (IndexOutOfBoundsException ie) {
-                System.out.println();
-                System.out.println("Please choose an item from the list!");
-                show_player_healing_items();
-            } catch (ClassCastException ce) {
-                System.out.println();
-                System.out.println("Please enter a number from the list!");
-                show_player_healing_items();
+                T item = choose.apply(Integer.parseInt(IO.readLine().trim()));
+                if (item != null) {
+                    return item;
+                }
+            } catch (NumberFormatException e) {
+                // Not a number, so ask again below
             }
+            System.out.println("Please enter a number from the list!");
         }
     }
 

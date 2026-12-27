@@ -156,6 +156,13 @@ public class Item implements java.io.Serializable{
         return name;
     }
 
+    /**
+     * The actual name, even if the player hasn't discovered it or the item's state has changed it
+     */
+    public String real_name() { return name; }
+
+    protected String real_description() { return description; }
+
     public String getDescription() {
         if (this instanceof Ingredient) {       // If player does not know Ingredient, give vague description
             if (!((Ingredient) this).known) {

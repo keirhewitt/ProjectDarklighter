@@ -631,7 +631,8 @@ public final class IO  implements java.io.Serializable{
                     System.out.println(crafted_formula.getType());          // This is null ?? Should be populated
                     System.out.println(crafted_formula.getDescription());   // This is null ?? Should be ""
                     if (Darklighter.player.getInventory().replace_with(crafted_formula,container)) {
-                        return true;// Remove container
+                        Darklighter.player.get_alchemy().use_up_ingredients(Darklighter.player);
+                        return true;
                     } else {
                         System.out.println("Error adding to inventory.");
                     }
@@ -746,103 +747,73 @@ public final class IO  implements java.io.Serializable{
 
     /**
      * Use casting and ItemType enum to combine two Items
-     * @param list
      */
-    public static void combine_items(List list) throws InterruptedException {
+    public static void combine_items(Item i1, Item i2) throws InterruptedException {
 
-        // If both are of type 'Item'
-        if (list.get(0) instanceof Item && list.get(1) instanceof Item) {
+        // Formula and Weapon
+        if (i1 instanceof Formula && i2 instanceof Weapon) {
+            coat_weapon((Formula) i1, (Weapon) i2);
+        } else if (i2 instanceof Formula && i1 instanceof Weapon) {
+            coat_weapon((Formula) i2, (Weapon) i1);
 
-            Item i1 = (Item) list.get(0);
-            Item i2 = (Item) list.get(1);
+        // CUTTER and SPLITS
+        } else if (i1.has_item_type(ItemType.CUTTER) && i2.has_item_type(ItemType.SPLITS) ||
+                i2.has_item_type(ItemType.CUTTER) && i1.has_item_type(ItemType.SPLITS)) {
 
-            // CUTTER and SPLITS
-            if (i1.has_item_type(ItemType.CUTTER) && i2.has_item_type(ItemType.SPLITS) ||
-                    i2.has_item_type(ItemType.CUTTER) && i1.has_item_type(ItemType.SPLITS)) {
-
-                if (i2.has_item_type(ItemType.SPLITS)) {
-                    if (confirm_action("Do you want to split " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
-                        splits(i2);
-                        System.out.println(i2.getName() + " split.");
-                    }
-                } else {
-                    if (confirm_action("Do you want to split " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
-                        splits(i1);
-                        System.out.println(i1.getName() + " split.");
-                    }
+            if (i2.has_item_type(ItemType.SPLITS)) {
+                if (confirm_action("Do you want to split " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
+                    splits(i2);
+                    System.out.println(i2.getName() + " split.");
                 }
-
-            // WRITES and WRITABLE
-            } else if (i1.has_item_type(ItemType.WRITES) && i2.has_item_type(ItemType.WRITABLE) ||
-                    i2.has_item_type(ItemType.WRITES) && i1.has_item_type(ItemType.WRITABLE)) {
-
-                if (i2.has_item_type(ItemType.WRITABLE)) {
-                    write_on(i2);
-                    System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i1.getName() + StyleHelper.RESET+".");
-                } else {
-                    write_on(i1);
-                    System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i2.getName() + StyleHelper.RESET+".");
-                }
-
-            // SOAKS and ABSORBS
-            } else if (i1.has_item_type(ItemType.SOAKS) && i2.has_item_type(ItemType.ABSORBS) ||
-                    i2.has_item_type(ItemType.SOAKS) && i1.has_item_type(ItemType.ABSORBS)) {
-
-                if (i2.has_item_type(ItemType.ABSORBS)) {
-                    if (confirm_action("Soak " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
-                        absorbs(i2, i1);
-                        System.out.println("You soak " + i2.getName() + " with " + i1.getName() + ".");
-                    }
-                } else {
-                    if (confirm_action("Soak " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
-                        absorbs(i1, i2);
-                        System.out.println("You soak " + i1.getName() + " with " + i2.getName() + ".");
-                    }
-                }
-
-            // FLAME and FUEL
-            } else if (i1.has_item_type(ItemType.FLAME) && i2.has_item_type(ItemType.FUEL) ||
-                    i2.has_item_type(ItemType.FLAME) && i1.has_item_type(ItemType.FUEL)) {
-
-                if (i1.has_item_type(ItemType.FUEL)) {
-                    if (confirm_action("Set " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " alight?")) {
-                        i1.set_alight();
-                        System.out.println(i1.getName() + " set alight.");
-                    }
-                } else {
-                    if (confirm_action("Set " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " alight?")) {
-                        i2.set_alight();
-                        System.out.println(i2.getName() + " set alight.");
-                    }
-                }
-
             } else {
-                System.out.println("This does not produce anything.");
+                if (confirm_action("Do you want to split " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
+                    splits(i1);
+                    System.out.println(i1.getName() + " split.");
+                }
             }
 
-        // If one is type Formula and one is type Weapon
-        } else if (list.get(0) instanceof Formula && list.get(1) instanceof Weapon ||
-                list.get(1) instanceof Formula && list.get(0) instanceof Weapon) {
+        // WRITES and WRITABLE
+        } else if (i1.has_item_type(ItemType.WRITES) && i2.has_item_type(ItemType.WRITABLE) ||
+                i2.has_item_type(ItemType.WRITES) && i1.has_item_type(ItemType.WRITABLE)) {
 
-            Formula f = null;
-            Weapon w = null;
-
-            if (list.get(0) instanceof Formula) {
-                f = (Formula) list.get(0);
-                w = (Weapon) list.get(1);
+            if (i2.has_item_type(ItemType.WRITABLE)) {
+                write_on(i2);
+                System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i1.getName() + StyleHelper.RESET+".");
             } else {
-                f = (Formula) list.get(1);
-                w = (Weapon) list.get(0);
+                write_on(i1);
+                System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i2.getName() + StyleHelper.RESET+".");
             }
 
-            if (confirm_action("Coat " +StyleHelper.BLUE+ w.getName() +StyleHelper.RESET+ " with " +StyleHelper.GREEN+ f.getName() +StyleHelper.RESET+ "?")) {
+        // SOAKS and ABSORBS
+        } else if (i1.has_item_type(ItemType.SOAKS) && i2.has_item_type(ItemType.ABSORBS) ||
+                i2.has_item_type(ItemType.SOAKS) && i1.has_item_type(ItemType.ABSORBS)) {
 
-                w.add_effect(f);
+            if (i2.has_item_type(ItemType.ABSORBS)) {
+                if (confirm_action("Soak " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
+                    absorbs(i2, i1);
+                    System.out.println("You soak " + i2.getName() + " with " + i1.getName() + ".");
+                }
+            } else {
+                if (confirm_action("Soak " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
+                    absorbs(i1, i2);
+                    System.out.println("You soak " + i1.getName() + " with " + i2.getName() + ".");
+                }
+            }
 
-                System.out.println(w.getName() +
-                        " coated with " +
-                        f.getName() +
-                        ".");
+        // FLAME and FUEL
+        } else if (i1.has_item_type(ItemType.FLAME) && i2.has_item_type(ItemType.FUEL) ||
+                i2.has_item_type(ItemType.FLAME) && i1.has_item_type(ItemType.FUEL)) {
+
+            if (i1.has_item_type(ItemType.FUEL)) {
+                if (confirm_action("Set " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " alight?")) {
+                    i1.set_alight();
+                    System.out.println(i1.getName() + " set alight.");
+                }
+            } else {
+                if (confirm_action("Set " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " alight?")) {
+                    i2.set_alight();
+                    System.out.println(i2.getName() + " set alight.");
+                }
             }
 
         } else {
@@ -850,6 +821,13 @@ public final class IO  implements java.io.Serializable{
         }
         Thread.sleep(2500);
 
+    }
+
+    private static void coat_weapon(Formula f, Weapon w) {
+        if (confirm_action("Coat " +StyleHelper.BLUE+ w.getName() +StyleHelper.RESET+ " with " +StyleHelper.GREEN+ f.getName() +StyleHelper.RESET+ "?")
+                && !Darklighter.player.apply_formula(f, w)) {
+            System.out.println(w.getName() + " is already coated.");
+        }
     }
 
     /**
@@ -1078,7 +1056,7 @@ public final class IO  implements java.io.Serializable{
         try {
             DECISION = Integer.parseInt(choice);
             Item chosen_item = Darklighter.player.getInventory().return_inventory().get(DECISION - 1);
-            combine_items(Arrays.asList(item, chosen_item));
+            combine_items(item, chosen_item);
         } catch (IndexOutOfBoundsException io) {        // If choice not in the list shown
             System.out.println("** Invalid choice, please choose from the list **");
             show_player_inventory(Darklighter.player);
@@ -1122,7 +1100,7 @@ public final class IO  implements java.io.Serializable{
             } else {
                 Darklighter.player.unequip_chest_armour();
             }
-        } else if (Darklighter.player.getOff_hand().equals(item)) { // If the weapon is in off-hand
+        } else if (Darklighter.player.getOff_hand() == item) { // If the weapon is in off-hand
             Darklighter.player.set_off_hand(null);                  // Set off-hand to null (dual wield)
         } else {
             Darklighter.player.unequip_weapon();                    // If in main_hand, just unequip it

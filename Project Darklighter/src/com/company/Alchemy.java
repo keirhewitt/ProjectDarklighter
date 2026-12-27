@@ -2,7 +2,6 @@ package com.company;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 public class Alchemy {
 
@@ -96,7 +95,7 @@ public class Alchemy {
                     "strength", 4,3,"+",null);   // Increased strength
 
     public Formula potion_of_diminutive_size =
-            new Formula(mini_strength_plus, "Potion of Diminutive Size", 64,
+            new Formula(mini_strength_minus, "Potion of Diminutive Size", 64,
                     "Decrease your foe's power.", Consistency.LIQUID,
                     "strength", 4,3,"-",null);   // Decreased strength
 
@@ -212,7 +211,7 @@ public class Alchemy {
     public boolean check_formula() {
         ArrayList<String> names = new ArrayList<>();
         for (Ingredient ingredient : ingredients) {
-            if (ingredient != null) { names.add(ingredient.getName()); }
+            if (ingredient != null) { names.add(ingredient.real_name()); }
         }
 
         return is_formula(names.toArray(new String[0]));    // This will also set 'the_formula'
@@ -273,27 +272,16 @@ public class Alchemy {
      * @param i_list
      * @return true/false
      */
-    public Boolean is_formula(String[] i_list) {
-        List<Ingredient> user_list = new ArrayList(Arrays.asList(i_list));
-        int size = user_list.size();
+    public boolean is_formula(String[] i_list) {
+        String[] chosen = i_list.clone();
+        Arrays.sort(chosen);                                // Sort both lists, so order doesn't matter
 
-        for (Formula f: unknown_recipes) {                 // Loop through all unknown recipes (it has every recipe)
+        for (Formula f: unknown_recipes) {                  // Loop through all unknown recipes (it has every recipe)
+            String[] recipe = Arrays.stream(f.getRecipe()).map(Item::real_name).sorted().toArray(String[]::new);
 
-            ArrayList<String> compare_list = new ArrayList<>();
-
-            for (Ingredient i: f.getRecipe()) {            // Add each recipe ingredient to their own lists
-                compare_list.add(i.getName());
-            }
-
-            if (size == compare_list.size()) { // Make sure size is correct first, save processing time
-
-                user_list = new ArrayList(Arrays.asList(i_list)); // Re-init user_list (was removing all elements before)
-                user_list.retainAll(compare_list);         // Find all common elements
-
-                if (user_list.size() == size) {            // If every element is common, lists are match
-                    the_formula = f;                       // Set this var to the formula
-                    return true;
-                }
+            if (Arrays.equals(chosen, recipe)) {
+                the_formula = f;                            // Set this var to the formula
+                return true;
             }
         }
         the_formula = null;
@@ -345,6 +333,16 @@ public class Alchemy {
 
     public void setIngredient(int slot, Ingredient ingredient) {
         ingredients[slot - 1] = ingredient;
+    }
+
+    /**
+     * Called once a formula has been crafted, takes one of each ingredient used from the player
+     */
+    public void use_up_ingredients(Player player) {
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient != null) { player.has_used(ingredient); }
+        }
+        reset_ingredients();
     }
 
     /**

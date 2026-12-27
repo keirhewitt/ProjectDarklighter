@@ -50,6 +50,11 @@ public class RoomHallway extends Room {
     }
 
     @Override
+    public void encounter_completed(int x, int y) {
+        tiles[x][y] = "0";
+    }
+
+    @Override
     protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");

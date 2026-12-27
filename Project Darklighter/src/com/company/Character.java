@@ -336,7 +336,13 @@ public class Character implements Combat, java.io.Serializable  {
             System.out.println("Throwing your head back, you hastily ingest the " +
                     formula.getName() +
                     ", contorting your expression at the taste.");
-            add_status_effect(get_effect_from_alchemy(formula));
+            StatusEffect effect = get_effect_from_alchemy(formula);
+            if (effect != null) {
+                add_status_effect(effect);
+            } else if ("health".equals(formula.getStat_affected())) {       // Health potions heal straight away
+                gainHealth(formula.getAmount_affected());
+                System.out.println(getName() + " healed for " + StyleHelper.style(formula.getAmount_affected(), StyleHelper.GREEN) + " hp!");
+            }
             inventory.replace_with(formula.getContainer(), formula);
         }
     }
@@ -402,7 +408,7 @@ public class Character implements Combat, java.io.Serializable  {
             case "Club-Foot Concoction":        return c_foot_con;
             case "Potion of Thick-Skin":        return p_thick_skin;
             case "Potion of Diminutive Size":   return p_dim_size;
-            case "Weed-Brain Concoction":       return weed_brain;
+            case "Weed-Brain Draught":          return weed_brain;
             default:                            return null;
         }
     }
@@ -446,7 +452,8 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void decrease_active_status_effects() {
         if (!active_status_effects.isEmpty()) {
-            for (Map.Entry<StatusEffect, Integer> set : active_status_effects.entrySet()) {
+            // Loop over a copy, since expired effects are removed as we go
+            for (Map.Entry<StatusEffect, Integer> set : new ArrayList<>(active_status_effects.entrySet())) {
                 process_status_effects(set.getKey());                                    // Process the status effect, unless it's static
                 set.setValue(set.getValue() - 1);                                        // Reduce the num of turns by 1
                 if (set.getValue() == 0) {                                               // If the num of turns = 0, remove status effect
@@ -679,9 +686,9 @@ public class Character implements Combat, java.io.Serializable  {
                             return false;
                         }
 
-                        // If Shield DEFENCE ability, does character have a shield?
-                    } else if (ability.isShield() && character.off_hand instanceof Shield){
-                        return true;
+                        // Otherwise only Shield DEFENCE abilities need anything equipped
+                    } else {
+                        return !ability.isShield() || character.off_hand instanceof Shield;
                     }
                 }
             }
@@ -803,10 +810,10 @@ public class Character implements Combat, java.io.Serializable  {
     @Override
     public void attack(Character attacker, Weapon weapon, Character defender, Ability attack_type) {
         int damage = 0;
-        boolean attack = true;                  // False if the ability isn't supposed to do damage
+        boolean attack = attack_type != steadfast_block && attack_type != combat_profile;   // Is it supposed to do damage?
         StatusEffect statusEffect = null;
 
-        if (attack_type.getWeapon_type() != AttackType.NA) {
+        if (attack) {
             damage = weapon.getAttackDamage()
                     + attacker.roll_stat(attacker.getStrength().getStat_level()/2)
                     - defender.roll_stat(defender.getDefence().getStat_level()/2);
@@ -816,16 +823,12 @@ public class Character implements Combat, java.io.Serializable  {
 
         if (attack_type == steadfast_block) {
             statusEffect = attack_type.getStatusEffect();       // No roll chance for steadfast_block
-            attack = false;
         } else if (attack_type == combat_profile) {
             defender.show_character_resistances();              // Reveal defender's weaknesses
-            attack = false;
         } else if (damage > 0) {
             int bonus_damage = roll_bonus_damage(attack_type);
+            damage += bonus_damage;
 
-            if (attack_type != shield_bash) {                   // Shield Bash rolls a bonus, but it isn't applied
-                damage += bonus_damage;
-            }
             if (bonus_damage > 0 && d1.chance_roll() < 0.3) {   // Basic attacks have no bonus or status effect
                 statusEffect = attack_type.getStatusEffect();
             }
@@ -846,7 +849,10 @@ public class Character implements Combat, java.io.Serializable  {
         // If weapon has Formula applied, apply it to defender and remove it from the Weapon
         Formula formula = get_weapon_formula();
         if (formula != null) {
-            attack_status_effects_processing(get_effect_from_alchemy(formula), attacker, defender);
+            StatusEffect formula_effect = get_effect_from_alchemy(formula);
+            if (formula_effect != null) {                   // Weapon oils only affect damage
+                attack_status_effects_processing(formula_effect, attacker, defender);
+            }
             System.out.println(attacker.getName() + " applies " + formula.getName() + " to " + defender.getName() + "!");
             this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
         }

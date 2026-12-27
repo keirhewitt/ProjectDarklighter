@@ -16,8 +16,8 @@ public class Ingredient extends Item {
 
     public Ingredient(Ingredient other) {
         this(
-            other.getName(),
-            other.getDescription(),
+            other.real_name(),              // getName() would give "? ? ?"
+            other.real_description(),
             other.getWeight(),
             other.getValue(),
             other.getIngredientType()

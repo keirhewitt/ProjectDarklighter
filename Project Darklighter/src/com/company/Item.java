@@ -5,7 +5,6 @@ import java.util.Arrays;
 public class Item implements java.io.Serializable{
 
     private String name;
-
     private String name_soaked;     // Name when item is soaked with Formula/liquid
     private String name_oiled;      // Name when oiled (Armour + Weapons)
     private String name_alight;     // Name when alight
@@ -18,16 +17,10 @@ public class Item implements java.io.Serializable{
     private int healing_value = 0;
     private boolean healing_item;
     private boolean ingredient;
-    private String leftAlignFormat = "| %-30s | %-7d | %-9s | %-8d |\n| %-68s |%n";
-    private String leftAlignFormatHealing = "| %-21s | %-41s | %-12s | %-14s | %-9d |%n";
-    private String leftAlignFormatWeapon = "| %-33s | %-13s | %-10d | %-8s |%n";
-    private String leftAlignFormatArmour = "| %-35s | %-13s | %-10s | %-10s |%n";
-    private ItemType[] itemType;
+    private final ItemType[] itemType;
 
     private String writings = "";           // If anything has been written on this
-    private Item absorbed_liquid;           // If this has been soaked with anything
     private boolean soaked = false;         // Check if item has been soaked
-    private boolean is_container = false;   // Check if item is a container
     private boolean contains_formula = false; // Check if item contains formula
     public boolean alight = false;          // Item on fire?
 
@@ -36,59 +29,64 @@ public class Item implements java.io.Serializable{
     // Allows program to identify specific items by their ID
     private static int ID = 1;
 
-    public Item(String name,
-                String description,
-                double weight,
-                int value,
-                boolean healing_item,
-                int healing_value,
-                ItemType[] itemType) {
-        this.name = name;
-        this.name_oiled = name + " (oil)";
-        this.name_soaked = name + " (damp)";
-        this.name_alight = name + " (lit)";
-        this.description = description;
-        this.weight = weight;
-        this.value = value;
-        this.quantity = 1;
-        this.ID++;
-        this.healing_item = healing_item;
-        this.healing_value = healing_value;
-        this.type="Misc";
-        this.itemType=itemType;
-        if (healing_value > 0) {type="Healing";}
+    public Item(
+            String name,
+            String description,
+            double weight,
+            int value,
+            boolean healing_item,
+            int healing_value,
+            ItemType[] itemType
+    ) {
+        this.name           = name;
+        this.name_oiled     = name + " (oil)";
+        this.name_soaked    = name + " (damp)";
+        this.name_alight    = name + " (lit)";
+        this.description    = description;
+        this.weight         = weight;
+        this.value          = value;
+        this.quantity       = 1;
+        ID++;
+        this.healing_item   = healing_item;
+        this.healing_value  = healing_value;
+        this.type           = "Misc";
+        this.itemType       = itemType;
+        if (healing_value > 0) {
+            type            = "Healing";
+        }
     }
 
-    public Item(String name,
-                boolean healing_item,
-                ItemType[] itemType) {
-        this.name = name;
-        this.quantity = 1;
-        this.ID++;
-        this.type="Misc";
-        this.healing_item = healing_item;
-        this.itemType=itemType;
+    public Item(
+            String name,
+            boolean healing_item,
+            ItemType[] itemType
+    ) {
+        this.name           = name;
+        this.quantity       = 1;
+        ID++;
+        this.type           = "Misc";
+        this.healing_item   = healing_item;
+        this.itemType       = itemType;
     }
 
-    public void setName(String name) { this.name = name; }
-
-    public void setDescription(String description) {
-        this.description = description;
+    public Item(Item other) {
+        this.name           = other.getName();
+        this.name_oiled     = other.getName() + " (oil)";
+        this.name_soaked    = other.getName() + " (damp)";
+        this.name_alight    = other.getName() + " (lit)";
+        this.description    = other.getDescription();
+        this.weight         = other.getWeight();
+        this.value          = other.getValue();
+        this.quantity       = other.getQuantity();
+        ID++;
+        this.healing_item   = other.isHealing_item();
+        this.healing_value  = other.getHealingAmount();
+        this.type           = other.getType();
+        this.itemType       = other.getItemType();
+        if (healing_value > 0) {
+            type="Healing";
+        }
     }
-
-    public void setType(String type) { this.type = type; }
-
-    public void setWeight(double weight) { this.weight = weight; }
-
-    public void setValue(int value) { this.value = value; }
-
-    public void increaseQuantity(int value) { this.quantity += value; }
-
-    public void setQuantity(int value) { this.quantity = value; }
-
-    public void decreaseQuantity(int value) { this.quantity -= value; }
-
-    public ItemType[] getItemType() {return itemType;}
 
     /**
      * Soak and item and change its integrity
@@ -99,10 +97,10 @@ public class Item implements java.io.Serializable{
     public boolean soak(Item liquid) {
         if (Arrays.asList(itemType).contains(ItemType.ABSORBS)){
             soaked=true;
-            absorbed_liquid=liquid;
+            // If this has been soaked with anything
 
             // If liquid soaked was not oil and Item had type 'FUEl', remove FUEL now
-            if (Arrays.asList(itemType).contains(ItemType.FUEL) && !liquid.getName().toLowerCase().equals("oil")){
+            if (Arrays.asList(itemType).contains(ItemType.FUEL) && !liquid.getName().equalsIgnoreCase("oil")){
                 Arrays.asList(itemType).remove(ItemType.FUEL);
             }
 
@@ -114,17 +112,15 @@ public class Item implements java.io.Serializable{
     }
 
     public void dry(Item item) {
-        if (this.soaked == true) {
+        if (this.soaked) {
             this.soaked = false;
         }
     }
 
-    public boolean write_on(String note) {
+    public void write_on(String note) {
         if (Arrays.asList(itemType).contains(ItemType.WRITABLE)) {
             add_writing(note);
-            return true;
         }
-        return false;
     }
 
     /**
@@ -139,32 +135,21 @@ public class Item implements java.io.Serializable{
         return false;
     }
 
-    public void add_writing(String note) { this.writings += note;}
-
-    public String get_writings() { return writings; }
-
-    // Returns weapon weight in the format of String (to include 'kg')
-    public Double getWeight() { return this.weight; }
-
-    public String showWeight() { return String.format("%.2f", weight) + " kg"; }
-
-    public String returnValue() { return value + " g"; }
-
     /**
      * Gets the relevant name dependent on the state of the Item
      * @return String name
      */
     public String getName() {
         if (this instanceof Ingredient) {       // If player does not know the ingredient
-            if (((Ingredient) this).known == false) {
+            if (!((Ingredient) this).known) {
                 return "? ? ?";
             }
         } else {
-            if (soaked == true) {
+            if (soaked) {
                 return name_soaked;
-            } else if (contains_formula == true) {
+            } else if (contains_formula) {
                 return name_oiled;
-            } else if (alight == true) {
+            } else if (alight) {
                 return name_alight;
             }
         }
@@ -173,26 +158,12 @@ public class Item implements java.io.Serializable{
 
     public String getDescription() {
         if (this instanceof Ingredient) {       // If player does not know Ingredient, give vague description
-            if (((Ingredient) this).known==false) {
+            if (!((Ingredient) this).known) {
                 return ((Ingredient) this).vague_desc;
             }
         }
         return description;
     }
-
-    public String getType() { return type; }
-
-    public int getValue() { return value; }
-
-    public int getQuantity() { return quantity; }
-
-    public void set_alight() { this.alight=true;}
-
-    public void extinguish() { this.alight=false;}
-
-    public void set_contains_formula() { this.contains_formula = true; }
-
-    public void remove_formula() { this.contains_formula = false; }
 
     public void print_to_string() {
         final int DESC_WIDTH = 61; // Width for description text inside the box
@@ -275,16 +246,6 @@ public class Item implements java.io.Serializable{
 
 
 
-    // Helper to build the styled 4-column header safely
-    public static String formattedAsTableHeader(String v, String w, String q) {
-        return String.format(
-                "| %-30s | %-7s | %-9s | %-8s |",
-                StyleHelper.style("Name", StyleHelper.BOLD, StyleHelper.BLUE),
-                StyleHelper.style(v, StyleHelper.BOLD, StyleHelper.CYAN),
-                StyleHelper.style(w, StyleHelper.BOLD, StyleHelper.CYAN),
-                StyleHelper.style(q, StyleHelper.BOLD, StyleHelper.CYAN)
-        );
-    }
 
 
     private String wrapText(String text, int width) {
@@ -314,6 +275,7 @@ public class Item implements java.io.Serializable{
         System.out.format("+-----------------------+-------------------------------------------+--------------+----------------+----------+%n");
         System.out.format("| Name                  | Description                               | Healing Item | Healing Amount | Quantity |%n");
         System.out.format("+-----------------------+-------------------------------------------+--------------+----------------+----------+%n");
+        String leftAlignFormatHealing = "| %-21s | %-41s | %-12s | %-14s | %-9d |%n";
         System.out.format(leftAlignFormatHealing,
                 this.getName(),
                 this.getDescription(),
@@ -329,6 +291,7 @@ public class Item implements java.io.Serializable{
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");
             System.out.format("| Name                              | Attack Style  | Max Damage | Weight   |%n");
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");
+            String leftAlignFormatWeapon = "| %-33s | %-13s | %-10d | %-8s |%n";
             System.out.format(leftAlignFormatWeapon,
                     this.getName(),
                     ((Weapon) this).getAttack_style(),
@@ -354,6 +317,7 @@ public class Item implements java.io.Serializable{
             System.out.format("+-------------------------------------+---------------+------------+------------+%n");
             System.out.format("| Name                                | Armour Type   | Durability | Weight     |%n");
             System.out.format("+-------------------------------------+---------------+------------+------------+%n");
+            String leftAlignFormatArmour = "| %-35s | %-13s | %-10s | %-10s |%n";
             System.out.format(leftAlignFormatArmour,
                     this.getName(),
                     type,
@@ -364,17 +328,48 @@ public class Item implements java.io.Serializable{
         }
     }
 
-    public void setHealing_amount(int amount) { this.healing_value=amount; }
+    public void add_writing(String note)            { this.writings += note; }
 
-    public void setHealing_item(Boolean heal) { this.healing_item = heal;}
+    public String get_writings()                    { return writings; }
 
-    public int getHealingAmount() {
-        return healing_value;
+    // Returns weapon weight in the format of String (to include 'kg')
+    public Double getWeight()                       { return this.weight; }
+
+    public String getType()                         { return type; }
+
+    public int getValue()                           { return value; }
+
+    public int getQuantity()                        { return quantity; }
+
+    public void set_alight()                        { this.alight=true; }
+
+    public void extinguish()                        { this.alight=false; }
+
+    public void set_contains_formula()              { this.contains_formula = true; }
+
+    public void remove_formula()                    { this.contains_formula = false; }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
-    public boolean isHealing_item() { return healing_item; }
+    public void setType(String type)                { this.type = type; }
 
-    public ItemType[] get_item_type() { return itemType; }
+    public void setWeight(double weight)            { this.weight = weight; }
+
+    public void setValue(int value)                 { this.value = value; }
+
+    public void increaseQuantity(int value)         { this.quantity += value; }
+
+    public void setQuantity(int value)              { this.quantity = value; }
+
+    public void decreaseQuantity(int value)         { this.quantity -= value; }
+
+    public ItemType[] getItemType()                 { return itemType; }
+
+    public int getHealingAmount()                           { return healing_value; }
+
+    public boolean isHealing_item()                         { return healing_item; }
 
     public String toString() {
         return String.format("%s: %13s%n" +           // Format - String: String\n

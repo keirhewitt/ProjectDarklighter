@@ -74,26 +74,6 @@ public class StyleHelper {
 
 
     // =========================
-    // CONVENIENCE HELPERS
-    // =========================
-
-    public static String red(String text)       { return style(RED, text); }
-    public static String green(String text)     { return style(GREEN, text); }
-    public static String blue(String text)      { return style(BLUE, text); }
-    public static String yellow(String text)    { return style(YELLOW, text); }
-    public static String purple(String text)    { return style(PURPLE, text); }
-    public static String cyan(String text)      { return style(CYAN, text); }
-
-    public static String bold(String text)      { return style(BOLD, text); }
-    public static String italic(String text)    { return style(ITALIC, text); }
-    public static String underline(String text) { return style(UNDER, text); }
-
-    public static String bgRed(String text)     { return style(BG_RED, text); }
-    public static String bgBlue(String text)    { return style(BG_BLUE, text); }
-    public static String bgGreen(String text)   { return style(BG_GREEN, text); }
-    public static String bgYellow(String text)  { return style(BG_YELLOW, text); }
-
-    // =========================
     // POPULAR STYLES
     // =========================
     public static String attack_message(String message) {

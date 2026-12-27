@@ -78,10 +78,6 @@ public class Ability {
         return shield;
     }
 
-    public boolean isWeapon() {
-        return weapon;
-    }
-
     public String getDescription() {
         return description;
     }
@@ -96,30 +92,6 @@ public class Ability {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public void setStat(Stat stat) {
-        this.stat = stat;
-    }
-
-    public void setStat_requirement(int stat_requirement) {
-        this.stat_requirement = stat_requirement;
-    }
-
-    public void setWeapon_type(AttackType weapon_type) {
-        this.weapon_type = weapon_type;
-    }
-
-    public void setStatusEffect(StatusEffect statusEffect) {
-        this.statusEffect = statusEffect;
-    }
-
-    public void setScripture(Scripture scripture) {
-        this.scripture = scripture;
     }
 }
 

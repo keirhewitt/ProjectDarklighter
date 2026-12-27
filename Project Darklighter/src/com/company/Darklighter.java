@@ -1,8 +1,6 @@
 package com.company;
 
 import java.io.*;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Scanner;
 
 /**
@@ -17,7 +15,6 @@ public class Darklighter  implements java.io.Serializable{
     public static int enemies_killed = 0;
     public static int rooms_encountered = 0;
     public static Encounter encounter = new Encounter();
-    public static boolean player_alive = true;
     public static int room_number = 1;
     public static Dungeon dungeon = null;
 
@@ -85,15 +82,9 @@ public class Darklighter  implements java.io.Serializable{
 
                 status = true;
 
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
-                player.add_to_inventory(db_.generate_random_normal_item());
+                for (int i = 0; i < 9; i++) {
+                    player.add_to_inventory(db_.generate_random_normal_item());
+                }
             }
         } while (!status);
 
@@ -109,10 +100,9 @@ public class Darklighter  implements java.io.Serializable{
             System.out.println();
             System.out.println();
             Thread.sleep(2500);
-            System.out.println("Welcome, " +IO.T_BL + player.getName()+IO.T_RS);
+            System.out.println("Welcome, " +StyleHelper.BLUE + player.getName()+StyleHelper.RESET);
             Thread.sleep(3000);
-            System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n" +
-                    "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+            IO.clear_screen();
             game_loop(false);
         } else {
             System.out.println("Could not load player info. Exiting...");
@@ -139,67 +129,41 @@ public class Darklighter  implements java.io.Serializable{
 
             player.print_room_grid();
 
-            int room = dungeon.return_rooms_array().indexOf(player.getCurrent_room());
-
             String choice = IO.standard_turn();
 
             switch (choice) {
-                case "w", "W":
+                case "w":
                     player.move_north();
-                    if (player.is_encounter()) {                            // Move up
-                        create_encounter(room);
-                    } else if (player.at_previous_door()) {
-                        IO.at_previous_door();
-                    } else if (player.at_next_door()) {
-                        IO.at_next_door();
-                    }
+                    process_tile();
                     break;
-                case "s", "S":
+                case "s":
                     player.move_south();
-                    if (player.is_encounter()) {                            // Move down
-                        create_encounter(room);
-                    } else if (player.at_previous_door()) {
-                        IO.at_previous_door();
-                    } else if (player.at_next_door()) {
-                        IO.at_next_door();
-                    }
+                    process_tile();
                     break;
-                case "d", "D":
-                    player.move_east();                                     // Move right
-                    if (player.is_encounter()) {
-                        create_encounter(room);
-                    } else if (player.at_previous_door()) {
-                        IO.at_previous_door();
-                    } else if (player.at_next_door()) {
-                        IO.at_next_door();
-                    }
+                case "d":
+                    player.move_east();
+                    process_tile();
                     break;
-                case "a", "A":
-                    player.move_west();                                     // Move left
-                    if (player.is_encounter()) {
-                        create_encounter(room);
-                    } else if (player.at_previous_door()) {
-                        IO.at_previous_door();
-                    } else if (player.at_next_door()) {
-                        IO.at_next_door();
-                    }
+                case "a":
+                    player.move_west();
+                    process_tile();
                     break;
-                case "i", "I":
+                case "i":
                     IO.show_player_inventory(player);                       // Show player inventory
                     break;
-                case "q", "Q":
+                case "q":
                     IO.player_quit();                                       // Quits the game
-                case "e","E":
+                case "e":
                     System.out.println();
                     System.out.println(player.getCurrent_room());           // Prints current room object
                     Thread.sleep(2500);
                     IO.enter_continue();
                     System.out.println("\n\n");
                     break;
-                case "f", "F":
+                case "f":
                     IO.open_alchemy_crafting();
                     break;
-                case "help","HELP":
+                case "help":
                     IO.print_help();
                     Thread.sleep(2500);
                     IO.enter_continue();
@@ -218,6 +182,19 @@ public class Darklighter  implements java.io.Serializable{
             IO.credits();
         }
 
+    }
+
+    /**
+     * Called after the player moves, starts whatever is on the tile they are now on
+     */
+    private static void process_tile() throws IOException, InterruptedException {
+        if (player.is_encounter()) {
+            create_encounter();
+        } else if (player.at_previous_door()) {
+            IO.at_previous_door();
+        } else if (player.at_next_door()) {
+            IO.at_next_door();
+        }
     }
 
     /**
@@ -255,11 +232,10 @@ public class Darklighter  implements java.io.Serializable{
      *      ...
      *      ...
      *      ...
-     * @param room
      * @throws IOException
      * @throws InterruptedException
      */
-    public static void create_encounter(int room) throws IOException, InterruptedException {
+    public static void create_encounter() throws IOException, InterruptedException {
 
         // What type of encounter?
             // Loot
@@ -267,49 +243,34 @@ public class Darklighter  implements java.io.Serializable{
             // Quest?
             // Religious monument/altar?
 
-        int encounter_type = db_.random_loot_chance(2);
+        int encounter_type = db_.random_loot_chance(7);
 
         switch (encounter_type) {
             case 1:                                                     // Fight
                 System.out.println("Generating enemy from Room " + room_number);
                 fight(player, encounter.generate_enemy(player, room_number));
-                player.complete_encounter();
-                Thread.sleep(1500);
                 break;
             case 2:                                                     // Healing Loot
-                Item random_loot = encounter.generate_random_healing_item();
-                IO.pickup_event(random_loot);
-                player.complete_encounter();
-                Thread.sleep(1500);
+                IO.pickup_event(encounter.generate_random_healing_item());
                 break;
             case 3:                                                     // Weapon
-                Weapon random_weapon = encounter.generate_random_weapon();
-                IO.pickup_event(random_weapon);
-                player.complete_encounter();
-                Thread.sleep(1500);
+                IO.pickup_event(encounter.generate_random_weapon());
                 break;
             case 4:                                                     // Altar
-                Altar random_altar = encounter.generate_random_altar();
-                IO.altar_event(random_altar);
-                player.complete_encounter();
-                Thread.sleep(1500);
+                IO.altar_event(encounter.generate_random_altar());
                 break;
             case 5:                                                     // Food
-                Item food_item = encounter.generate_food_item();
-                IO.pickup_event(food_item);
-                player.complete_encounter();
-                Thread.sleep(1500);
+                IO.pickup_event(encounter.generate_food_item());
                 break;
             case 6:                                                     // Regular item
-                Item normal_item = encounter.generate_random_item();
-                IO.pickup_event(normal_item);
-                player.complete_encounter();
-                Thread.sleep(1500);
+                IO.pickup_event(encounter.generate_random_item());
                 break;
-            default:
-                System.out.println("This is not an encounter. Error");
+            case 7:                                                     // Valuable item
+                IO.pickup_event(encounter.generate_valuable_item());
                 break;
         }
+        player.complete_encounter();
+        Thread.sleep(1500);
     }
 
     public static void fight(Player player, Enemy enemy) throws IOException, InterruptedException {
@@ -345,9 +306,7 @@ public class Darklighter  implements java.io.Serializable{
                 choice = IO.combat_message("Select your move > ");
 
                 switch (choice) {
-
-                    // Attack
-                    case 1:
+                    case 1:                                             // Attack
                         do {
                             attack_option = IO.show_player_attacks();
                             attack_ability = player.compile_active_abilities_and_return().get(attack_option);
@@ -356,34 +315,22 @@ public class Darklighter  implements java.io.Serializable{
                         player.attack(player, player.getEquipped_weapon(), enemy, attack_ability);
 
                         if (enemy.hasDied()) { combat = false; }
-
-                        enemy_turn = true;
-                        player_turn = false;
                         break;
-
-                    // Heal
-                    case 2:
+                    case 2:                                             // Heal
                         player.show_player_healing_items();
-                        enemy_turn = true;
-                        player_turn = false;
                         break;
-                        // Change Weapon
-                    case 3:
+                    case 3:                                             // Change Weapon
                         player.show_player_weapons();
-                        enemy_turn = true;
-                        player_turn = false;
                         break;
-                        // Flee Attempt
-                    case 4:
+                    case 4:                                             // Flee Attempt
                         System.out.println("Test Later");
-                        enemy_turn = true;
-                        player_turn = false;
                         break;
-
                     default:
                         System.out.println("Combat continuing...");
-                        continue;
+                        continue;                                       // Player chooses again
                 }
+                enemy_turn = true;
+                player_turn = false;
             }
             while (enemy_turn) {
 
@@ -411,29 +358,16 @@ public class Darklighter  implements java.io.Serializable{
 
                     int enemy_choice = enemy.roll_combat_choice();
 
-                    if (enemy_choice == 1) {
-                        Ability enemy_ability = enemy.roll_combat_ability();
-                        enemy.attack(enemy, enemy.getEquipped_weapon(), player, enemy_ability);
-                        if (player.hasDied()) { combat = false; }
-                        enemy_turn = false;
-                        player_turn = true;
-
-                    } else if (enemy_choice == 2) {
-
-                        if (!enemy.check_healing()) {
+                    if (enemy_choice == 3) {
+                        System.out.println(enemy.getName() + " manages to flee!");
+                        combat = false;
+                    } else {
+                        // Attack, or try to heal first (2) and attack if there is nothing to heal with
+                        if (enemy_choice == 1 || !enemy.check_healing()) {
                             enemy.attack(enemy, enemy.getEquipped_weapon(), player, enemy.roll_combat_ability());
                             if (player.hasDied()) { combat = false; }
                         }
-
-                        enemy_turn = false;
                         player_turn = true;
-
-                    } else if (enemy_choice == 3) {
-                        System.out.println(enemy.getName() + " manages to flee!");
-
-                        combat = false;
-                        enemy_turn = false;
-
                     }
                     enemy_turn = false;
 
@@ -468,22 +402,6 @@ public class Darklighter  implements java.io.Serializable{
             player_save();
         }
         System.exit(0);
-    }
-
-    public static void print_current_directory() {
-        Path currentDirectoryPath = Paths.get("").toAbsolutePath();
-        String currentPath = currentDirectoryPath.toString();
-        File dir = new File(currentPath + "/save_game");
-        String[] children = dir.list();
-
-        if (children == null) {
-            System.out.println("Cannot find dir or no files to show!");
-        } else {
-            for (int i = 0; i < children.length; i++) {
-                String filename = children[i];
-                System.out.println(filename);
-            }
-        }
     }
 
 

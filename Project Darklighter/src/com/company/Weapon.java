@@ -1,6 +1,5 @@
 package com.company;
 
-import java.text.Normalizer;
 
 /**
  * Weapon derives from base class Item
@@ -14,7 +13,6 @@ public class Weapon extends Item implements java.io.Serializable{
 
     private Dice d1 = new Dice();
 
-    private String signifier = "(oil)";     // For when the weapon has a Formula applied to it
 
     private int max_damage;                 // Max hit value
     private AttackType attack_style;        // Slash,crush,stab etc...
@@ -90,10 +88,6 @@ public class Weapon extends Item implements java.io.Serializable{
     public void remove_current_effect() {
         this.current_effect=null;
         this.remove_formula();
-    }
-
-    public void setAttack_style(AttackType attack_style) {
-        this.attack_style=attack_style;
     }
 
 }

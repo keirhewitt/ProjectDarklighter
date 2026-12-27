@@ -90,6 +90,4 @@ public class Dungeon implements Serializable {
 
     public int get_size() { return size; }
 
-    public ArrayList<Room> return_rooms_array() { return dungeon; }
-
 }

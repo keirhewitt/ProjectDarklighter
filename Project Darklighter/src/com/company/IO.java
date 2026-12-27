@@ -1,7 +1,5 @@
 package com.company;
 
-import javax.sound.midi.SysexMessage;
-import javax.swing.text.Style;
 import java.io.IOException;
 import java.util.*;
 
@@ -10,34 +8,14 @@ import java.util.*;
  */
 public final class IO  implements java.io.Serializable{
 
-    // Place where you want text styling to end
-    public static final String T_RS = "\u001B[0m";              // Reset text
-
-    // Change text colour
-    public static final String T_B = "\u001B[30m";              // Black
-    public static final String T_R = "\u001B[31m";              // Red
-    public static final String T_G = "\u001B[32m";              // Green
-    public static final String T_Y = "\u001B[33m";              // Yellow
-    public static final String T_BL = "\u001B[34m";             // Blue
-    public static final String T_P = "\u001B[35m";              // Purple
-    public static final String T_C = "\u001B[36m";              // Cyan
-    public static final String T_W = "\u001B[37m";              // White
-
-    public static final String T_IT = "\033[3m";                // Italics
-    public static final String T_IT_RS = "\033[0m";             // Italics Reset text
-
-    // Change text background colour
-    public static final String TB_B = "\u001B[40m";             // Black
-    public static final String TB_R = "\u001B[41m";             // Red
-    public static final String TB_G = "\u001B[42m";             // Green
-    public static final String TB_Y = "\u001B[43m";             // Yellow
-    public static final String TB_BL = "\u001B[44m";            // Blue
-    public static final String TB_P = "\u001B[45m";             // Purple
-    public static final String TB_C = "\u001B[46m";             // Cyan
-    public static final String TB_W = "\u001B[47m";             // White
-
     private static int DECISION;
-    private static List combination_item = new ArrayList<>();
+
+    /**
+     * Pushes everything currently shown off the top of the screen
+     */
+    public static void clear_screen() {
+        System.out.println("\n".repeat(54));
+    }
 
     /**
      * The Main Menu
@@ -46,8 +24,7 @@ public final class IO  implements java.io.Serializable{
      *
      */
     public static void welcome() {
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-                + "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+        clear_screen();
         System.out.println("");
         System.out.println("+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
         System.out.println("|   +--------------------------------------------------------+  |");
@@ -81,10 +58,7 @@ public final class IO  implements java.io.Serializable{
      *
      */
     public static void new_game() {
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-                + "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-                + "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+        clear_screen();
         System.out.println("+~~~~~~~~~~~~~~~~~~~~~~+ ");
         System.out.println("↓    ENTER YOUR NAME   ↓");
         System.out.println("+~~~~~~~~~~~~~~~~~~~~~~+");
@@ -99,8 +73,7 @@ public final class IO  implements java.io.Serializable{
      *
      */
     public static void game_intro() {
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-                + "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+        clear_screen();
         System.out.println("+--------------------------------------------------------------+");
         System.out.println("|                                                              |");
         System.out.println("|                                                              |");
@@ -138,37 +111,36 @@ public final class IO  implements java.io.Serializable{
         Darklighter.player.getCurrent_room().print_grid();
         System.out.println();
         System.out.println();
-        System.out.println("-------------------"+IO.T_G +"TUTORIAL"+IO.T_RS +" ---------------------------");
+        System.out.println("-------------------"+StyleHelper.GREEN +"TUTORIAL"+StyleHelper.RESET +" ---------------------------");
         System.out.println();
         System.out.println();
         System.out.println();
-        System.out.println("The grid above shows you each"+IO.T_BL +" tile "+IO.T_RS +"in the room");
-        System.out.println();
-        Thread.sleep(2500);
-        IO.enter_continue();
-        System.out.println("The yellow '" +IO.T_Y +"X"+IO.T_RS +"' is YOU.");
-        Thread.sleep(2500);
-        System.out.println();
-        System.out.println("Each '"+IO.T_BL +"0"+IO.T_RS +"' on the grid represents a free tile");
+        System.out.println("The grid above shows you each"+StyleHelper.BLUE +" tile "+StyleHelper.RESET +"in the room");
         System.out.println();
         Thread.sleep(2500);
         IO.enter_continue();
+        System.out.println("The yellow '" +StyleHelper.YELLOW +"X"+StyleHelper.RESET +"' is YOU.");
+        Thread.sleep(2500);
         System.out.println();
-        System.out.println("Each '"+IO.T_BL +"1"+IO.T_RS +"' on the grid represents an encounter");
+        System.out.println("Each '"+StyleHelper.BLUE +"0"+StyleHelper.RESET +"' on the grid represents a free tile");
+        System.out.println();
+        Thread.sleep(2500);
+        IO.enter_continue();
+        System.out.println();
+        System.out.println("Each '"+StyleHelper.BLUE +"1"+StyleHelper.RESET +"' on the grid represents an encounter");
         Thread.sleep(2500);
         System.out.println();
         System.out.println("This could be loot, an altar or a battle - you will only know once you move to the tile");
         System.out.println();
         IO.enter_continue();
-        System.out.println("Each '"+IO.T_BL +"2"+IO.T_RS +"' on the grid represents a door");
+        System.out.println("Each '"+StyleHelper.BLUE +"2"+StyleHelper.RESET +"' on the grid represents a door");
         System.out.println();
         Thread.sleep(2500);
         System.out.println("This will prompt you to go into the next room, leaving this one to come back to - if you wish.");
         System.out.println();
         IO.enter_continue();
 
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n" +
-                "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+        clear_screen();
 
         System.out.println("Now we're going to go over the controls");
         System.out.println();
@@ -259,8 +231,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         Thread.sleep(2500);
         IO.enter_continue();
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n" +
-                "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+        clear_screen();
 
         System.out.println("We're now ready for battle!");
         IO.enter_continue();
@@ -311,8 +282,7 @@ public final class IO  implements java.io.Serializable{
     }
 
     public static void credits() throws InterruptedException, IOException {
-        System.out.println("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-                + "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+        clear_screen();
         System.out.println("You stumble, and fall to your knees.. slain in Darklighter.");
         System.out.println("\n\n");
         System.out.println("Created by Keir Hewitt");
@@ -417,13 +387,13 @@ public final class IO  implements java.io.Serializable{
                 + Darklighter.player.getLevel().getStat_level()
                 + " ]"
                 + " | Rooms encountered - "
-                + T_Y
+                + StyleHelper.YELLOW
                 + Darklighter.rooms_encountered
-                + T_RS
+                + StyleHelper.RESET
                 + " | Enemies killed - "
-                + T_R
+                + StyleHelper.RED
                 + Darklighter.enemies_killed
-                + T_RS);
+                + StyleHelper.RESET);
         System.out.println();
         System.out.print("Enter a command > ");
 
@@ -437,23 +407,23 @@ public final class IO  implements java.io.Serializable{
     public static void print_help() {
 
         System.out.println("--Movement:");
-        System.out.println("    "+IO.T_Y+"'w' - move North"+IO.T_RS);
-        System.out.println("    "+IO.T_Y+"'d' - move East"+IO.T_RS);
-        System.out.println("    "+IO.T_Y+"'s' - move South"+IO.T_RS);
-        System.out.println("    "+IO.T_Y+"'a' - move West"+IO.T_RS);
+        System.out.println("    "+StyleHelper.YELLOW+"'w' - move North"+StyleHelper.RESET);
+        System.out.println("    "+StyleHelper.YELLOW+"'d' - move East"+StyleHelper.RESET);
+        System.out.println("    "+StyleHelper.YELLOW+"'s' - move South"+StyleHelper.RESET);
+        System.out.println("    "+StyleHelper.YELLOW+"'a' - move West"+StyleHelper.RESET);
         System.out.println("--Quit: ");
-        System.out.println(IO.T_Y+"    'q'"+IO.T_RS);
+        System.out.println(StyleHelper.YELLOW+"    'q'"+StyleHelper.RESET);
         System.out.println("--Examine: ");
-        System.out.println(IO.T_Y+"    'e'"+IO.T_RS);
+        System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
         System.out.println("Inventory:");
-        System.out.println(IO.T_Y+"    'i'"+IO.T_RS);
+        System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
         System.out.println("Alchemy:");
-        System.out.println(IO.T_Y+"    'f'"+IO.T_RS);
+        System.out.println(StyleHelper.YELLOW+"    'f'"+StyleHelper.RESET);
 
     }
 
     public static void e_to_exit() {
-        System.out.println(T_Y + "Info: enter 'e' to exit this menu." + T_RS);
+        System.out.println(StyleHelper.YELLOW + "Info: enter 'e' to exit this menu." + StyleHelper.RESET);
         System.out.println();
     }
 
@@ -521,133 +491,34 @@ public final class IO  implements java.io.Serializable{
                     open_alchemy_crafting();
                 }
 
-                switch (DECISION) {
-                    case 1:
-                        if (Darklighter.player.get_alchemy().getIngredient1() != null) {// Check if ingredient already set
-                            if (change_or_remove_ingredient()) {                        // If player decides to change ingredient
-
-                                Ingredient ing_1 = choose_ingredient(1);           // Choose ingredient
-                                if (ing_1 == null) {
-                                    System.out.println("No ingredient chosen.");
-                                } else {
-                                    Darklighter.player.get_alchemy().setIngredient1(ing_1);
-                                }
-
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient1(null);  // If they decide to remove
-                            }
-                        } else {
-                            Ingredient ing_1 = choose_ingredient(1);           // Choose ingredient
-                            if (ing_1 == null) {
-                                System.out.println("No ingredient chosen.");
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient1(ing_1);
-                            }
-                        }
-                        break;
-                    case 2:
-                        if (Darklighter.player.get_alchemy().getIngredient2() != null) {
-                            if (change_or_remove_ingredient()) {
-
-                                Ingredient ing_2 = choose_ingredient(2);
-                                if (ing_2 == null) {
-                                    System.out.println("No ingredient chosen.");
-                                } else {
-                                    Darklighter.player.get_alchemy().setIngredient2(ing_2);
-                                }
-
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient2(null);
-                            }
-                        } else {
-                            Ingredient ing_2 = choose_ingredient(2);
-                            if (ing_2 == null) {
-                                System.out.println("No ingredient chosen.");
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient2(ing_2);
-                            }
-                        }
-                        break;
-                    case 3:
-                        if (Darklighter.player.get_alchemy().getIngredient3() != null) {
-
-                            if (change_or_remove_ingredient()) {
-
-                                Ingredient ing_3 = choose_ingredient(3);
-                                if (ing_3 == null) {
-                                    System.out.println("No ingredient chosen.");
-                                } else {
-                                    Darklighter.player.get_alchemy().setIngredient3(ing_3);
-                                }
-
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient3(null);
-                            }
-                        } else {
-                            Ingredient ing_3 = choose_ingredient(3);
-                            if (ing_3 == null) {
-                                System.out.println("No ingredient chosen.");
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient3(ing_3);
-                            }
-                        }
-                        break;
-                    case 4:
-                        if (Darklighter.player.get_alchemy().getIngredient4() != null) {
-
-                            if (change_or_remove_ingredient()) {
-
-                                Ingredient ing_4 = choose_ingredient(4);
-                                if (ing_4 == null) {
-                                    System.out.println("No ingredient chosen.");
-                                } else {
-                                    Darklighter.player.get_alchemy().setIngredient4(ing_4);
-                                }
-
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient4(null);
-                            }
-                        } else {
-                            Ingredient ing_4 = choose_ingredient(4);
-                            if (ing_4 == null) {
-                                System.out.println("No ingredient chosen.");
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient4(ing_4);
-                            }
-                        }
-                        break;
-                    case 5:
-                        if (Darklighter.player.get_alchemy().getIngredient5() != null) {
-
-                            if (change_or_remove_ingredient()) {
-
-                                Ingredient ing_5 = choose_ingredient(5);
-                                if (ing_5 == null) {
-                                    System.out.println("No ingredient chosen.");
-                                } else {
-                                    Darklighter.player.get_alchemy().setIngredient5(ing_5);
-                                }
-
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient5(null);
-                            }
-                        } else {
-                            Ingredient ing_5 = choose_ingredient(5);
-                            if (ing_5 == null) {
-                                System.out.println("No ingredient chosen.");
-                            } else {
-                                Darklighter.player.get_alchemy().setIngredient5(ing_5);
-                            }
-                        }
-                        break;
-                    default:
-                        System.out.println("Incorrect value entered.");
-                        break;
+                if (DECISION >= 1 && DECISION <= Alchemy.SLOTS) {
+                    edit_ingredient_slot(DECISION);
+                } else {
+                    System.out.println("Incorrect value entered.");
                 }
             } else {
                 Darklighter.player.get_alchemy().reset_ingredients();
                 return false;
             }
+        }
+    }
+
+    /**
+     * Fills the given ingredient slot, or changes/empties it if it is already filled
+     */
+    private static void edit_ingredient_slot(int slot) {
+        Alchemy alchemy = Darklighter.player.get_alchemy();
+
+        if (alchemy.getIngredient(slot) != null && !change_or_remove_ingredient()) {
+            alchemy.setIngredient(slot, null);          // Player chose to remove it
+            return;
+        }
+
+        Ingredient chosen = choose_ingredient(slot);
+        if (chosen == null) {
+            System.out.println("No ingredient chosen.");
+        } else {
+            alchemy.setIngredient(slot, chosen);
         }
     }
 
@@ -700,7 +571,7 @@ public final class IO  implements java.io.Serializable{
      */
     public static boolean change_or_remove_ingredient() {
         String choice = "";
-        System.out.println("Would you like to ("+T_Y+"c"+T_RS+")hange or ("+T_Y+"r"+T_RS+")emove ingredient?");
+        System.out.println("Would you like to ("+StyleHelper.YELLOW+"c"+StyleHelper.RESET+")hange or ("+StyleHelper.YELLOW+"r"+StyleHelper.RESET+")emove ingredient?");
 
         try {
             choice = Darklighter.INPUT.nextLine();
@@ -822,7 +693,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println(item);
         System.out.println();
 
-        System.out.print(TB_G+"Use item? (y/n)"+T_RS+" > ");
+        System.out.print(StyleHelper.BG_GREEN+"Use item? (y/n)"+StyleHelper.RESET+" > ");
 
         String choice = Darklighter.INPUT.nextLine();
 
@@ -890,12 +761,12 @@ public final class IO  implements java.io.Serializable{
                     i2.has_item_type(ItemType.CUTTER) && i1.has_item_type(ItemType.SPLITS)) {
 
                 if (i2.has_item_type(ItemType.SPLITS)) {
-                    if (confirm_action("Do you want to split " +T_BL+ i2.getName() +T_RS+ "?")) {
+                    if (confirm_action("Do you want to split " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
                         splits(i2);
                         System.out.println(i2.getName() + " split.");
                     }
                 } else {
-                    if (confirm_action("Do you want to split " +T_BL+ i1.getName() +T_RS+ "?")) {
+                    if (confirm_action("Do you want to split " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
                         splits(i1);
                         System.out.println(i1.getName() + " split.");
                     }
@@ -907,10 +778,10 @@ public final class IO  implements java.io.Serializable{
 
                 if (i2.has_item_type(ItemType.WRITABLE)) {
                     write_on(i2);
-                    System.out.println("You scribble hastily with " +T_B+ i1.getName() + T_RS+".");
+                    System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i1.getName() + StyleHelper.RESET+".");
                 } else {
                     write_on(i1);
-                    System.out.println("You scribble hastily with " +T_B+ i2.getName() + T_RS+".");
+                    System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i2.getName() + StyleHelper.RESET+".");
                 }
 
             // SOAKS and ABSORBS
@@ -918,12 +789,12 @@ public final class IO  implements java.io.Serializable{
                     i2.has_item_type(ItemType.SOAKS) && i1.has_item_type(ItemType.ABSORBS)) {
 
                 if (i2.has_item_type(ItemType.ABSORBS)) {
-                    if (confirm_action("Soak " +T_BL+ i2.getName() +T_RS+ " with " +T_BL+ i1.getName() +T_RS+ "?")) {
+                    if (confirm_action("Soak " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
                         absorbs(i2, i1);
                         System.out.println("You soak " + i2.getName() + " with " + i1.getName() + ".");
                     }
                 } else {
-                    if (confirm_action("Soak " +T_BL+ i1.getName() +T_RS+ " with " +T_BL+ i2.getName() +T_RS+ "?")) {
+                    if (confirm_action("Soak " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
                         absorbs(i1, i2);
                         System.out.println("You soak " + i1.getName() + " with " + i2.getName() + ".");
                     }
@@ -934,12 +805,12 @@ public final class IO  implements java.io.Serializable{
                     i2.has_item_type(ItemType.FLAME) && i1.has_item_type(ItemType.FUEL)) {
 
                 if (i1.has_item_type(ItemType.FUEL)) {
-                    if (confirm_action("Set " +T_BL+ i1.getName() +T_RS+ " alight?")) {
+                    if (confirm_action("Set " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " alight?")) {
                         i1.set_alight();
                         System.out.println(i1.getName() + " set alight.");
                     }
                 } else {
-                    if (confirm_action("Set " +T_BL+ i2.getName() +T_RS+ " alight?")) {
+                    if (confirm_action("Set " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " alight?")) {
                         i2.set_alight();
                         System.out.println(i2.getName() + " set alight.");
                     }
@@ -964,7 +835,7 @@ public final class IO  implements java.io.Serializable{
                 w = (Weapon) list.get(0);
             }
 
-            if (confirm_action("Coat " +T_BL+ w.getName() +T_RS+ " with " +T_G+ f.getName() +T_RS+ "?")) {
+            if (confirm_action("Coat " +StyleHelper.BLUE+ w.getName() +StyleHelper.RESET+ " with " +StyleHelper.GREEN+ f.getName() +StyleHelper.RESET+ "?")) {
 
                 w.add_effect(f);
 
@@ -1039,12 +910,6 @@ public final class IO  implements java.io.Serializable{
         return false;
     }
 
-    public static void set_alight(Item fuel) {
-        fuel.set_alight();
-    }
-
-    public static void extinguish(Item fuel) { fuel.extinguish(); }
-
     public static void write_on(Item surface) {
 
         String note = "";
@@ -1060,121 +925,66 @@ public final class IO  implements java.io.Serializable{
      * Shows all relevant combat information related to the enemy
      *
      * Equipped items, abilities, active status effects
-     *
-     *
-     * @param enemy
      */
     public static void display_enemy_info(Enemy enemy) {
-        System.out.println("-------------------------------");
-        System.out.println("Enemy Active status effects: ");
-        if (!enemy.getActive_status_effects().isEmpty()) {
-            for (Map.Entry<StatusEffect, Integer> se : enemy.getActive_status_effects().entrySet()) {
-                System.out.println(IO.T_R +se.getKey().getName()+IO.T_RS);
-            }
-        }
-        // KEEP - decreases active status effects
-        System.out.println("-------------------------------");
+        print_status_effects("Enemy", enemy);
         System.out.println();
-
         System.out.println("---------ENEMY------------");
         System.out.println(enemy);
-        System.out.println("--------EQUIPPED------------");
-        if (enemy.getEquipped_weapon() != null) {
-            System.out.println("Equipped: " + enemy.getEquipped_weapon().getName());
-        }
-        if (enemy.getChestArmour() != null) {
-            System.out.println("Armour: " + enemy.getChestArmour().getName());
-        }
-        if (enemy.getOff_hand() != null) {
-            System.out.println("Off-Hand: " + enemy.getOff_hand().getName());
-        }
+        print_equipped(enemy);
         System.out.println("--------ABILITIES-------------");
         enemy.show_player_abilities_in_battle();
         System.out.println("-----------------------------");
     }
 
-    /**
-     * Does the same as above ^^
-     *
-     *
-     *
-     */
     public static void display_player_info() {
         System.out.println();
-        System.out.println("-------------------------------");
-        System.out.println("Player Active status effects: ");
-        if (!Darklighter.player.getActive_status_effects().isEmpty()) {
-            for (Map.Entry<StatusEffect, Integer> se : Darklighter.player.getActive_status_effects().entrySet()) {
-                System.out.println(IO.T_R +se.getKey().getName()+IO.T_RS);
-            }
-        }
-        System.out.println("-------------------------------");
+        print_status_effects("Player", Darklighter.player);
         System.out.println(Darklighter.player);
+        print_equipped(Darklighter.player);
+    }
+
+    private static void print_status_effects(String title, Character character) {
+        System.out.println("-------------------------------");
+        System.out.println(title + " Active status effects: ");
+        for (StatusEffect effect : character.getActive_status_effects().keySet()) {
+            System.out.println(StyleHelper.RED + effect.getName() + StyleHelper.RESET);
+        }
+        System.out.println("-------------------------------");
+    }
+
+    private static void print_equipped(Character character) {
         System.out.println("--------EQUIPPED------------");
-        if (Darklighter.player.getEquipped_weapon() != null) {
-            System.out.println("Equipped: " + Darklighter.player.getEquipped_weapon().getName());
+        if (character.getEquipped_weapon() != null) {
+            System.out.println("Equipped: " + character.getEquipped_weapon().getName());
         }
-        if (Darklighter.player.getChestArmour() != null) {
-            System.out.println("Armour: " + Darklighter.player.getChestArmour().getName());
+        if (character.getChestArmour() != null) {
+            System.out.println("Armour: " + character.getChestArmour().getName());
         }
-        if (Darklighter.player.getOff_hand() != null) {
-            System.out.println("Off-Hand: " + Darklighter.player.getOff_hand().getName());
+        if (character.getOff_hand() != null) {
+            System.out.println("Off-Hand: " + character.getOff_hand().getName());
         }
     }
 
-
     /**
      * Displays player and enemy health stats with text graphic
-     *
-     *
-     * @param player
-     * @param enemy
      */
     public static void show_combat_information(Player player, Enemy enemy) {
-        int player_health = player.getHealth().getStat_level();
-        int player_maxHealth = player.getMaxHealth().getStat_level();
-        int enemy_health = enemy.getHealth().getStat_level();
-        int enemy_maxHealth = enemy.getMaxHealth().getStat_level();
-
-        // Translate health to show it as a percentage, to the nearest 10% of 100 - but using 1-10
-        // This is PURELY for UI sake, actual health stats will not be affected
-        int player_percentage = Math.round((player_health * 10) / player_maxHealth);    // Show health as 'out of 10'
-        int enemy_percentage = Math.round((enemy_health  * 10) / enemy_maxHealth);
-
-        System.out.print("[Level-"
-                + T_P
-                +player
-                .getLevel()
-                .getStat_level()
-                + T_RS
-                +"]"
-                + T_G
-                +player.getName()
-                + T_RS
-                + " - [");
-        for (int i = 1; i <= player_percentage; i++) { System.out.print("▓"); }
-        for(int i = 1; i <= 10-player_percentage;i++) { System.out.print("░"); }
-
-        System.out.println("] (" + player.getHealth().getStat_level() + "/" + player.getMaxHealth().getStat_level()+")");
-
-        System.out.print("[Level-"
-                + T_P
-                +enemy
-                .getLevel()
-                .getStat_level()
-                + T_RS
-                +"]"
-                + T_R
-                +enemy
-                .getName()
-                + T_RS
-                + " - [");
-        for (int i = 1; i <= enemy_percentage; i++) { System.out.print("▓"); }
-        for(int i = 1; i <= 10-enemy_percentage;i++) { System.out.print("░"); }
-
-        System.out.println("] (" + enemy.getHealth().getStat_level() + "/" + enemy.getMaxHealth().getStat_level()+")");
-
+        print_health_bar(player, StyleHelper.GREEN);
+        print_health_bar(enemy, StyleHelper.RED);
         System.out.println();
+    }
+
+    private static void print_health_bar(Character character, String name_colour) {
+        int health = character.getHealth().getStat_level();
+        int max_health = character.getMaxHealth().getStat_level();
+        int filled = (health * 10) / max_health;        // Show health as 'out of 10', PURELY for UI sake
+
+        System.out.print("[Level-" + StyleHelper.PURPLE + character.getLevel().getStat_level() + StyleHelper.RESET + "]"
+                + name_colour + character.getName() + StyleHelper.RESET + " - [");
+        for (int i = 1; i <= filled; i++) { System.out.print("▓"); }
+        for (int i = 1; i <= 10 - filled; i++) { System.out.print("░"); }
+        System.out.println("] (" + health + "/" + max_health + ")");
     }
 
     /**
@@ -1192,10 +1002,6 @@ public final class IO  implements java.io.Serializable{
         try {
             ret = Darklighter.INPUT.next();
             response = Integer.parseInt(ret);
-        } catch (ClassCastException ce) {
-            System.out.println();
-            System.out.println("Please enter a numeric value from the list!");
-            Darklighter.player.show_player_abilities_in_battle();
         } catch (NumberFormatException nf) {
             System.out.println();
             System.out.println("Please enter a numeric value from the list!");
@@ -1212,10 +1018,6 @@ public final class IO  implements java.io.Serializable{
         System.out.print(message);
         try {
             return Integer.parseInt(readLine().trim().toLowerCase());
-        } catch (ClassCastException ce) {
-            System.out.println();
-            System.out.println("Please enter a numeric value from the list!");
-            combat_message(message);
         } catch (NumberFormatException ne) {
             System.out.println();
             System.out.println("Please enter a numerical value.");
@@ -1224,13 +1026,23 @@ public final class IO  implements java.io.Serializable{
         return 0;
     }
 
-    public static void use_currency_item(Item item) {
+    /**
+     * Prints a numbered list of options, followed by the input prompt
+     */
+    private static void print_menu(String... options) {
+        for (int i = 0; i < options.length; i++) {
+            System.out.println((i + 1) + ". " + options[i]);
+        }
+        System.out.print(" > ");
+    }
+
+    /**
+     * Keeps asking until the player enters a number from 1 to max
+     */
+    private static int read_choice(int max) {
         DECISION = 0;
 
-        give_item_options(item);        // Display options for interacting with a general item
-
-        while(true) {
-
+        while (true) {
             try {
                 DECISION = Darklighter.INPUT.nextInt();
                 Darklighter.INPUT.nextLine();
@@ -1238,216 +1050,138 @@ public final class IO  implements java.io.Serializable{
                 System.out.println();
             }
 
-            if (DECISION < 1 || DECISION > 4) {
-                System.out.println("Please enter a value from 1-4");
-                System.out.print(" > ");
-            } else {
-                break;
+            if (DECISION >= 1 && DECISION <= max) {
+                return DECISION;
             }
 
+            System.out.println("Please enter a value from 1-" + max);
+            System.out.print(" > ");
             Darklighter.INPUT.nextLine();
         }
+    }
 
-        switch (DECISION) {
+    /**
+     * Prompts player for a second item from the inventory and combines the two
+     */
+    private static void combine_with(Item item) throws InterruptedException {
+        System.out.println();
+        Darklighter.player.display_inventory();
+        System.out.println("Select an item to combine with: ");
+        System.out.print(" > ");
+
+        String choice = Darklighter.INPUT.nextLine();
+
+        if (choice.equals("x")) {                       // Player has chosen to exit
+            return;
+        }
+
+        try {
+            DECISION = Integer.parseInt(choice);
+            Item chosen_item = Darklighter.player.getInventory().return_inventory().get(DECISION - 1);
+            combine_items(Arrays.asList(item, chosen_item));
+        } catch (IndexOutOfBoundsException io) {        // If choice not in the list shown
+            System.out.println("** Invalid choice, please choose from the list **");
+            show_player_inventory(Darklighter.player);
+        } catch (NumberFormatException e) {             // If input is not a number
+            System.out.println("Exiting inventory...use_general_item");
+        } catch (NullPointerException np) {             // If item is null
+            System.out.println("** Please choose an item from the list **");
+            show_player_inventory(Darklighter.player);
+        }
+    }
+
+    /**
+     * Shows the item's description and anything written on it
+     */
+    private static void examine_item(Item item) {
+        System.out.println(StyleHelper.ITALIC+item.getDescription()+StyleHelper.RESET);
+        if (!item.get_writings().isEmpty()) {
+            System.out.println();
+            System.out.println(StyleHelper.YELLOW+"Writings: "+StyleHelper.RESET);
+            System.out.println(StyleHelper.ITALIC+item.get_writings()+StyleHelper.RESET);
+        }
+    }
+
+    private static void drop_item(Item item) {
+        if (confirm_action("Are you sure you want to drop " +StyleHelper.BLUE+ item.getName() +StyleHelper.RESET+"?")) {
+            Darklighter.player.remove_from_inventory(item);
+        }
+    }
+
+    private static void throw_item(Item item) {
+        System.out.println("Yeet it");
+        Darklighter.player.remove_from_inventory(item);
+    }
+
+    private static void unequip_item(Item item) {
+        if (item instanceof Shield) {
+            Darklighter.player.unequip_shield();
+        } else if (item instanceof Armour) {
+            if (((Armour) item).headArmour()) {
+                Darklighter.player.unequip_head_armour();
+            } else {
+                Darklighter.player.unequip_chest_armour();
+            }
+        } else if (Darklighter.player.getOff_hand().equals(item)) { // If the weapon is in off-hand
+            Darklighter.player.set_off_hand(null);                  // Set off-hand to null (dual wield)
+        } else {
+            Darklighter.player.unequip_weapon();                    // If in main_hand, just unequip it
+        }
+        System.out.println(StyleHelper.BLUE + item.getName() + StyleHelper.RESET + " un-equipped.");
+    }
+
+    public static void use_currency_item(Item item) {
+        give_item_options(item);
+
+        switch (read_choice(4)) {
             case 1:
                 System.out.println("Split, Implement later");
                 break;
             case 2:
-                System.out.println(T_IT+item.getDescription()+T_IT_RS);
-                if (!item.get_writings().isEmpty()) {
-                    System.out.println();
-                    System.out.println(T_Y+"Writings: "+T_RS);
-                    System.out.println(T_IT+item.get_writings()+T_IT_RS);
-                }
+                examine_item(item);
                 break;
             case 3:
-                if (confirm_action("Are you sure you want to drop " + item.getName()+"?")) {
-                    Darklighter.player.remove_from_inventory(item);
-                }
+                drop_item(item);
                 break;
             case 4:
-                System.out.println("Yeet it");
-                Darklighter.player.remove_from_inventory(item);
-                break;
-            default:
-                System.out.println("Error in code logic");          // ##### TEMP
+                throw_item(item);
                 break;
         }
-
     }
 
     /**
-     * Provide options for general items
-     * Shows user options for interacting with item
-     * User picks options for either:
-     *  Normal Items
-     *      or
-     *  Healing Items
+     * Shows and handles the options for general items
+     * Healing items have an extra 'Heal' option
      * @param item
      */
-    public static void use_general_item(Item item ) {
-        DECISION = 0;
+    public static void use_general_item(Item item) throws InterruptedException {
+        give_item_options(item);
 
-        give_item_options(item);        // Display options for interacting with a general item
+        boolean healing = item.isHealing_item();
+        int choice = read_choice(healing ? 5 : 4);
 
-        if (item.isHealing_item()) {
-
-            while(true) {
-
-                try {
-                    DECISION = Darklighter.INPUT.nextInt();
-                    Darklighter.INPUT.nextLine();
-                } catch (InputMismatchException ie) {
-                    System.out.println();
-                }
-
-                if (DECISION < 1 || DECISION > 5) {
-                    System.out.println("Please enter a value from 1-5");
-                    System.out.print(" > ");
-                } else {
-                    break;
-                }
-
-                Darklighter.INPUT.nextLine();
-            }
-
-            switch (DECISION) {
-                case 1:
-                    // Clear elements list, to add next items
-                    combination_item.clear();
-
-                    System.out.println();
-                    Darklighter.player.display_inventory();
-                    System.out.println("Select an item to combine with: ");
-                    System.out.print(" > ");
-
-                    String choice = Darklighter.INPUT.nextLine();
-
-                    if (!choice.equals("x")) {                                      // If player hasn't chosen to exit
-
-                        try {                                                       // Try and use the item selected
-                            DECISION = Integer.parseInt(choice);
-                            Item chosen_item = Darklighter.player.getInventory().return_inventory().get(Integer.parseInt(choice)-1);
-
-                            combination_item = new ArrayList();
-                            combination_item.add(item); combination_item.add(chosen_item);
-                            combine_items(combination_item);
-
-                        } catch (IndexOutOfBoundsException io) {                    // If choice not in the list shown
-                            System.out.println("** Invalid choice, please choose from the list **");
-                            show_player_inventory(Darklighter.player);
-                        } catch (NumberFormatException e) {  // If input is not a number
-                            System.out.println("Exiting inventory...use_general_item");
-                        } catch (NullPointerException np) {  // If item is null
-                            System.out.println("** Please choose an item from the list **");
-                            show_player_inventory(Darklighter.player);
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-                    }
-                    break;
-                case 2:
-                    System.out.println(T_IT+item.getDescription()+T_IT_RS);
-                    if (!item.get_writings().isEmpty()) {
-                        System.out.println();
-                        System.out.println(T_Y+"Writings: "+T_RS);
-                        System.out.println(T_IT+item.get_writings()+T_IT_RS);
-                    }
-                    break;
-                case 3:
-                    Darklighter.player.heal(item);
-                    break;
-                case 4:
-                    if (confirm_action("Are you sure you want to drop " +T_BL+ item.getName() +T_RS+"?")) {
-                        Darklighter.player.remove_from_inventory(item);
-                    }
-                    break;
-                case 5:
-                    System.out.println("Yeet it");
-                    Darklighter.player.remove_from_inventory(item);
-                default:
-                    System.out.println("Error in code logic");          // ##### TEMP
-                    break;
-            }
-
-        } else {                // Non-healing general item
-
-            while(true) {
-
-                try {
-                    DECISION = Darklighter.INPUT.nextInt();
-                    Darklighter.INPUT.nextLine();
-                } catch (InputMismatchException ie) {
-                    System.out.println();
-                }
-
-                if (DECISION < 1 || DECISION > 4) {
-                    System.out.println("Please enter a value from 1-4");
-                    System.out.print(" > ");
-                } else {
-                    break;
-                }
-
-                Darklighter.INPUT.nextLine();
-            }
-
-            switch (DECISION) {
-                case 1:
-                    // Clear elements list, to add next items
-                    combination_item.clear();
-
-                    System.out.println();
-                    Darklighter.player.display_inventory();
-                    System.out.println("Select an item to combine with: ");
-                    System.out.print(" > ");
-
-                    String choice = Darklighter.INPUT.next();
-
-                    if (!choice.equals("x")) {                                      // If player hasn't chosen to exit
-
-                        try {                                                       // Try and use the item selected
-                            DECISION = Integer.parseInt(choice);
-                            Item chosen_item = Darklighter.player.getInventory().return_inventory().get(Integer.parseInt(choice)-1);
-
-                            combination_item = new ArrayList();
-                            combination_item.add(item); combination_item.add(chosen_item);
-                            combine_items(combination_item);
-
-                        } catch (IndexOutOfBoundsException io) {                    // If choice not in the list shown
-                            System.out.println("** Invalid choice, please choose from the list **");
-                            show_player_inventory(Darklighter.player);
-                        } catch (NumberFormatException e) {  // If input is not a number
-                            System.out.println("Exiting inventory...use_general_item");
-                        } catch (NullPointerException | InterruptedException np) {  // If item is null
-                            System.out.println("** Please choose an item from the list **");
-                            show_player_inventory(Darklighter.player);
-                        }
-                    }
-                    break;
-                case 2:
-                    System.out.println(T_IT+item.getDescription()+T_IT_RS);
-                    if (!item.get_writings().isEmpty()) {
-                        System.out.println();
-                        System.out.println(T_Y+"Writings: "+T_RS);
-                        System.out.println(T_IT+item.get_writings()+T_IT_RS);
-                    }
-                    break;
-                case 3:
-                    if (confirm_action("Are you sure you want to drop " +T_BL+ item.getName() +T_RS+"?")) {
-                        Darklighter.player.remove_from_inventory(item);
-                    }
-                    break;
-                case 4:
-                    System.out.println("Yeet it");
-                    Darklighter.player.remove_from_inventory(item);
-                    break;
-                default:
-                    System.out.println("Error in code logic");          // ##### TEMP
-                    break;
-            }
-
+        if (healing && choice == 3) {
+            Darklighter.player.heal(item);
+            return;
+        }
+        if (healing && choice > 3) {
+            choice--;                   // Skip past 'Heal', so the rest line up with a normal item
         }
 
+        switch (choice) {
+            case 1:
+                combine_with(item);
+                break;
+            case 2:
+                examine_item(item);
+                break;
+            case 3:
+                drop_item(item);
+                break;
+            case 4:
+                throw_item(item);
+                break;
+        }
     }
 
     /**
@@ -1456,249 +1190,48 @@ public final class IO  implements java.io.Serializable{
      */
     public static void potion_accidently_activates(Formula f) {
         System.out.println("Perhaps you should have stored this more appropriately, " + '\n' +
-                "Your " +T_G+ f.getName()+T_RS+ " spills from the "+T_BL+ f.getContainer().getName() +T_RS+ " that it was held in!");
+                "Your " +StyleHelper.GREEN+ f.getName()+StyleHelper.RESET+ " spills from the "+StyleHelper.BLUE+ f.getContainer().getName() +StyleHelper.RESET+ " that it was held in!");
         System.out.println();
         System.out.println("The contents go all over you!");
         Darklighter.player.consume_formula(f);
     }
 
-    public static void use_weapon_armour_shield_item(Item item) {
+    public static void use_weapon_armour_shield_item(Item item) throws InterruptedException {
+        give_item_options(item);
 
-        DECISION = 0;
-
-        give_item_options(item);        // Display options for interacting with a general item
-
-        while(true) {
-
-            try {
-                DECISION = Darklighter.INPUT.nextInt();
-                Darklighter.INPUT.nextLine();
-            } catch (InputMismatchException ie) {
-                System.out.println();
-            }
-
-            if (DECISION < 1 || DECISION > 5) {
-                System.out.println("Please enter a value from 1-5");
-                System.out.print(" > ");
-            } else {
+        switch (read_choice(5)) {
+            case 1:
+                combine_with(item);
                 break;
-            }
-
-            Darklighter.INPUT.nextLine();
-        }
-
-        if (Darklighter.player.isEquipped(item)) {
-
-            switch (DECISION) {
-                case 1:
-                    combination_item.clear();
-
-                    System.out.println();
-                    Darklighter.player.display_inventory();
-                    System.out.println("Select an item to combine with: ");
-                    System.out.print(" > ");
-
-                    String choice = Darklighter.INPUT.nextLine();
-
-                    if (!choice.equals("x")) {                                      // If player hasn't chosen to exit
-
-                        try {                                                       // Try and use the item selected
-                            DECISION = Integer.parseInt(choice);
-                            Item chosen_item = Darklighter.player.getInventory().return_inventory().get(Integer.parseInt(choice)-1);
-
-                            combination_item = new ArrayList();
-                            combination_item.add(item); combination_item.add(chosen_item);
-                            combine_items(combination_item);
-
-                        } catch (IndexOutOfBoundsException io) {                    // If choice not in the list shown
-                            System.out.println("** Invalid choice, please choose from the list **");
-                            show_player_inventory(Darklighter.player);
-                        } catch (NumberFormatException e) {  // If input is not a number
-                            System.out.println("Exiting inventory...use_general_item");
-                        } catch (NullPointerException | InterruptedException np) {  // If item is null
-                            System.out.println("** Please choose an item from the list **");
-                            show_player_inventory(Darklighter.player);
-                        }
-                    }
-                    break;
-                case 2:
-                    System.out.println(T_IT+item.getDescription()+T_IT_RS);
-                    if (!item.get_writings().isEmpty()) {
-                        System.out.println();
-                        System.out.println(T_Y+"Writings: "+T_RS);
-                        System.out.println(T_IT+item.get_writings()+T_IT_RS);
-                    }
-                    break;
-                case 3:
-                    if (item instanceof Shield) {
-                        Darklighter.player.unequip_shield();                // If shield armour, unequip
-                    } else if (item instanceof Armour) {
-                        if (((Armour) item).headArmour()) {
-                            Darklighter.player.unequip_head_armour();       // If head armour, unequip
-                        } else {
-                            Darklighter.player.unequip_chest_armour();      // If chest armour, unequip
-                        }
-                    } else if (item instanceof Weapon) {
-                        if (Darklighter.player.getOff_hand().equals(item)) { // If the weapon is in off-hand
-                            Darklighter.player.set_off_hand(null);           // Set off-hand to null (dual wield)
-                        } else {
-                            Darklighter.player.unequip_weapon();             // If in main_hand, just unequip it
-                        }
-                    } else {
-                        System.out.println("Item not equipped!");
-                    }
-                    System.out.println(T_BL
-                            + item.getName()
-                            + T_RS
-                            + " un-equipped."
-                    );
-                    break;
-                case 4:
-                    if (confirm_action("Are you sure you want to drop " +T_BL+ item.getName()+T_RS +"?")){
-                        Darklighter.player.remove_from_inventory(item);
-                    }
-                    break;
-                case 5:
-                    System.out.println("Yeet it");
-                    Darklighter.player.remove_from_inventory(item);
-                    break;
-                default:
-                    System.out.println("Error in code logic");          // ##### TEMP
-                    break;
-            }
-
-        } else {
-
-            switch (DECISION) {
-                case 1:
-                    combination_item.clear();
-
-                    System.out.println();
-                    Darklighter.player.display_inventory();
-                    System.out.println("Select an item to combine with: ");
-                    System.out.print(" > ");
-
-                    String choice = Darklighter.INPUT.nextLine();
-
-                    if (!choice.equals("x")) {                                      // If player hasn't chosen to exit
-
-                        try {                                                       // Try and use the item selected
-                            DECISION = Integer.parseInt(choice);
-                            Item chosen_item = Darklighter.player.getInventory().return_inventory().get(Integer.parseInt(choice)-1);
-
-                            combination_item = new ArrayList();
-                            combination_item.add(item); combination_item.add(chosen_item);
-                            combine_items(combination_item);
-
-                        } catch (IndexOutOfBoundsException io) {                    // If choice not in the list shown
-                            System.out.println("** Invalid choice, please choose from the list **");
-                            show_player_inventory(Darklighter.player);
-                        } catch (NumberFormatException e) {  // If input is not a number
-                            System.out.println("Exiting inventory...use_general_item");
-                        } catch (NullPointerException np) {  // If item is null
-                            System.out.println("** Please choose an item from the list **");
-                            show_player_inventory(Darklighter.player);
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-                    }
-                    break;
-                case 2:
-                    System.out.println(T_IT+item.getDescription()+T_IT_RS);
-                    if (!item.get_writings().isEmpty()) {
-                        System.out.println();
-                        System.out.println(T_Y+"Writings: "+T_RS);
-                        System.out.println(T_IT+item.get_writings()+T_IT_RS);
-                    }
-                    break;
-                case 3:
+            case 2:
+                examine_item(item);
+                break;
+            case 3:
+                if (Darklighter.player.isEquipped(item)) {
+                    unequip_item(item);
+                } else {
                     Darklighter.player.quick_equip(item);
-                    System.out.println(T_BL
-                            + item.getName()
-                            + T_RS
-                            + " equipped."
-                    );
-                    break;
-                case 4:
-                    if (confirm_action("Are you sure you want to drop " +T_BL+ item.getName()+T_RS +"?")){
-                        Darklighter.player.remove_from_inventory(item);
-                    }
-                    break;
-                case 5:
-                    System.out.println("Yeet it");
-                    Darklighter.player.remove_from_inventory(item);
-                    break;
-                default:
-                    System.out.println("Error in code logic");          // ##### TEMP
-                    break;
-            }
+                    System.out.println(StyleHelper.BLUE + item.getName() + StyleHelper.RESET + " equipped.");
+                }
+                break;
+            case 4:
+                drop_item(item);
+                break;
+            case 5:
+                throw_item(item);
+                break;
         }
     }
 
     public static void use_formula_ingredient(Item item) throws InterruptedException {
+        give_item_options(item);
 
-        DECISION = 0;
-
-        give_item_options(item);           // Display options for interacting with Formula
-
-        while(true) {
-
-            try {
-                DECISION = Darklighter.INPUT.nextInt();
-                Darklighter.INPUT.nextLine();
-            } catch (InputMismatchException ie) {
-                System.out.println();
-            }
-
-            if (DECISION < 1 || DECISION > 5) {
-                System.out.println("Please enter a value from 1-5");
-                System.out.print(" > ");
-            } else {
-                break;
-            }
-
-            Darklighter.INPUT.nextLine();
-        }
-
-        switch(DECISION) {
+        switch (read_choice(5)) {
             case 1:
-                combination_item.clear();
-
-                System.out.println();
-                Darklighter.player.display_inventory();
-                System.out.println("Select an item to combine with: ");
-                System.out.print(" > ");
-
-                String choice = Darklighter.INPUT.nextLine();
-
-                if (!choice.equals("x")) {                                      // If player hasn't chosen to exit
-
-                    try {                                                       // Try and use the item selected
-                        DECISION = Integer.parseInt(choice);
-                        Item chosen_item = Darklighter.player.getInventory().return_inventory().get(Integer.parseInt(choice)-1);
-
-                        combination_item = new ArrayList();
-                        combination_item.add(item); combination_item.add(chosen_item);
-                        combine_items(combination_item);
-
-                    } catch (IndexOutOfBoundsException io) {                    // If choice not in the list shown
-                        System.out.println("** Invalid choice, please choose from the list **");
-                        show_player_inventory(Darklighter.player);
-                    } catch (NumberFormatException e) {  // If input is not a number
-                        System.out.println("Exiting inventory...use_general_item");
-                    } catch (NullPointerException np) {  // If item is null
-                        System.out.println("** Please choose an item from the list **");
-                        show_player_inventory(Darklighter.player);
-                    }
-                }
+                combine_with(item);
                 break;
             case 2:
-                System.out.println(T_IT+item.getDescription()+T_IT_RS);
-                if (!item.get_writings().isEmpty()) {
-                    System.out.println();
-                    System.out.println(T_Y+"Writings: "+T_RS);
-                    System.out.println(T_IT+item.get_writings()+T_IT_RS);
-                }
+                examine_item(item);
                 break;
             case 3:
                 if (confirm_action("Consume " + item.getName() +"?")) {
@@ -1707,23 +1240,15 @@ public final class IO  implements java.io.Serializable{
                     } else {
                         // Consume ingredient
                     }
-
                 }
                 break;
             case 4:
-                if (confirm_action("Are you sure you want to drop " + item.getName() + "?")) {
-                    Darklighter.player.remove_from_inventory(item);
-                }
+                drop_item(item);
                 break;
             case 5:
                 System.out.println("**throw");
                 break;
-            default:
-                System.out.println("Enter a value between 1-4");
-                break;
         }
-
-
     }
 
     public static String yesNo() {
@@ -1740,38 +1265,29 @@ public final class IO  implements java.io.Serializable{
      * @return
      */
     public static boolean confirm_action(String message) {
-        String ret = "";
         System.out.println(message + yesNo());
         System.out.print(" > ");
+        return read_yes_no();
+    }
 
+    /**
+     * Keeps asking until the player enters 'y' or 'n'
+     */
+    private static boolean read_yes_no() {
+        String answer = readLine().trim().toLowerCase();
 
-        ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
-
-        while (!ret.equals("y") && !ret.equals("n")) {
-
+        while (!answer.equals("y") && !answer.equals("n")) {
             System.out.println();
             System.out.print("Invalid input, please enter 'y' or 'n' > ");
-
-            ret = Darklighter.INPUT.nextLine().trim().toLowerCase();
+            answer = readLine().trim().toLowerCase();
         }
-
-        return ret.equals("y");
+        return answer.equals("y");
     }
 
     public static void altar_event(Altar altar) throws InterruptedException {
         System.out.print("You come across an altar, inspect it? " + yesNo() + " > ");
 
-        String ret = readLine().trim().toLowerCase();
-
-        while (!ret.equals("y") && !ret.equals("n")) {
-
-            System.out.println();
-            System.out.print("Invalid input, please enter 'y' or 'n' > ");
-
-            ret = readLine().trim().toLowerCase();
-        }
-
-        if (ret.equals("y")) {
+        if (read_yes_no()) {
             System.out.println();
             System.out.println(altar.getDescription());
             System.out.println();
@@ -1796,7 +1312,7 @@ public final class IO  implements java.io.Serializable{
                         System.out.println("Your understanding and experience with theology grows, this\n" +
                                 "Lesson has bolstered your spirit and aligned your faith with a certain purpose.\n");
                         Thread.sleep(2000);
-                        System.out.println("Active" +IO.T_BL + "scripture " +IO.T_RS +"set - ");
+                        System.out.println("Active" +StyleHelper.BLUE + "scripture " +StyleHelper.RESET +"set - ");
                         Thread.sleep(1500);
                         System.out.println(Darklighter.player.get_active_scripture());
                         Thread.sleep(1000);
@@ -1830,18 +1346,13 @@ public final class IO  implements java.io.Serializable{
     }
 
     public static void pickup_event(Item item) throws IOException {
+
+        assert !item.getName().isEmpty();
+
         System.out.println();
         System.out.print("You find '" + StyleHelper.style(item.getName(), StyleHelper.BLUE, StyleHelper.BOLD) + "', would you like to pick it up?" + yesNo() + " > ");
 
-        String ret = readLine().trim().toLowerCase();
-
-        while (!ret.equals("y") && !ret.equals("n")) {
-            System.out.println();
-            System.out.print(StyleHelper.style("Invalid input, please enter 'y' or 'n' > ", StyleHelper.ITALIC));
-            ret = readLine().trim().toLowerCase();
-        }
-
-        if (ret.equals("y")) {
+        if (read_yes_no()) {
             System.out.println();
             Darklighter.player.add_to_inventory(item);
             System.out.println();
@@ -1860,74 +1371,33 @@ public final class IO  implements java.io.Serializable{
 
         if (i instanceof Armour || i instanceof Weapon) {
 
-            if ( i instanceof Armour) {
+            if (i instanceof Armour) {
                 i.print_to_string_armour_shield();
             } else {
                 i.print_to_string_weapon();
             }
-
             System.out.println();
-
-            if (Darklighter.player.isEquipped(i)) {
-                System.out.println("1. Use");           // Use armour/shield/weapon with another item
-                System.out.println("2. Examine");       // Examine armour/shield/weapon
-                System.out.println("3. Un-Equip");      // Unequip armour/shield/weapon
-                System.out.println("4. Drop");          // Drop armour/shield/weapon
-                System.out.println("5. Throw");         // Throw armour/shield/weapon
-                System.out.print(" > ");
-
-            } else {
-                System.out.println("1. Use");
-                System.out.println("2. Examine");
-                System.out.println("3. Equip");
-                System.out.println("4. Drop");
-                System.out.println("5. Throw");
-                System.out.print(" > ");
-            }
+            print_menu("Use", "Examine", Darklighter.player.isEquipped(i) ? "Un-Equip" : "Equip", "Drop", "Throw");
 
         } else if (i instanceof Formula || i instanceof Ingredient) {
 
-            System.out.println("1. Use");               // Use ingredient with other item
-            System.out.println("2. Examine");
-            System.out.println("3. Consume");           // Consume ingredient - gain some knowledge of it
-            System.out.println("4. Drop");              // Drop ingredient
-            System.out.println("5. Throw");             // Throw ingredient
-            System.out.print(" > ");
+            print_menu("Use", "Examine", "Consume", "Drop", "Throw");
 
         } else if (i instanceof Currency) {
 
-            System.out.println("1. Split");              // Split currency into separate amounts
-            System.out.println("2. Examine");
-            System.out.println("3. Drop");               // Drop the currency
-            System.out.println("4. Throw");              // Throw the currency
-            System.out.print(" > ");
+            print_menu("Split", "Examine", "Drop", "Throw");
+
+        } else if (i.isHealing_item()) {
+
+            i.print_to_string_healing();
+            System.out.println();
+            print_menu("Use", "Examine", "Heal", "Drop", "Throw");
 
         } else {
 
-            if (!i.isHealing_item()) {
-
-                i.print_to_string();
-                System.out.println();
-
-                System.out.println("1. Use");                // General item - Use with another item
-                System.out.println("2. Examine");
-                System.out.println("3. Drop");               // General item - Drop item
-                System.out.println("4. Throw");              // General item - Throw item
-                System.out.print(" > ");
-
-            } else {
-
-                i.print_to_string_healing();
-                System.out.println();
-
-                System.out.println("1. Use");                // General item - Use with another item
-                System.out.println("2. Examine");
-                System.out.println("3. Heal");               // Heal - Heal with item
-                System.out.println("4. Drop");               // General item - Drop item
-                System.out.println("5. Throw");              // General item - Throw item
-                System.out.print(" > ");
-
-            }
+            i.print_to_string();
+            System.out.println();
+            print_menu("Use", "Examine", "Drop", "Throw");
         }
     }
 
@@ -1935,13 +1405,7 @@ public final class IO  implements java.io.Serializable{
 
         System.out.println();
         System.out.println("What would you like to do with this?");
-
-        System.out.println("1. Pray");               // Devote player to Altar/God
-        System.out.println("2. Examine");
-        System.out.println("3. Offer");              // Offer an Item to Altar
-        System.out.println("4. Curse");              // Curse the Altar
-        System.out.println("5. Destroy");             // Destroy the Altar
-        System.out.print(" > ");
+        print_menu("Pray", "Examine", "Offer", "Curse", "Destroy");
     }
 
     public static void player_death() {
@@ -1966,13 +1430,6 @@ public final class IO  implements java.io.Serializable{
         } else {
             System.exit(0);
         }
-    }
-
-    /**
-     * ASCII image of potion
-     */
-    public static void potion() {
-        System.out.println("");
     }
 
 }

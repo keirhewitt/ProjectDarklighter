@@ -1,8 +1,6 @@
 package com.company;
 
 import java.util.*;
-import java.io.IOException;
-import java.util.HashMap;
 
 /**
  * This will contain all of the records of names of enemies/items etc.. which will be pulled from
@@ -10,11 +8,18 @@ import java.util.HashMap;
  */
 public class DB_  implements java.io.Serializable {
 
-    private Dice d1 = new Dice();
+    private final int highValue = 100;
+    private final Dice d1 = new Dice();
     public static final Map<String, Armour> ARMOUR = new HashMap<>();
     public static final Map<String, Weapon> WEAPON = new HashMap<>();
     public static final Map<String, Ingredient> INGREDIENT = new HashMap<>();
     public static final Map<String, Altar> ALTAR = new HashMap<>();
+    public static final Map<String, Item> ITEM = new HashMap<>();
+
+    // Kept apart from ITEM, so they aren't picked as healing or valuable loot
+    public static final Map<String, Item> NORMAL_ITEM = new LinkedHashMap<>();
+    public static final Map<String, Item> FOOD = new LinkedHashMap<>();
+    public static final Map<String, Shield> SHIELD = new LinkedHashMap<>();
 
     public static void registerArmour(String id, Armour armour) {
         ARMOUR.put(id, armour);
@@ -30,6 +35,22 @@ public class DB_  implements java.io.Serializable {
 
     public static void registerAltar(String id, Altar altar) {
         ALTAR.put(id, altar);
+    }
+
+    public static void registerItem(String id, Item item) {
+        ITEM.put(id, item);
+    }
+
+    public static void registerNormalItem(Item item) {
+        NORMAL_ITEM.put(item.getName(), item);
+    }
+
+    public static void registerFood(Item food) {
+        FOOD.put(food.getName(), food);
+    }
+
+    public static void registerShield(Shield shield) {
+        SHIELD.put(shield.getName(), shield);
     }
 
     public static Armour getArmour(String id) {
@@ -48,6 +69,10 @@ public class DB_  implements java.io.Serializable {
         return new Altar(ALTAR.get(id));
     }
 
+    public static Item getItem(String id) {
+        return new Item(ITEM.get(id));
+    }
+
     public static Set<String> allArmourIDs() {
         return ARMOUR.keySet();
     }
@@ -64,6 +89,10 @@ public class DB_  implements java.io.Serializable {
         return ALTAR.keySet();
     }
 
+    public static Set<String> allItemIDs() {
+        return ITEM.keySet();
+    }
+
     public static void registerGameResources() {
         ArmourDefinitions.registerAll();
         System.out.println("Loaded armour: " + DB_.allArmourIDs());
@@ -73,6 +102,8 @@ public class DB_  implements java.io.Serializable {
         System.out.println("Loaded ingredients: " + DB_.allIngredientIDs());
         AltarDefinitions.registerAll();
         System.out.println("Loaded altars: " + DB_.allAltarIDs());
+        ItemDefinitions.registerAll();
+        System.out.println("Loaded items: " + DB_.allItemIDs());
     }
 
     /**
@@ -179,205 +210,43 @@ public class DB_  implements java.io.Serializable {
                                                         * * *
                                                             */
 
-    public Altar return_random_altar_item() {
-        List<Altar> values = new ArrayList<>(ALTAR.values());
-        int index = d1.manualDiceRoll(values.size()) - 1;
-        return new Altar(values.get(index)); // ← returns a COPY, not the registry instance
-    }
+    // These all return a COPY, not the registry instance
 
-    public Armour return_random_armour_item() {
-        List<Armour> values = new ArrayList<>(ARMOUR.values());
-        int index = d1.manualDiceRoll(values.size()) - 1;
-        return new Armour(values.get(index)); // ← returns a COPY, not the registry instance
-    }
+    public Altar return_random_altar_item() { return new Altar(pick_random(ALTAR.values())); }
+
+    public Armour return_random_armour_item() { return new Armour(pick_random(ARMOUR.values())); }
+
+    public Weapon return_random_weapon() { return new Weapon(pick_random(WEAPON.values())); }
+
+    public Ingredient return_random_ingredient() { return new Ingredient(pick_random(INGREDIENT.values())); }
+
+    public Shield return_random_shield() { return new Shield(pick_random(SHIELD.values())); }
+
+    public Item generate_random_normal_item() { return new Item(pick_random(NORMAL_ITEM.values())); }
+
+    public Item generate_food_item() { return new Item(pick_random(FOOD.values())); }
 
     public Item return_random_healing_item() {
+        List<Item> healing_values = ITEM.values()
+                .stream()
+                .filter(item -> item.getHealingAmount() > 0)
+                .toList();
+        System.out.println("Healing items");
+        System.out.println(healing_values.toString());
+        assert !healing_values.isEmpty();
 
-        Item[] healing_items = new Item[5];
-
-        Item rags = new Item("Rags", "Sufficient for a desparate situation.",0.11,
-                6, true,3,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.SPLITS,ItemType.POUCH});
-        Item bandage = new Item("Bandage", "Simple bandage for healing wounds", 0.12,
-                20, true, 3,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.SPLITS,ItemType.POUCH});
-        Item salve = new Item("Salve", "Particularly potent healing ointment", 0.06,
-                35, true, 5,new ItemType[]{ItemType.NA});
-        Item tourniquet = new Item("Tourniquet", "Provides more healing than a common bandage", 0.18,
-                28, true, 6,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.POUCH});
-        Item sage = new Item("Sage", "...", 0.03, 34, true,
-                5,new ItemType[]{ItemType.NA});
-
-        healing_items[0]=rags;
-        healing_items[1]=bandage;
-        healing_items[2]=sage;
-        healing_items[3]=salve;
-        healing_items[4]=tourniquet;
-
-        return healing_items[(d1.manualDiceRoll(healing_items.length))-1];
-
-    }
-
-    public Weapon return_random_weapon() {
-        List<Weapon> values = new ArrayList<>(WEAPON.values());
-        int index = d1.manualDiceRoll(values.size()) - 1;
-        return new Weapon(values.get(index)); // ← returns a COPY, not the registry instance
-    }
-
-    public Ingredient return_random_ingredient() {
-        List<Ingredient> values = new ArrayList<>(INGREDIENT.values());
-        int index = d1.manualDiceRoll(values.size()) - 1;
-        return new Ingredient(values.get(index));
+        return new Item(pick_random(healing_values));
     }
 
     public Item return_random_valuable_item() {
-
-        Item[] valuable_items = new Item[11];
-
-        Item brooch = new Item("Silver Brooch", "An aristocrat's adornment.", 0.14,
-                120, false, 0,new ItemType[]{ItemType.NA});
-        Item sapphire = new Item("Sapphire", "A precious gem.", 0.21,
-                145, false, 0,new ItemType[]{ItemType.SPLITS});
-        Item warrant = new Item("Royal Warrant", "The Baron hereby declares, the party in possession of this warrant is to be granted a temporary easement within (certain place)",
-                0.03, 160, false, 0,new ItemType[]{ItemType.PAPYRUS,ItemType.WRITABLE,ItemType.SPLITS});
-        Item antique_plate = new Item("Antique Plate", "Very expensive dining equipment.", 0.19,
-                115, false, 0,new ItemType[]{ItemType.SPLITS});
-        Item amethyst = new Item("Amethyst Gem", "Piercing purple glow emanates from this gem.", 0.11,
-                235, false, 0,new ItemType[]{ItemType.SPLITS});
-        Item inscribed_ring = new Item("Inscribed Ring", "The inscription has faded over time, though the value of this artefact will have risen",
-                0.06, 95, false, 0,new ItemType[]{ItemType.NA});
-        Item painted_jug = new Item("Painted Jug", "Perhaps an ancient ritualistic ceremony item..", 0.25,
-                190, false, 0,new ItemType[]{ItemType.CONTAINER,ItemType.SPLITS});
-        Item stitched_cloth = new Item("Stitched Vicuna Cloth", "Extremely rare cloth, sought after by even the richest of individuals",
-                0.05, 300, false, 0,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.POUCH});
-        Item gniousch_wine = new Item("Gniousch Wine", "High-Brow wine, consumed by the upper class.", 0.7,
-                135, false, 0,new ItemType[]{ItemType.SOAKS});
-        Item antique_coin = new Item("Antique Coin", "Etched with the image of Plutus.", 0.08,
-                180, false, 0,new ItemType[]{ItemType.NA});
-        Item emerald = new Item("Emerald", "Bright polished jewel", 0.10, 180,
-                false, 0,new ItemType[]{ItemType.SPLITS});
-
-
-        valuable_items[0]=(brooch);
-        valuable_items[1]=(sapphire);
-        valuable_items[2]=(warrant);
-        valuable_items[3]=(antique_plate);
-        valuable_items[4]=(amethyst);
-        valuable_items[5]=(inscribed_ring);
-        valuable_items[6]=(painted_jug);
-        valuable_items[7]=(stitched_cloth);
-        valuable_items[8]=(gniousch_wine);
-        valuable_items[9]=(antique_coin);
-        valuable_items[10]=(emerald);
-
-        return valuable_items[(d1.manualDiceRoll(valuable_items.length))-1];
-
+        List<Item> values = ITEM.values()
+                .stream()
+                .filter(item -> item.getValue() > highValue)
+                .toList();
+        return new Item(pick_random(values));
     }
 
-    public Shield return_random_shield() {
-
-        Shield[] shield_items = new Shield[5];
-
-        Shield steel_round_shield = new Shield("Steel Round Shield", "A sturdy shield made from steel.", 2.3,
-                38, 4, 20, 8.0);
-        Shield bronze_buckler = new Shield("Bronze Buckler", "Small and reliable bronze shield.", 1.85,
-                22, 2, 15, 2.5);
-        Shield wynswood_kite_shield = new Shield("Wynswood Kite-Shield", "Resilient Wynswood fashioned into a kite-shield",  2.5,
-                46, 6, 30, 9.5);
-        Shield iron_kite_shield = new Shield("Iron Kite Shield", "Relaible kite-shield, made from iron.", 2.3,
-                30, 3, 18, 4.0);
-        Shield iron_buckler = new Shield("Iron Buckler", "Small iron buckler, great for movement.", 1.9,
-                32, 4, 15, 4.5);
-
-        shield_items[0]=(steel_round_shield);
-        shield_items[1]=(bronze_buckler);
-        shield_items[2]=(iron_kite_shield);
-        shield_items[3]=(iron_buckler);
-        shield_items[4]=(wynswood_kite_shield);
-
-        return shield_items[(d1.manualDiceRoll(shield_items.length))-1];
+    private <T> T pick_random(Collection<T> values) {
+        return new ArrayList<>(values).get(d1.manualDiceRoll(values.size()) - 1);
     }
-
-    public Item generate_random_normal_item() {
-
-        Item[] items_list = new Item[15];
-
-        Item vial = new Item("Vial","Glass vial for holding liquid solution samples.", 0.12,
-                12, false, 0,new ItemType[]{ItemType.CONTAINER,ItemType.SPLITS});
-        Item scrap_of_paper = new Item("Scrap of Paper","Mostly for scribbling notes.", 0.004,
-                5, false, 0,new ItemType[]{ItemType.PAPYRUS,ItemType.WRITABLE,ItemType.SPLITS});
-        Item knife = new Item("Dull Knife","A used knife with a dulled edge, still capable of cutting " +
-                "relatively fragile items", 0.21, 3, false, 0, new ItemType[]{ItemType.CUTTER});
-        Item cloth = new Item("Cloth","Used widely for common clothing and washing, also for lining " +
-                "armoured plates.", 0.002, 14, false, 0,new ItemType[]{ItemType.SPLITS,ItemType.ABSORBS,ItemType.WRITABLE,ItemType.FUEL});
-        Item tea = new Item("Tea","A small, metallic container of tea leaves.", 0.09,
-                20, false, 0,new ItemType[]{ItemType.SOAKS});
-        Item fork = new Item("Fork","What's a fork doing here?",0.093,
-                2, false, 0,new ItemType[]{ItemType.CUTTER});
-        Item wooden_bowl = new Item("Wooden Bowl","Belongs in a kitchen.", 0.11,
-                4, false, 0,new ItemType[]{ItemType.FUEL,ItemType.SPLITS,ItemType.CONTAINER,ItemType.WRITABLE});
-        Item lockpick = new Item("Lockpick","This should ease the process of kleptomania, as long as you don't get caught.",0.016,
-                14, false, 0,new ItemType[]{ItemType.NA});
-        Item saw = new Item("Saw", "Very useful tool in specific scenarios.",0.32,
-                19, false, 0,new ItemType[]{ItemType.CUTTER});
-        Item hammer = new Item("Hammer","For bending and shaping metal",1.4,
-                23, false, 0,new ItemType[]{ItemType.HITS});
-        Item basket = new Item("Basket","Accessible storage, or for decoration.",1.1,
-                22, false, 0,new ItemType[]{ItemType.POUCH,ItemType.SPLITS});
-        Item candlestick = new Item("Candlestick","This won't provide too much light, better to get a torch for exploring ruins.",0.084,
-                4, false, 0,new ItemType[]{ItemType.FLAME,ItemType.FUEL});
-        Item torch = new Item("Torch","Emanates a large glow, lighting up your immediate surroundings.", 0.14,
-                20, false, 0,new ItemType[]{ItemType.FLAME,ItemType.FUEL});
-        Item quill = new Item("Quill", "Writing tool made from a moulted flight feather, some surfaces can be written on, and perhaps there are things better remembered.", 0.085,
-                26, false, 0, new ItemType[]{ItemType.WRITES,ItemType.SPLITS});
-        Item inkwell = new Item("Inkwell","small jar made of pewter, used for holding ink in a place convenient for the person who is writing.",0.011,
-                31, false, 0, new ItemType[]{ItemType.SOAKS,ItemType.CONTAINER});
-
-
-        items_list[0]=(vial);
-        items_list[1]=(scrap_of_paper);
-        items_list[2]=(cloth);
-        items_list[3]=(knife);
-        items_list[4]=(tea);
-        items_list[5]=(fork);
-        items_list[6]=(wooden_bowl);
-        items_list[7]=(lockpick);
-        items_list[8]=(saw);
-        items_list[9]=(hammer);
-        items_list[10]=(basket);
-        items_list[11]=(candlestick);
-        items_list[12]=(torch);
-        items_list[13]=(quill);
-        items_list[14]=(inkwell);
-
-        return items_list[(d1.manualDiceRoll(items_list.length))-1];
-
-    }
-
-    public Item generate_food_item() {
-
-        Item[] food_items = new Item[6];
-
-        Item apple = new Item("Apple","A small red apple.",0.08,
-                9, true, 3,new ItemType[]{ItemType.SPLITS});
-        Item peach = new Item("Peach","Freshly ripened peach.",0.04,
-                13, true, 5,new ItemType[]{ItemType.SPLITS});
-        Item half_loaf = new Item("Half Loaf","Common half loaf of rye bread.", 0.17,
-                20, true, 6,new ItemType[]{ItemType.ABSORBS,ItemType.SPLITS});
-        Item pjioure_fruit = new Item("Pjioure Fruit","White fruit encased in green leaves - delicacy found in the surrounding regions.",
-                0.04, 17, true, 4,new ItemType[]{ItemType.SPLITS});
-        Item venison = new Item("Vension","Raw venison meat, full of fat and protein.",1.18,
-                30, true, 10,new ItemType[]{ItemType.ABSORBS,ItemType.SPLITS});
-        Item apple_pie = new Item("Apple pie","This has been sitting out for some time, but it's still edible.",
-                1.33, 24, true, 7,new ItemType[]{ItemType.SPLITS});
-
-        food_items[0]=(apple);
-        food_items[1]=(peach);
-        food_items[2]=(half_loaf);
-        food_items[3]=(pjioure_fruit);
-        food_items[4]=(venison);
-        food_items[5]=(apple_pie);
-
-        return food_items[(d1.manualDiceRoll(food_items.length))-1];
-    }
-
-
 }

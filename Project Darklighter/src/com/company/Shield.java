@@ -10,5 +10,15 @@ public class Shield extends Armour {
         super.setType("Shield");
     }
 
-
+    public Shield(Shield other) {
+        this(
+            other.getName(),
+            other.getDescription(),
+            other.getWeight(),
+            other.getValue(),
+            other.getDefence_rating(),
+            other.getMax_armour_durability(),
+            other.getDamage_absorption_modifier()
+        );
+    }
 }

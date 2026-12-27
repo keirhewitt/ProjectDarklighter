@@ -47,8 +47,6 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
     public int getXpReward() { return xp; }
 
-    public void setXpReward(int xp_r) { this.xp = xp_r; }
-
     public int calculate_xp_reward() {
         int xp = 0;
         for (int i = 1; i <= getLevel().getStat_level(); i++) {
@@ -65,7 +63,6 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
      */
     public int roll_combat_choice() {
         int choice = 0;
-        double chance = 0.00;
 
         // Always attack if health > 60% max
         if (getHealth().getStat_level() > (int)getMaxHealth().getStat_level() * 0.6) {
@@ -218,18 +215,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
 
     public String toString() {
-        return  StyleHelper.style(getName().toUpperCase(), StyleHelper.BG_RED, StyleHelper.BOLD) + '\n' +
-                "````````````````````````" + '\n' +
-                "Attack        | " + getAttack().getStat_level() + " |" + '\n' +
-                "Strength      | " + getStrength().getStat_level() + " |" + '\n' +
-                "Defence       | " + getDefence().getStat_level() + " |" + '\n' +
-                "Dexterity     | " + getDexterity().getStat_level() + " |" + '\n' +
-                "Intelligence  | " + getIntelligence().getStat_level() + " |" + '\n' +
-                "Faith         | " + getFaith().getStat_level() + " |" + '\n' +
-                "Initiative    | " + getInitiative().getStat_level() + " |" + '\n' +
-                "Max Health    | " + getMaxHealth().getStat_level() + " |" + '\n' +
-                "------------------------" + '\n' +
-                "Level:        | " + getLevel().getStat_level() + " |" + '\n' +
+        return stat_table(StyleHelper.BG_RED) + '\n' +
                 "XP:           | " + StyleHelper.style(getXpReward(), StyleHelper.YELLOW) + " |";
     }
 

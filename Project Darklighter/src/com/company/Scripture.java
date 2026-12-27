@@ -45,16 +45,6 @@ public class Scripture implements java.io.Serializable{
 
     public int getEffect() { return effect; }
 
-    public void setName(String name) { this.name = name; }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public void setDeity_requirement(String deity_requirement) {
-        this.deity_requirement = deity_requirement;
-    }
-
     public Stat getStat_affected() { return this.stat_affected; }
 
     public String getType_of_modifier() { return type_of_modifier; }

@@ -22,6 +22,7 @@ import java.util.Map;
  */
 public class Character implements Combat, java.io.Serializable  {
     public static final int STAT_PER_LEVEL = 1;
+    public static final int STARTING_HEALTH = 20;
     public static final int HEALTH_PER_LEVEL = 2;
 
     private Dice d1 = new Dice();
@@ -61,8 +62,8 @@ public class Character implements Combat, java.io.Serializable  {
     /**
         Stats
                 */
-    public Stat maxHealth = new Stat("Max Health", "Maximum Health Value.", 15);
-    public Stat health = new Stat("Health", "Current Health.", 15);
+    public Stat maxHealth = new Stat("Max Health", "Maximum Health Value.", STARTING_HEALTH);
+    public Stat health = new Stat("Health", "Current Health.", STARTING_HEALTH);
     public Stat level = new Stat("Level", "Current Level.", 3);
     public Stat strength = new Stat("Strength", "Melee Power.", d1.manualDiceRollBetween(3,10));
     public Stat attack = new Stat("Attack", "Attack accuracy.", d1.manualDiceRollBetween(3,10));

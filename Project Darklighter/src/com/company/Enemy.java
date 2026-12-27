@@ -17,16 +17,16 @@ import java.util.Map;
  */
 public class Enemy extends Character implements InventoryManagement, java.io.Serializable {
 
-    // Before growing with the room they are in. The player starts with 15
-    static final int LEAST_HEALTH = 12;
-    static final int MOST_HEALTH = 18;
+    // Before growing with the room they are in, so some are a bit weaker than a new player and some a bit tougher
+    static final int LEAST_HEALTH = STARTING_HEALTH - 3;
+    static final int MOST_HEALTH = STARTING_HEALTH + 3;
 
     private static final double WEAPON_CHANCE = 0.60;                   // Rolled twice, so 84% of enemies have one
 
     // Each turn, if they aren't healing. Their traits change these
-    private static final double FLEE_CHANCE_WOUNDED = 0.05;             // At 60% health or less
-    private static final double FLEE_CHANCE_BADLY_WOUNDED = 0.10;       // At 40% health or less
-    private static final double FLEE_CHANCE_NEARLY_DEAD = 0.20;         // Below 20% health
+    private static final double FLEE_CHANCE_WOUNDED = 0.03;             // At 60% health or less
+    private static final double FLEE_CHANCE_BADLY_WOUNDED = 0.07;       // At 40% health or less
+    private static final double FLEE_CHANCE_NEARLY_DEAD = 0.13;         // Below 20% health
 
     private Dice d1 = new Dice();
     private int xp;

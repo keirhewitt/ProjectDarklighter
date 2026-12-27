@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  4. Fire hurts them where they stand, and the player gets the credit
  *  5. They are saved with the room they are in
  *  6. They sometimes run from a fight, more often the more wounded they are, but never when they are healthy
- *  7. In the first room they are a fair match for a new player: within 3 health of them
+ *  7. In the first room they are a fair match for a new player, who has 20 health: within 3 of that
  */
 class EnemyTest extends GameTest {
 
@@ -279,6 +279,12 @@ class EnemyTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- 7. A fair match
+
+    @Test
+    void a_new_player_starts_with_all_of_their_20_health() {
+        assertEquals(20, player.getMaxHealth().getStat_level());
+        assertEquals(20, health_of(player));
+    }
 
     @Test
     void enemies_in_the_first_room_have_within_3_health_of_a_new_player() {

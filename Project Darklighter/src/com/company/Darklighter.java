@@ -8,7 +8,7 @@ import java.util.Scanner;
  */
 public class Darklighter  implements java.io.Serializable{
 
-    public static final Scanner INPUT = new Scanner(System.in);
+    public static Scanner INPUT = new Scanner(System.in);         // Not final, so tests can type into it
     public static Player player = null;
     public static String selection = "";
     public static DB_ db_ = new DB_();
@@ -150,20 +150,16 @@ public class Darklighter  implements java.io.Serializable{
 
             switch (choice) {
                 case "w":
-                    player.move_north();
-                    process_tile();
+                    move(player::move_north);
                     break;
                 case "s":
-                    player.move_south();
-                    process_tile();
+                    move(player::move_south);
                     break;
                 case "d":
-                    player.move_east();
-                    process_tile();
+                    move(player::move_east);
                     break;
                 case "a":
-                    player.move_west();
-                    process_tile();
+                    move(player::move_west);
                     break;
                 case "i":
                     IO.show_player_inventory(player);                       // Show player inventory
@@ -204,6 +200,25 @@ public class Darklighter  implements java.io.Serializable{
             IO.credits();
         }
 
+    }
+
+    /**
+     * Moves the player, which takes a turn unless something was in the way
+     */
+    static void move(Runnable step) throws IOException, InterruptedException {
+        int x = player.getCurrent_pos_x();
+        int y = player.getCurrent_pos_y();
+        step.run();
+
+        if (player.getCurrent_pos_x() != x || player.getCurrent_pos_y() != y) {
+            Room room = player.getCurrent_room();       // Before process_tile, as that may lead to another room
+            room.burn(player);                          // Before tick, so only fire the player could see hurts them
+            room.tick();
+            if (player.hasDied()) {
+                return;
+            }
+        }
+        process_tile();
     }
 
     /**
@@ -300,6 +315,17 @@ public class Darklighter  implements java.io.Serializable{
         Thread.sleep(1500);
     }
 
+    /**
+     * After each round of a fight, fire on this tile hurts both sides and then spreads
+     */
+    static void fire_burns_fighters(Player player, Enemy enemy) {
+        Room room = player.getCurrent_room();
+        room.burn(enemy);
+        room.burn(player);
+        room.tick();
+        room.print_news();
+    }
+
     public static void fight(Player player, Enemy enemy) throws IOException, InterruptedException {
 
         Ability attack_ability = null;
@@ -308,7 +334,7 @@ public class Darklighter  implements java.io.Serializable{
         boolean enemy_turn = false;
         int p_roll = player.roll_stat(player.getInitiative().getStat_level());
         int e_roll = enemy.roll_stat(enemy.getInitiative().getStat_level());
-        int choice = 0;
+        int choice = 0;1
 
         if (p_roll > e_roll || p_roll == e_roll) {
             player_turn = true;
@@ -397,6 +423,16 @@ public class Darklighter  implements java.io.Serializable{
                         player_turn = true;
                     }
                     enemy_turn = false;
+
+                    if (combat) {
+                        fire_burns_fighters(player, enemy);
+                        if (player.hasDied()) {
+                            combat = false;
+                        } else if (enemy.hasDied()) {
+                            enemy_turn = true;                          // Go round again, to end the fight and give the xp
+                            player_turn = false;
+                        }
+                    }
 
                     Thread.sleep(2000);
                 }

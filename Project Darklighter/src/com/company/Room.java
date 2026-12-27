@@ -25,8 +25,11 @@ public class Room implements java.io.Serializable  {
     public String middleAlignRoom = "| %-63s|";
     public boolean visited = false;
 
-    private static final int SIZE = 7;                                      // Rooms are SIZE x SIZE tiles
+    public static final int FIRE_DAMAGE = 2;
+
+    public static final int SIZE = 7;                                       // Rooms are SIZE x SIZE tiles
     private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
+    private final List<String> news = new ArrayList<>();                    // What happened since the player last looked
 
     /**
 
@@ -65,6 +68,7 @@ public class Room implements java.io.Serializable  {
         player.set_current_position(6, 3);
         player.archive_current_room();
         player.set_current_room(this);
+        news.clear();
         if (!has_visited()) {               // If player hasn't visited before
             visit_room();                   // Set visit = true
             return false;                   // Return false (no xp gain)
@@ -146,10 +150,88 @@ public class Room implements java.io.Serializable  {
         return travelled;
     }
 
+    public boolean is_burning(int x, int y) {
+        return items_at(x, y).stream().anyMatch(item -> item.alight);
+    }
+
+    /**
+     * Is there a fire big enough to hurt? A torch or candle can be stepped over
+     */
+    public boolean is_dangerous(int x, int y) {
+        return items_at(x, y).stream().anyMatch(item -> item.alight && !item.has_item_type(ItemType.FLAME));
+    }
+
+    /**
+     * Hurts a character on the player's tile if it's on fire (enemies are always fought on the player's tile)
+     */
+    public void burn(Character character) {
+        if (!is_dangerous(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
+            return;
+        }
+        news.add("The fire burns " + character.getName() + " for "
+                + StyleHelper.style(FIRE_DAMAGE, StyleHelper.RED) + " damage!");
+        if (character.getHealth().getStat_level() <= FIRE_DAMAGE) {
+            print_news();                               // Say what killed them first
+        }
+        character.loseHealth(FIRE_DAMAGE);
+    }
+
+    /**
+     * A turn passes in this room, called each time the player moves and after each round of a fight
+     * Things that catch fire this turn start to spread it and burn away from the next one
+     */
+    public void tick() {
+        List<Item> catching = new ArrayList<>();
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                if (fire_reaches(x, y)) {
+                    for (Item item : items_at(x, y)) {
+                        if (item.can_catch_fire()) { catching.add(item); }
+                    }
+                }
+            }
+        }
+
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                items_at(x, y).removeIf(this::burns_away);
+            }
+        }
+
+        for (Item item : catching) {
+            news.add(IO.item_label(item) + " catches fire!");
+            item.set_alight();
+        }
+    }
+
+    private boolean burns_away(Item item) {
+        String label = IO.item_label(item);
+        if (item.burn()) {
+            news.add(label + " burns away to nothing.");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Fire reaches everything on its own tile, and the tiles directly next to it
+     */
+    private boolean fire_reaches(int x, int y) {
+        return is_burning(x, y)
+                || x > 0 && is_burning(x - 1, y)
+                || x < SIZE - 1 && is_burning(x + 1, y)
+                || y > 0 && is_burning(x, y - 1)
+                || y < SIZE - 1 && is_burning(x, y + 1);
+    }
+
     /**
      * What to draw for a tile the player can see - items show on free tiles, but never hide a door or encounter
      */
     protected String tile_symbol(int x, int y, Object tile) {
+        if (is_burning(x, y)) {
+            String colour = is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.YELLOW;
+            return colour + (tile.toString().equals("0") ? "^" : tile) + StyleHelper.RESET;
+        }
         if (tile.toString().equals("0") && !items_at(x, y).isEmpty()) {
             return StyleHelper.GREEN + "*" + StyleHelper.RESET;
         }
@@ -195,9 +277,18 @@ public class Room implements java.io.Serializable  {
         System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("|   * → ITEM ON THE GROUND  |  p → PICK UP                       |");
+        System.out.println("|   * → ITEM ON THE GROUND  |  ^ → FIRE  |  p → PICK UP          |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
+        print_news();
+    }
+
+    /**
+     * Tells the player what has happened in the room since they were last told
+     */
+    public void print_news() {
+        news.forEach(System.out::println);
+        news.clear();
     }
 
     private String health_bar() {
@@ -213,11 +304,12 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Prints a single tile - only the tiles next to the player are visible
+     * Prints a single tile - only the tiles next to the player are visible, or ones lit up by fire
      */
     protected void print_tile(int x, int y, boolean player_here) {
         boolean visible = Math.abs(player.getCurrent_pos_x() - x) <= 1
-                && Math.abs(player.getCurrent_pos_y() - y) <= 1;
+                && Math.abs(player.getCurrent_pos_y() - y) <= 1
+                || is_burning(x, y);
 
         if (player_here) {
             System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");

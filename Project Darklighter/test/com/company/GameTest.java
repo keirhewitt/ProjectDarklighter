@@ -15,17 +15,26 @@ import java.util.stream.Stream;
  *  - uses an empty, temporary save folder (never the real one)
  *  - captures what the game prints, see printed()
  *
- * Use type() to answer prompts, one line at a time, before calling the code that asks for them.
+ * Use type() to answer prompts, before calling the code that asks for them. If the game asks for more than was
+ * typed, the test fails with "No line found".
+ *
+ * Tests are read to review the game's rules, so:
+ *  - name each test after the rule it checks
+ *  - give numbers a name, and use the game's own constants for them if there are any
  */
 abstract class GameTest {
 
-    private static final Deque<String> TYPED = new ArrayDeque<>();
+    protected static final String ENTER = "";
+    protected static final String YES = "y";
+
+    protected static final Tile CENTRE_TILE = new Tile(Room.SIZE / 2, Room.SIZE / 2);
+
     private static final Path TEMP_FOLDER;
 
     protected static final Path SAVE_FOLDER;
     protected static final Path SAVE_FILE;
 
-    // The game reads both of these once, when its classes load, so they have to be set up before anything else
+    // The game only reads this setting once, so it has to be set before anything else happens
     static {
         try {
             TEMP_FOLDER = Files.createTempDirectory("darklighter-test");
@@ -35,7 +44,6 @@ abstract class GameTest {
         SAVE_FOLDER = TEMP_FOLDER.resolve("save_game");
         SAVE_FILE = SAVE_FOLDER.resolve("save.ser");
         System.setProperty("darklighter.save_dir", SAVE_FOLDER.toString());
-        System.setIn(new TypedInput());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> delete(TEMP_FOLDER)));
     }
 
@@ -47,7 +55,7 @@ abstract class GameTest {
     @BeforeEach
     void start_new_run() {
         System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-        TYPED.clear();
+        type();
         delete(SAVE_FOLDER);
 
         DB_.registerGameResources();
@@ -67,10 +75,38 @@ abstract class GameTest {
     }
 
     /**
-     * Lines the player will enter, use "" for just pressing Enter
+     * A tile in a room, x goes down the map and y goes across it
+     */
+    protected record Tile(int x, int y) {
+        Tile north() { return new Tile(x - 1, y); }
+        Tile south() { return new Tile(x + 1, y); }
+        Tile west()  { return new Tile(x, y - 1); }
+        Tile east()  { return new Tile(x, y + 1); }
+    }
+
+    protected Tile players_tile() {
+        return new Tile(player.getCurrent_pos_x(), player.getCurrent_pos_y());
+    }
+
+    protected static int health_of(Character character) {
+        return character.getHealth().getStat_level();
+    }
+
+    /**
+     * Sets both current and maximum health, so the character isn't wounded
+     */
+    protected static void set_full_health(Character character, int health) {
+        character.getMaxHealth().setStat_level(health);
+        character.getHealth().setStat_level(health);
+    }
+
+    /**
+     * Everything the player will enter, replacing anything typed earlier
      */
     protected static void type(String... lines) {
-        TYPED.addAll(Arrays.asList(lines));
+        StringBuilder typed = new StringBuilder();
+        for (String line : lines) { typed.append(line).append("\n"); }
+        Darklighter.INPUT = new Scanner(typed.toString());
     }
 
     /**
@@ -81,10 +117,14 @@ abstract class GameTest {
     }
 
     /**
-     * A plain item with nothing special about it
+     * An item that only does what its types say, or nothing at all if there are none
      */
-    protected static Item item(String name) {
-        return new Item(name, "A test item.", 1.0, 1, false, 0, new ItemType[]{ItemType.NA});
+    protected static Item item(String name, ItemType... types) {
+        double weight = 1.0;
+        int value = 1;
+        boolean heals = false;
+        int healing_amount = 0;
+        return new Item(name, "A test item.", weight, value, heals, healing_amount, types);
     }
 
     private static void delete(Path path) {
@@ -95,35 +135,6 @@ abstract class GameTest {
             files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        }
-    }
-
-    /**
-     * Hands over one typed line at a time. Fails the test if the game asks for more, rather than waiting forever
-     */
-    private static class TypedInput extends InputStream {
-        private byte[] line = new byte[0];
-        private int position = 0;
-
-        @Override
-        public int read() {
-            if (position == line.length) {
-                if (TYPED.isEmpty()) {
-                    throw new AssertionError("The game asked for input that the test didn't type()");
-                }
-                line = (TYPED.remove() + "\n").getBytes(StandardCharsets.UTF_8);
-                position = 0;
-            }
-            return line[position++] & 0xff;
-        }
-
-        @Override
-        public int read(byte[] buffer, int offset, int length) {
-            int count = 0;
-            do {
-                buffer[offset + count++] = (byte) read();
-            } while (count < length && position < line.length);
-            return count;
         }
     }
 }

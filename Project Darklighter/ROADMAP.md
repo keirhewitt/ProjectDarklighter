@@ -31,8 +31,11 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] Use the same rules everywhere: combining, throwing, fighting and fire
 
 ## 3. A world that takes turns
-- [ ] *Start with:* a `room.tick()` after each move that only handles fire
-- [ ] Fire spreads to anything flammable, and burns things up
+- [x] *Start with:* a `room.tick()` after each move that only handles fire
+- [x] Fire spreads to anything flammable on the floor, and burns things up
+- [x] Fire hurts the player when they step in it, and both sides when they fight in it
+- [x] Anything soaked in oil burns, even if it normally wouldn't
+- [ ] Burning things in the inventory burn up
 - [ ] Wet things dry out (`Item.dry()` exists, but nothing uses it)
 - [ ] Soak or light one item at a time, not the whole stack
 - [ ] Use up the liquid when soaking

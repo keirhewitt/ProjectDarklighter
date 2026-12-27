@@ -904,17 +904,18 @@ public final class IO  implements java.io.Serializable{
      */
     public static void show_combat_information(Player player, Enemy enemy) {
         print_health_bar(player, player.getName(), StyleHelper.GREEN);
-        System.out.println("    " + equipment(player));
+        System.out.println("    " + equipment(player, true));
         print_active_effects(player);
         print_health_bar(enemy, enemy.getName(), StyleHelper.RED);
-        System.out.println("    Looks: " + enemy.looks() + " | " + equipment(enemy));
+        System.out.println("    Looks: " + enemy.looks() + " | " + equipment(enemy, false));
         print_active_effects(enemy);
         System.out.println();
     }
 
-    private static String equipment(Character character) {
+    private static String equipment(Character character, boolean show_damage) {
         List<String> equipped = new ArrayList<>();
-        equipped.add("Weapon: " + character.getEquipped_weapon().getName());
+        Weapon weapon = character.getEquipped_weapon();
+        equipped.add("Weapon: " + weapon.getName() + (show_damage ? " (" + weapon.getDamage() + " damage)" : ""));
 
         List<String> armour = new ArrayList<>();
         if (character.getHeadArmour() != null) { armour.add(character.getHeadArmour().getName()); }

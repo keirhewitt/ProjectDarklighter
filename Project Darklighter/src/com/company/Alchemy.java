@@ -47,7 +47,7 @@ public class Alchemy implements java.io.Serializable {
     public Formula truer_strike_oil =
             new Formula(weapon_damage_oil_plus, "Truer Strike Oil", 50,
                     "Gives the applied weapon an edge against humanoids.", Consistency.LIQUID,
-                    1.15, "*",null);   // Increased weapon damage
+                    1, "+",null);   // Increased weapon damage
 
     public Formula menial_poison =
             new Formula(mini_poison, "Menial Poison", 32,

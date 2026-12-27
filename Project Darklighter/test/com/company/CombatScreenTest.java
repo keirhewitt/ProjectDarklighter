@@ -45,6 +45,13 @@ class CombatScreenTest extends GameTest {
     }
 
     @Test
+    void the_damage_of_the_enemys_weapon_is_not_shown() {
+        rat.setEquipped_weapon(new Weapon(DB_.WEAPON.get("Iron Mace")));
+
+        assertNotShown("Iron Mace (");
+    }
+
+    @Test
     void all_of_the_enemys_armour_is_shown() {
         rat.equipHeadArmour(new Armour(DB_.ARMOUR.get("Iron Helmet")));
         rat.equipChestArmour(new Armour(DB_.ARMOUR.get("Iron Chain-Body")));
@@ -97,7 +104,7 @@ class CombatScreenTest extends GameTest {
         player.equipChestArmour(new Armour(DB_.ARMOUR.get("Scale Aventail")));
         player.equip_shield(shield);
 
-        assertShown("Weapon: Steel Dagger | Armour: Bronze Helm, Scale Aventail | Off-Hand: " + shield.getName());
+        assertShown("Weapon: Steel Dagger (1-4 damage) | Armour: Bronze Helm, Scale Aventail | Off-Hand: " + shield.getName());
     }
 
     // ---------------------------------------------------------------- 3. What is hidden

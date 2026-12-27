@@ -26,12 +26,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *  9. Every attack can miss. Attack makes that less likely, and the other side's Dexterity makes it likelier
  * 10. Nothing else happens to somebody who has died
  *
- * Nothing is left to chance here. Every normal attack by either side does exactly NORMAL_DAMAGE, and no gamble happens
+ * Nothing is left to chance here. Damage is really rolled (see DamageTest), but every attack here rolls exactly
+ * DAMAGE_ROLLED, so the tests can show what is done to it, and no gamble happens
  * (nobody misses, lands a critical hit, falls for the player's feint and so on) unless the test says so.
  */
 class FightTest extends GameTest {
 
-    private static final int NORMAL_DAMAGE = 40;
+    private static final int DAMAGE_ROLLED = 40;
     private static final int HEAVY_DAMAGE = 80;
     private static final int CRITICAL_DAMAGE = 60;
     private static final int BLOCKED_DAMAGE = 10;
@@ -52,7 +53,7 @@ class FightTest extends GameTest {
         rat = rat();
         for (Character fighter : List.of(player, rat)) {
             set_full_health(fighter, PLENTY_OF_HEALTH);
-            always_does_normal_damage(fighter);
+            always_rolls_the_same_damage(fighter);
             fighter.setAttack(AVERAGE);
             fighter.setDexterity(AVERAGE);
         }
@@ -82,9 +83,9 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void a_heavy_attack_does_twice_the_damage_of_a_quick_one() {
+    void a_heavy_attack_doubles_the_damage_rolled() {
         fight.play_round(NOTHING_USEFUL, EnemyMove.QUICK_ATTACK);
-        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertDamageTaken(DAMAGE_ROLLED, player);
 
         heal_both_sides();
         fight.play_round(NOTHING_USEFUL, EnemyMove.HEAVY_ATTACK);
@@ -106,7 +107,7 @@ class FightTest extends GameTest {
         for (EnemyMove seems_safe : List.of(EnemyMove.WIND_UP, EnemyMove.GUARD)) {
             heal_both_sides();
             player_attacks_during(seems_safe);
-            assertDamageTaken(NORMAL_DAMAGE, player);
+            assertDamageTaken(DAMAGE_ROLLED, player);
         }
     }
 
@@ -127,7 +128,7 @@ class FightTest extends GameTest {
     // ---------------------------------------------------------------- 2. Blocking
 
     @Test
-    void blocking_a_quick_attack_stops_three_quarters_of_the_damage() {
+    void blocking_a_quick_attack_stops_three_quarters_of_the_damage_rolled() {
         fight.play_round(PlayerMove.BLOCK, EnemyMove.QUICK_ATTACK);
 
         assertDamageTaken(BLOCKED_DAMAGE, player);
@@ -141,7 +142,7 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void a_guarding_enemy_stops_three_quarters_of_the_damage() {
+    void a_guarding_enemy_stops_three_quarters_of_the_damage_rolled() {
         player_attacks_during(EnemyMove.GUARD);
 
         assertDamageTaken(BLOCKED_DAMAGE, rat);
@@ -163,7 +164,7 @@ class FightTest extends GameTest {
 
         fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
-        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertDamageTaken(DAMAGE_ROLLED, player);
         assertNobodyIsOffBalance();
     }
 
@@ -241,7 +242,7 @@ class FightTest extends GameTest {
         fight.play_round(PlayerMove.FEINT, EnemyMove.QUICK_ATTACK);
 
         assertNobodyIsOffBalance();
-        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertDamageTaken(DAMAGE_ROLLED, player);
     }
 
     @Test
@@ -262,12 +263,12 @@ class FightTest extends GameTest {
 
         fight.start_next_round();
 
-        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertDamageTaken(DAMAGE_ROLLED, player);
     }
 
     @Test
     void the_player_can_be_killed_before_they_can_act_on_a_feint_they_fell_for() {
-        set_full_health(player, NORMAL_DAMAGE);
+        set_full_health(player, DAMAGE_ROLLED);
 
         fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
         fight.start_next_round();
@@ -319,7 +320,7 @@ class FightTest extends GameTest {
     // ---------------------------------------------------------------- 4. Critical hits
 
     @Test
-    void a_critical_hit_on_an_enemy_does_half_as_much_damage_again_and_ignores_its_defence() {
+    void a_critical_hit_on_an_enemy_adds_half_to_the_damage_rolled_and_ignores_its_defence() {
         leave_rat_off_balance();
         rat.setDefence(UNBEATABLE);
         make_happen(Gamble.CRITICAL_HIT);
@@ -330,7 +331,7 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void a_critical_hit_on_the_player_does_half_as_much_damage_again_and_ignores_their_defence() {
+    void a_critical_hit_on_the_player_adds_half_to_the_damage_rolled_and_ignores_their_defence() {
         player.setDefence(UNBEATABLE);
         make_happen(Gamble.CRITICAL_HIT);
 
@@ -347,7 +348,7 @@ class FightTest extends GameTest {
 
         player_attacks_during(EnemyMove.OFF_BALANCE);
 
-        assertDamageTaken(NORMAL_DAMAGE, rat);
+        assertDamageTaken(DAMAGE_ROLLED, rat);
     }
 
     @Test
@@ -356,8 +357,8 @@ class FightTest extends GameTest {
 
         player_attacks_during(EnemyMove.QUICK_ATTACK);
 
-        assertDamageTaken(NORMAL_DAMAGE, rat);
-        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertDamageTaken(DAMAGE_ROLLED, rat);
+        assertDamageTaken(DAMAGE_ROLLED, player);
     }
 
     @Test
@@ -497,7 +498,7 @@ class FightTest extends GameTest {
 
         fight_until_the_players_first_move();
 
-        assertDamageTaken(NORMAL_DAMAGE, player);
+        assertDamageTaken(DAMAGE_ROLLED, player);
     }
 
     @Test
@@ -720,8 +721,8 @@ class FightTest extends GameTest {
      * All of the damage comes from the weapon, so nothing else about the fighter changes it.
      * They also aren't strong enough for any special abilities
      */
-    private static void always_does_normal_damage(Character fighter) {
-        fighter.setEquipped_weapon(new Weapon("Club", "", AttackType.CRUSH, 0.00, NORMAL_DAMAGE, new ItemType[]{ItemType.HITS}));
+    private static void always_rolls_the_same_damage(Character fighter) {
+        fighter.setEquipped_weapon(new Weapon("Club", "", AttackType.CRUSH, 0.00, new DamageDice(1, DAMAGE_ROLLED, 0), new ItemType[]{ItemType.HITS}));
         fighter.unequip_chest_armour();
         fighter.equipHeadArmour(null);
         fighter.setStrength(0);

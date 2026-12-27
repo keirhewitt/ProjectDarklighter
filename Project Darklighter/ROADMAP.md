@@ -54,6 +54,8 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Every attack can miss: Attack is accuracy, and Dexterity avoids it
 - [ ] Use the room in a fight: throw oil, torches and other items
 - [x] Traits (race, size, weapon, armour) change how enemies fight, without ever being explained
+- [x] Every weapon rolls its own dice for damage, plus modifiers, and players see the range
+- [ ] Better-made weapons with their own modifier, like a +1 sword
 - [x] Intelligence gives a chance to recognise an enemy's race and size, and to tell feints from real strikes
 - [ ] Resistances exist on every character but nothing uses them yet, they could depend on race
 - [ ] Traits change more than fighting: what they carry, how they move, who they get along with
@@ -96,6 +98,13 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Enemies below 20% health always healed or fled, and never attacked
 - [x] Fleeing from combat wasn't built yet
 - [x] The dice never rolled their highest number, so starting stats stopped at 9 instead of 10
+- [x] Truer Strike Oil did nothing for almost every weapon
+- [x] Bleeding never did any damage
+- [x] Getting the same stat effect twice changed the stat forever
+- [ ] Smite's effect does nothing, as nothing in a fight uses faith
+- [ ] Weed-Brain Draught does nothing to enemies, as fights never use an enemy's intelligence
+- [ ] Nothing ever causes Confuse, Singe, Freeze or Contaminate
+- [ ] Status effects stand still between fights, so poison waits for the next one
 - [x] Tests couldn't choose what the dice rolled, so they could only count how often something happened
 - [ ] Some enemy names have a stray space, as in "Fox , Knight of Solace Harbor", and "throws a punch !" does too
 - [ ] The boss room isn't built yet, and the player can't move in it

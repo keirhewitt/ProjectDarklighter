@@ -324,13 +324,13 @@ public class Item implements java.io.Serializable, Cloneable {
     public void print_to_string_weapon() {
         if (this instanceof Weapon) {
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");
-            System.out.format("| Name                              | Attack Style  | Max Damage | Weight   |%n");
+            System.out.format("| Name                              | Attack Style  | Damage     | Weight   |%n");
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");
-            String leftAlignFormatWeapon = "| %-33s | %-13s | %-10d | %-8s |%n";
+            String leftAlignFormatWeapon = "| %-33s | %-13s | %-10s | %-8s |%n";
             System.out.format(leftAlignFormatWeapon,
                     this.getName(),
                     ((Weapon) this).getAttack_style(),
-                    ((Weapon) this).getMax_damage(),
+                    ((Weapon) this).getDamage(),
                     this.getWeight()
             );
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");

@@ -9,6 +9,8 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Extend this to test anything in the game. Before each test it:
  *  - starts a new run, with the player in room 1
@@ -17,6 +19,11 @@ import java.util.stream.Stream;
  *
  * Use type() to answer prompts, before calling the code that asks for them. If the game asks for more than was
  * typed, the test fails with "No line found".
+ *
+ * Tests predict exactly what happens, so choose what the dice roll instead of repeating something until it happens:
+ *  - make_happen() and prevent() decide a Gamble, i.e. make_happen(Gamble.CRITICAL_HIT)
+ *  - roll_highest_numbers() and roll_lowest_numbers() decide everything else, like damage and stats
+ *  - leave_nothing_to_chance() prevents every gamble and rolls the highest numbers. Start with this in a fight
  *
  * Tests are read to review the game's rules, so:
  *  - name each test after the rule it checks
@@ -37,7 +44,6 @@ abstract class GameTest {
 
     protected static final int PLENTY_OF_HEALTH = 10_000;
     protected static final int UNBEATABLE_STRENGTH = 100;
-    private static final int MORE_ROUNDS_THAN_ANY_FIGHT_NEEDS = 500;
 
     protected static final Tile CENTRE_TILE = new Tile(Room.SIZE / 2, Room.SIZE / 2);
 
@@ -66,10 +72,15 @@ abstract class GameTest {
 
     protected Player player;
 
+    private final Map<Gamble, Boolean> decided = new EnumMap<>(Gamble.class);
+    private final Map<Gamble, Double> last_chances = new EnumMap<>(Gamble.class);
+
     @BeforeEach
     void start_new_run() {
         System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
         Darklighter.pauser = milliseconds -> {};        // Don't wait
+        Dice.number_roller = Dice.RANDOM_NUMBER;
+        Dice.gambler = this::gamble;
         type();
         delete(SAVE_FOLDER);
 
@@ -82,6 +93,50 @@ abstract class GameTest {
     @AfterEach
     void restore_console() {
         System.setOut(console);
+    }
+
+    private boolean gamble(Gamble gamble, double chance) {
+        last_chances.put(gamble, chance);
+        return decided.containsKey(gamble) ? decided.get(gamble) : Dice.RANDOM_GAMBLE.test(gamble, chance);
+    }
+
+    /**
+     * From now on these always happen, unless there is no chance of it at all
+     */
+    protected void make_happen(Gamble... gambles) {
+        for (Gamble gamble : gambles) { decided.put(gamble, true); }
+    }
+
+    /**
+     * From now on these never happen
+     */
+    protected void prevent(Gamble... gambles) {
+        for (Gamble gamble : gambles) { decided.put(gamble, false); }
+    }
+
+    /**
+     * How likely this was the last time it was rolled, from 0 to 1
+     */
+    protected double last_chance_of(Gamble gamble) {
+        assertTrue(last_chances.containsKey(gamble), gamble + " was never rolled");
+        return last_chances.get(gamble);
+    }
+
+    protected static void roll_highest_numbers() { Dice.number_roller = (lowest, highest) -> highest; }
+
+    protected static void roll_lowest_numbers() { Dice.number_roller = (lowest, highest) -> lowest; }
+
+    protected void leave_nothing_to_chance() {
+        prevent(Gamble.values());
+        roll_highest_numbers();
+    }
+
+    /**
+     * Makes this character go first in a fight, as long as both roll their highest numbers
+     */
+    protected static void make_quicker(Character quicker, Character slower) {
+        slower.setInitiative(1);
+        quicker.setInitiative(2);
     }
 
     /**
@@ -143,13 +198,6 @@ abstract class GameTest {
         Darklighter.INPUT = new Scanner(typed.toString());
     }
 
-    /**
-     * Types the same answers for every round. Fights have random rolls, so there's no telling how many rounds it takes
-     */
-    protected static void type_every_round(String... answers) {
-        type(Collections.nCopies(MORE_ROUNDS_THAN_ANY_FIGHT_NEEDS, String.join("\n", answers)).toArray(new String[0]));
-    }
-
     protected String number_of_ability(String name) {
         for (Map.Entry<Integer, Ability> ability : player.compile_active_abilities_and_return().entrySet()) {
             if (ability.getValue().getName().equals(name)) {
@@ -160,20 +208,17 @@ abstract class GameTest {
     }
 
     /**
-     * The player will punch until the enemy is dead. An enemy this weak dies from any hit, and never runs away
-     * @param answers_after_the_fight - "y" or "n" only, as any punches left over have to be skipped
+     * The player will kill the enemy with their first punch, and nothing is left to chance
+     * @param answers_after_the_fight - to any other prompts
      */
     protected void let_player_win_against(Enemy enemy, String... answers_after_the_fight) {
+        leave_nothing_to_chance();
         set_full_health(enemy, 1);
         set_full_health(player, PLENTY_OF_HEALTH);
         player.setStrength(UNBEATABLE_STRENGTH);
         player.unequip_weapon();                        // Leaves the player with their fists
 
-        List<String> answers = new ArrayList<>();
-        for (int round = 0; round < MORE_ROUNDS_THAN_ANY_FIGHT_NEEDS; round++) {
-            answers.add(ATTACK);
-            answers.add(number_of_ability("Punch"));
-        }
+        List<String> answers = new ArrayList<>(List.of(ATTACK, number_of_ability("Punch")));
         answers.addAll(List.of(answers_after_the_fight));
         type(answers.toArray(new String[0]));
     }

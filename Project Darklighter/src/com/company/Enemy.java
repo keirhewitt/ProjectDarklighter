@@ -47,7 +47,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
     public Enemy(String name, String type, Character player, int room) {
         super(name, type);
-        getMaxHealth().setStat_level(d1.manualDiceRollBetween(LEAST_HEALTH, MOST_HEALTH + 1));     // Never rolls the highest number
+        getMaxHealth().setStat_level(d1.manualDiceRollBetween(LEAST_HEALTH, MOST_HEALTH));
         grow(room - 1);                                                     // One level for each room
         super.setLevel(calculate_level());
         this.xp = calculate_xp_reward();
@@ -120,50 +120,34 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
      * @return - int - choice
      */
     public int roll_combat_choice() {
-        int choice = 0;
+        int attack = 1, heal = 2, run_away = 3;
 
-        // Always attack if health > 60% max
-        if (getHealth().getStat_level() > (int)getMaxHealth().getStat_level() * 0.6) {
-            choice = 1;
-
-        /** If health is between 41% and 60%
-        Probability to heal is now enabled, very small chance to flee */
-        } else if (getHealth().getStat_level()
-                > (int)getMaxHealth().getStat_level() * 0.4
-                && getHealth().getStat_level()
-                <= (int)getMaxHealth().getStat_level() * 0.6) {
-            if (d1.chance_roll() < 0.20) {
-                choice = 2;         // Heal
-            } else if (d1.chance_roll() < FLEE_CHANCE_WOUNDED * liking_for(EnemyMove.FLEE)) {
-                choice = 3;         // Flee
-            } else {
-                choice = 1;
-            }
-        /** If health is between 20% and 40%
-         Probability of heal and flee increased */
-        } else if (getHealth().getStat_level()
-                >= (int)getMaxHealth().getStat_level() * 0.2
-                && getHealth().getStat_level()
-                <= (int)getMaxHealth().getStat_level() * 0.4) {
-            if (d1.chance_roll() < 0.35) {
-                choice = 2;         // Heal
-            } else if (d1.chance_roll() < FLEE_CHANCE_BADLY_WOUNDED * liking_for(EnemyMove.FLEE)) {
-                choice = 3;         // Flee
-            } else {
-                choice = 1;
-            }
-        /** Always heal if health less than 20% [or flee] */
-        } else {
-            if (d1.chance_roll() < 0.45) {
-                choice = 2;         // Heal
-            } else if (d1.chance_roll() < FLEE_CHANCE_NEARLY_DEAD * liking_for(EnemyMove.FLEE)) {
-                choice = 3;         // Flee
-            } else {
-                choice = 1;
-            }
-        }
-        return choice;
+        if (d1.happens(Gamble.ENEMY_HEALS, heal_chance())) { return heal; }
+        if (d1.happens(Gamble.ENEMY_RUNS_AWAY, run_away_chance())) { return run_away; }
+        return attack;
     }
+
+    private double heal_chance() {
+        if (health_is_above(0.6)) { return 0; }
+        if (health_is_above(0.4)) { return 0.20; }
+        return is_nearly_dead() ? 0.45 : 0.35;
+    }
+
+    /**
+     * Only rolled if they don't heal
+     */
+    double run_away_chance() {
+        if (health_is_above(0.6)) { return 0; }
+        double chance = health_is_above(0.4) ? FLEE_CHANCE_WOUNDED
+                : is_nearly_dead() ? FLEE_CHANCE_NEARLY_DEAD : FLEE_CHANCE_BADLY_WOUNDED;
+        return chance * liking_for(EnemyMove.FLEE);
+    }
+
+    private boolean health_is_above(double share_of_maximum) {
+        return getHealth().getStat_level() > getMaxHealth().getStat_level() * share_of_maximum;
+    }
+
+    private boolean is_nearly_dead() { return getHealth().getStat_level() < getMaxHealth().getStat_level() * 0.2; }
 
     /**
      * Compiles all Ability's that the enemy can do and returns them in an ArrayList

@@ -95,7 +95,8 @@ class EventLogTest extends GameTest {
         set_full_health(rat, PLENTY_OF_HEALTH);
         rat.setStrength(UNBEATABLE_STRENGTH);
         set_full_health(player, 1);
-        type_every_round(FEINT);
+        leave_nothing_to_chance();
+        make_quicker(rat, player);                      // So it kills them before they can act
 
         Darklighter.fight(player, rat);
 
@@ -106,10 +107,11 @@ class EventLogTest extends GameTest {
     void an_enemy_that_runs_away_is_remembered() throws Exception {
         Enemy rat = rat();
         set_full_health(rat, PLENTY_OF_HEALTH);
-        rat.getHealth().setStat_level(PLENTY_OF_HEALTH / 2);        // Wounded enough to sometimes run away
-        rat.getInventory().return_inventory().clear();              // Nothing to heal with
+        rat.getHealth().setStat_level(PLENTY_OF_HEALTH / 2);        // Only wounded enemies run away
         set_full_health(player, PLENTY_OF_HEALTH);
-        type_every_round(FEINT);
+        leave_nothing_to_chance();
+        make_happen(Gamble.ENEMY_RUNS_AWAY);
+        type(FEINT);
 
         Darklighter.fight(player, rat);
 

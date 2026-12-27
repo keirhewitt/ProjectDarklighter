@@ -175,8 +175,8 @@ public class Fight {
      */
     void recognise_enemy() {
         double chance = recognise_chance(player.getIntelligence().getStat_level());
-        if (dice.chance_roll() < chance) { enemy.reveal_race(); }
-        if (dice.chance_roll() < chance) { enemy.reveal_size(); }
+        if (dice.happens(Gamble.RECOGNISE_RACE, chance)) { enemy.reveal_race(); }
+        if (dice.happens(Gamble.RECOGNISE_SIZE, chance)) { enemy.reveal_size(); }
 
         System.out.println(enemy.is_race_known() || enemy.is_size_known()
                 ? "You size up " + enemy.getName() + ": " + enemy.looks() + "."
@@ -203,7 +203,7 @@ public class Fight {
         has_studied = true;
         System.out.println("You study " + enemy.getName() + " closely..");
         Darklighter.pause(SUSPENSE);
-        if (dice.chance_roll() >= study_chance()) {
+        if (!dice.happens(Gamble.READ_ENEMY, study_chance())) {
             System.out.println("But you can't read them.");
         } else if (enemy_move == EnemyMove.FEINT) {
             System.out.println(StyleHelper.style("Their weight is on the back foot: it's a feint!", StyleHelper.GREEN));
@@ -348,7 +348,7 @@ public class Fight {
     private void player_feints() {
         boolean guarding = enemy_move == EnemyMove.GUARD;
         boolean can_react = enemy_move != EnemyMove.OFF_BALANCE;
-        if (can_react && dice.chance_roll() < (guarding ? FEINT_AT_GUARD_CHANCE : PLAYER_FEINT_CHANCE)) {
+        if (can_react && dice.happens(Gamble.ENEMY_FALLS_FOR_FEINT, guarding ? FEINT_AT_GUARD_CHANCE : PLAYER_FEINT_CHANCE)) {
             System.out.println(StyleHelper.style("You feint, and " + enemy.getName() + " blocks a strike that never comes! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
             enemy_exposed = true;
             enemy_move = EnemyMove.OFF_BALANCE;                 // They blocked instead of what they were going to do
@@ -364,7 +364,7 @@ public class Fight {
         System.out.println("You make a run for it..");
         Darklighter.pause(SUSPENSE);
         boolean about_to_attack = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT || enemy_move == EnemyMove.HEAVY_ATTACK;
-        if (dice.chance_roll() < (about_to_attack ? RISKY_FLEE_CHANCE : SAFE_FLEE_CHANCE)) {
+        if (dice.happens(Gamble.ESCAPE, about_to_attack ? RISKY_FLEE_CHANCE : SAFE_FLEE_CHANCE)) {
             player_fled = true;
             System.out.println("You get away from " + enemy.getName() + "!");
             Darklighter.event_log.record(player.getName() + " fled from " + enemy.getName());
@@ -379,7 +379,7 @@ public class Fight {
         feint_seen_through = false;
 
         boolean seems_safe = enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.GUARD;
-        boolean lashes_out = seems_safe && !player_exposed && dice.chance_roll() * 100 < lash_out_percent();
+        boolean lashes_out = seems_safe && !player_exposed && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0);
         boolean does_nothing = enemy_move == EnemyMove.OFF_BALANCE || seems_safe && !lashes_out;
         if (!does_nothing) {
             Darklighter.pause(BETWEEN_ACTIONS);
@@ -396,7 +396,7 @@ public class Fight {
                 enemy_attacks((critical ? CRITICAL : 1) * (blocking ? BLOCKED : 1), critical);
                 break;
             case HEAVY_ATTACK:
-                boolean stopped = blocking && dice.chance_roll() < STOP_HEAVY_CHANCE;
+                boolean stopped = blocking && dice.happens(Gamble.GUARD_HOLDS, STOP_HEAVY_CHANCE);
                 // Even a broken guard takes the extra force out of it
                 boolean hit = enemy_attacks(stopped ? HEAVY * BLOCKED : blocking ? 1 : HEAVY, false);
                 if (!hit || player.hasDied()) { break; }
@@ -456,7 +456,7 @@ public class Fight {
     }
 
     private boolean misses(Character attacker, Character defender, Ability ability, boolean critical) {
-        if (dice.chance_roll() >= miss_chance(attacker, defender, critical)) { return false; }
+        if (!dice.happens(Gamble.MISS, miss_chance(attacker, defender, critical))) { return false; }
 
         attacker.use_up(ability);
         System.out.println(StyleHelper.attack_miss_message(
@@ -473,7 +473,7 @@ public class Fight {
     }
 
     private boolean lands_critical(Character attacker, Character defender) {
-        boolean critical = dice.chance_roll() < CRITICAL_CHANCE;
+        boolean critical = dice.happens(Gamble.CRITICAL_HIT, CRITICAL_CHANCE);
         System.out.println(StyleHelper.style(critical
                 ? attacker.getName() + " takes advantage of the opening!"
                 : defender.getName() + " recovers just in time!", StyleHelper.BOLD));

@@ -14,6 +14,8 @@ public class Inventory implements java.io.Serializable {
     // Table formats - rows are given: 1 = ID, 2 = Name, 3 = Type, 4 = Healing, 5 = Value, 6 = Quantity
     private static final String ITEM_HEADER       = "| ID   | Name                          | Type        | Value | Quantity |";
     private static final String ITEM_ROW          = "| %1$-4d | %2$-29s | %3$-11s | %5$-5d | %6$-9d|%n";
+    private static final String WEAPON_HEADER     = "| ID   | Name                          | Damage | Value | Quantity |";
+    private static final String WEAPON_ROW        = "| %1$-4d | %2$-29s | %7$-6s | %5$-5d | %6$-9d|%n";
     private static final String HEALING_HEADER    = "| ID   | Name                      | Healing | Value | Quantity |";
     private static final String HEALING_ROW       = "| %1$-4d | %2$-25s | %4$-7d | %5$-5d | %6$-9d|%n";
     private static final String INGREDIENT_HEADER = "| ID   | Name                          | Value | Quantity |";
@@ -139,7 +141,8 @@ public class Inventory implements java.io.Serializable {
                     item.getType(),
                     item.getHealingAmount(),
                     item.getValue(),
-                    item.getQuantity());
+                    item.getQuantity(),
+                    item instanceof Weapon ? ((Weapon) item).getDamage() : "");
         }
         System.out.println(border);
     }
@@ -169,7 +172,7 @@ public class Inventory implements java.io.Serializable {
     }
 
     public boolean show_all_weapons() {
-        return show_items(ITEM_HEADER, ITEM_ROW, i -> i instanceof Weapon);
+        return show_items(WEAPON_HEADER, WEAPON_ROW, i -> i instanceof Weapon);
     }
 
     public boolean show_all_ingredients() {

@@ -56,7 +56,7 @@ public class Character implements Combat, java.io.Serializable  {
     private String type;                           // Human/Goblin/Rat/etc
     private Weapon equipped_weapon;                // Fists or a weapon
     private Scripture active_scripture;            // What current scripture they have active
-    private Weapon fists = new Weapon("Fists", "", AttackType.UNARMED, 0.00, 3, new ItemType[]{ItemType.HITS});
+    private Weapon fists = new Weapon("Fists", "", AttackType.UNARMED, 0.00, new DamageDice(1, 3, 0), new ItemType[]{ItemType.HITS});
 
     /**
         Stats
@@ -98,7 +98,7 @@ public class Character implements Combat, java.io.Serializable  {
          Status Effects
                             */
     /*      Negative        */
-    public StatusEffect bleed = new StatusEffect("Bleed", StatusEffectType.MINUS_PROGRESSIVE, health, (int) ((int)maxHealth.getStat_level()*0.05), 3);
+    public StatusEffect bleed = new StatusEffect("Bleed", StatusEffectType.MINUS_PROGRESSIVE, health, 1, 3);
     public StatusEffect confuse = new StatusEffect("Confuse", StatusEffectType.STATIC_MINUS, intelligence, 5, 3);
     public StatusEffect smite_effect = new StatusEffect("Smite", StatusEffectType.DISABLE, faith, 0, 4);
     public StatusEffect cripple = new StatusEffect("Cripple", StatusEffectType.STATIC_MINUS, dexterity, 5, 2);
@@ -431,18 +431,14 @@ public class Character implements Combat, java.io.Serializable  {
 
     /**
      * Add a status effect to HashMap
-     * If status effect already exists, replace old value with new value i.e. restart the amount of turns
+     * If they already have it, it only starts its turns again. The stat isn't changed twice, as it's only put back once
      * @param statusEffect
      */
     public void add_status_effect(StatusEffect statusEffect) {
-        if (active_status_effects.containsKey(statusEffect)) {
-            for (Map.Entry<StatusEffect, Integer> set : active_status_effects.entrySet()) {
-                if (set.getKey().equals(statusEffect)) {
-                    active_status_effects.replace(set.getKey(), set.getValue(), statusEffect.getNum_of_turns_exists());
-                }
-            }
-        } else {
-            active_status_effects.put(statusEffect, statusEffect.getNum_of_turns_exists());
+        boolean already_affected = active_status_effects.put(statusEffect, statusEffect.getNum_of_turns_exists()) != null;
+        if (already_affected) {
+            System.out.println(this.name + "'s " + statusEffect.getName() + " will last longer.");
+            return;
         }
 
         if (statusEffect.getType() == StatusEffectType.STATIC_PLUS) {               // Set level to this for x turns
@@ -747,23 +743,13 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     public Armour return_levelled_armour_item() {
-        Armour armour = null;
         int max_defence_rating = (int) Math.floor(this.getLevel().getStat_level()/10+5);
-        do {
-            armour = db_.return_random_armour_item();
-        } while (armour.getDefence_rating() > max_defence_rating);
-
-        return armour;
+        return db_.return_random_armour_up_to(max_defence_rating);
     }
 
     public Weapon return_levelled_weapon_item() {
-        Weapon weapon = null;
         int max_damage_rating = (int) Math.floor(this.getLevel().getStat_level()/10+5);
-        do {
-            weapon = db_.return_random_weapon();
-        } while (weapon.getMax_damage() > max_damage_rating);
-
-        return weapon;
+        return db_.return_random_weapon_up_to(max_damage_rating);
     }
 
     /**
@@ -887,8 +873,8 @@ public class Character implements Combat, java.io.Serializable  {
         Weapon weapon = equipped_weapon;
         StatusEffect statusEffect = null;
 
-        int damage = weapon.getAttackDamage()
-                + attacker.roll_stat(attacker.getStrength().getStat_level()/2)
+        int damage = weapon.roll_damage()
+                + attacker.strength_modifier()
                 - (ignores_defence ? 0 : defender.roll_stat(defender.getDefence().getStat_level()/2));
 
         System.out.println(StyleHelper.attack_message(attacker.getName() + attack_text(attack_type, attacker, defender)));
@@ -898,7 +884,7 @@ public class Character implements Combat, java.io.Serializable  {
             int bonus_damage = roll_bonus_damage(attack_type);
             damage += bonus_damage;
 
-            if (bonus_damage > 0 && d1.chance_roll() < 0.3) {   // Basic attacks have no bonus or status effect
+            if (bonus_damage > 0 && d1.happens(Gamble.STATUS_EFFECT, 0.3)) {   // Basic attacks have no bonus or status effect
                 statusEffect = attack_type.getStatusEffect();
             }
         }
@@ -930,6 +916,11 @@ public class Character implements Combat, java.io.Serializable  {
             this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
         }
     }
+
+    /**
+     * Added to the damage of every attack. One more for every 4 points of strength
+     */
+    int strength_modifier() { return (getStrength().getStat_level() + 2) / 4; }
 
     private void deal_damage(Character attacker, Character defender, int damage) {
         if (damage <= 0) {

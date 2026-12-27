@@ -1,0 +1,19 @@
+package com.company;
+
+/**
+ * Everything in a fight that either happens or doesn't, depending on a roll (see Dice.happens)
+ */
+public enum Gamble {
+    MISS,                       // Any attack, by either side
+    CRITICAL_HIT,               // On somebody off balance
+    GUARD_HOLDS,                // When the player blocks a heavy attack
+    ENEMY_FALLS_FOR_FEINT,
+    ESCAPE,                     // When the player flees
+    LASH_OUT,                   // An enemy that seemed safe attacks
+    RECOGNISE_RACE,
+    RECOGNISE_SIZE,
+    READ_ENEMY,                 // With Combat Profile
+    STATUS_EFFECT,              // From a special ability that has one
+    ENEMY_HEALS,
+    ENEMY_RUNS_AWAY
+}

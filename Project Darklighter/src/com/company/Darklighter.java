@@ -75,6 +75,10 @@ public class Darklighter  implements java.io.Serializable{
 
             if (!selection.isEmpty()) {
 
+                room_number = 1;                    // Nothing carries over from the last run
+                enemies_killed = 0;
+                rooms_encountered = 0;
+
                 player = new Player(selection, "Human");
                 dungeon = new Dungeon(player);
                 Room first_room = dungeon.get_room(room_number);
@@ -159,6 +163,10 @@ public class Darklighter  implements java.io.Serializable{
                     Thread.sleep(2500);
                     IO.enter_continue();
                     System.out.println("\n\n");
+                    break;
+                case "p":
+                    IO.pick_up_items();                                     // Pick up items on this tile
+                    IO.enter_continue();
                     break;
                 case "f":
                     IO.open_alchemy_crafting();

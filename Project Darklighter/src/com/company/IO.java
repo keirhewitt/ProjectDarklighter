@@ -417,6 +417,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
         System.out.println("Inventory:");
         System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
+        System.out.println("Pick up:");
+        System.out.println(StyleHelper.YELLOW+"    'p'"+StyleHelper.RESET);
         System.out.println("Alchemy:");
         System.out.println(StyleHelper.YELLOW+"    'f'"+StyleHelper.RESET);
 
@@ -882,7 +884,6 @@ public final class IO  implements java.io.Serializable{
     public static boolean absorbs(Item item, Item liquid) {
         if (item.has_item_type(ItemType.ABSORBS)) {
             item.soak(liquid);
-            System.out.println("You soak " + item.getName() + " with " + liquid.getName() + ".");
             return true;
         }
         return false;
@@ -1071,15 +1072,107 @@ public final class IO  implements java.io.Serializable{
         }
     }
 
+    /**
+     * Name of an item, including how many there are
+     */
+    public static String item_label(Item item) {
+        return StyleHelper.style(item.getName(), StyleHelper.BLUE)
+                + (item.getQuantity() > 1 ? " x" + item.getQuantity() : "");
+    }
+
+    /**
+     * Drops the item (or the whole stack) on the tile the player is standing on
+     */
     private static void drop_item(Item item) {
-        if (confirm_action("Are you sure you want to drop " +StyleHelper.BLUE+ item.getName() +StyleHelper.RESET+"?")) {
-            Darklighter.player.remove_from_inventory(item);
+        if (confirm_action("Are you sure you want to drop " + item_label(item) + "?")) {
+            let_go(item);
+            leave_on_ground(item);
+            System.out.println("You drop " + item_label(item) + " on the ground.");
         }
     }
 
+    /**
+     * Throws one of the item in a direction, lighter items go further
+     */
     private static void throw_item(Item item) {
-        System.out.println("Yeet it");
+        System.out.print("Throw it which way? ('w','a','s','d', or 'e' to keep it) > ");
+        String direction = readLine().trim().toLowerCase();
+        while (!direction.matches("[wasde]")) {
+            System.out.print("Please enter 'w','a','s','d' or 'e' > ");
+            direction = readLine().trim().toLowerCase();
+        }
+        if (direction.equals("e")) {
+            return;
+        }
+
+        Player player = Darklighter.player;
+        Room room = player.getCurrent_room();
+        int move_x = direction.equals("w") ? -1 : direction.equals("s") ? 1 : 0;
+        int move_y = direction.equals("a") ? -1 : direction.equals("d") ? 1 : 0;
+        int max = item.getWeight() < 1 ? 3 : item.getWeight() < 3 ? 2 : 1;
+
+        Item thrown = item;
+        if (item.getQuantity() > 1) {
+            thrown = item.split_one();
+        } else {
+            let_go(item);
+        }
+
+        int distance = room.throw_distance(player.getCurrent_pos_x(), player.getCurrent_pos_y(), move_x, move_y, max);
+        boolean landed = room.place_item(thrown,
+                player.getCurrent_pos_x() + move_x * distance,
+                player.getCurrent_pos_y() + move_y * distance);
+
+        if (!landed) {
+            System.out.println(item_label(thrown) + " splashes into the river and is swept away.");
+        } else if (distance == 0) {
+            System.out.println(item_label(thrown) + " hits the wall and falls at your feet.");
+        } else {
+            System.out.println(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
+        }
+    }
+
+    /**
+     * Takes the item off the player completely, including if it's equipped
+     */
+    private static void let_go(Item item) {
+        while (Darklighter.player.isEquipped(item)) {           // The same weapon could be in both hands
+            unequip_item(item);
+        }
         Darklighter.player.remove_from_inventory(item);
+    }
+
+    /**
+     * Pick up something from the tile the player is standing on, asks which if there is more than one
+     */
+    public static void pick_up_items() {
+        Player player = Darklighter.player;
+        List<Item> here = player.getCurrent_room().items_at(player.getCurrent_pos_x(), player.getCurrent_pos_y());
+
+        if (here.isEmpty()) {
+            System.out.println("There is nothing here to pick up.");
+            return;
+        }
+
+        List<Item> chosen = new ArrayList<>(here);
+        if (here.size() > 1) {
+            List<String> options = new ArrayList<>();
+            for (Item item : here) { options.add(item_label(item)); }
+            options.add("Everything");
+
+            System.out.println("What would you like to pick up?");
+            print_menu(options.toArray(new String[0]));
+            int choice = read_choice(options.size());
+            if (choice <= here.size()) {
+                chosen = Collections.singletonList(here.get(choice - 1));
+            }
+        }
+
+        for (Item item : chosen) {
+            if (player.add_to_inventory(item)) {                // Stays on the ground if there's no space
+                here.remove(item);
+            }
+        }
     }
 
     private static void unequip_item(Item item) {
@@ -1215,7 +1308,7 @@ public final class IO  implements java.io.Serializable{
                 drop_item(item);
                 break;
             case 5:
-                System.out.println("**throw");
+                throw_item(item);
                 break;
         }
     }
@@ -1323,12 +1416,20 @@ public final class IO  implements java.io.Serializable{
 
         if (read_yes_no()) {
             System.out.println();
-            Darklighter.player.add_to_inventory(item);
+            if (!Darklighter.player.add_to_inventory(item)) {
+                leave_on_ground(item);
+            }
             System.out.println();
         }
         else {
             System.out.println("You move on from this item, leaving it to gather dust..");
+            leave_on_ground(item);
         }
+    }
+
+    private static void leave_on_ground(Item item) {
+        Player player = Darklighter.player;
+        player.getCurrent_room().place_item(item, player.getCurrent_pos_x(), player.getCurrent_pos_y());
     }
 
 

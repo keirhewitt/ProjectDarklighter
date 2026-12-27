@@ -342,7 +342,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     @Override
     public boolean remove_from_inventory(Item item) {
         if (is_in_inventory(item)) {
-            getInventory().return_inventory().remove(item);
+            getInventory().remove_item(item);
             return true;
         }
         return false;

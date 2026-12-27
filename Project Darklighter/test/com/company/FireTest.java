@@ -364,13 +364,12 @@ class FireTest extends GameTest {
 
     @Test
     void an_enemy_killed_by_fire_ends_the_fight_and_counts_as_a_kill() throws Exception {
-        String flee = "4";                              // Does nothing yet, so only the fire can hurt the rat
         int enough_to_survive_the_rat = 100;
         Enemy rat = rat();
         set_full_health(rat, Room.FIRE_DAMAGE);
         set_full_health(player, enough_to_survive_the_rat);
         place(lit(cloth()), players_tile());
-        type(flee);                                     // Only asked for if the player gets the first turn
+        type(FEINT);                                    // So only the fire can hurt the rat
 
         Darklighter.fight(player, rat);
 

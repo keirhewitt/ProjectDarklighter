@@ -14,7 +14,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 ---
 # Build order
 
-**Suggested path:** step 1 (done), then fire from step 3 (done), then the event log from step 5 (done). That shows whether the sandbox is fun before investing in religions and economies, which need a world with things happening in it to react to.
+**Suggested path:** step 1 (done), then fire from step 3 (done), then the event log from step 5 (done), then the rest of step 4. That shows whether the sandbox is fun before investing in religions and economies, which need a world with things happening in it to react to.
 
 ## 1. Rooms that remember
 - [x] Items stay on the tile where they are dropped
@@ -45,8 +45,27 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 > Example to aim for: throw a lit torch at an enemy standing on oil-soaked cloth, and lose the loot you wanted to the fire.
 
 ## 4. Enemies who live in the world
-- [ ] *Start with:* creating the enemy when the room is made, and dropping its inventory when it dies
-- [ ] One or two traits each: greedy, cowardly, devout...
+- [x] *Start with:* creating the enemy when the room is made, and dropping its inventory when it dies
+- [x] Enemies are shown on the map (`E`), and fire hurts them where they stand
+- [ ] Thrown items stop at an enemy instead of flying past
+- [ ] Enemies move around the room
+- [x] Enemies show their next move in a fight, so the player can block, feint, heal or flee at the right time
+- [x] Special abilities can be used once per fight, with a standard attack that never runs out
+- [x] Every attack can miss: Attack is accuracy, and Dexterity avoids it
+- [ ] Use the room in a fight: throw oil, torches and other items
+- [x] Traits (race, size, weapon, armour) change how enemies fight, without ever being explained
+- [x] Intelligence gives a chance to recognise an enemy's race and size, and to tell feints from real strikes
+- [ ] Resistances exist on every character but nothing uses them yet, they could depend on race
+- [ ] Traits change more than fighting: what they carry, how they move, who they get along with
+- [ ] **Next:** Enemies learn from the player's last few moves, so no single answer always works. Always a gamble,
+      hinted at but never explained, and forgotten if the player mixes things up. Start with intelligence and strength:
+  - [ ] Intelligence: feints fool them less often, and they fake a heavy attack if the player always blocks them
+  - [ ] Strength: likelier to break the guard of a player who blocks a lot
+  - [ ] Dexterity: likelier to dodge an attack that keeps being repeated
+  - [ ] Initiative: likelier to attack a player who heals at predictable times
+- [ ] An enemy that sees through a feint could act first, like one that lands a feint does
+- [ ] Check how fast enemies level up per room, as ones 4 levels above the player usually win
+- [ ] Personalities the player can't see: greedy, cowardly, devout...
 - [ ] Enemies flee to another room, and come back later with a grudge, still wounded
 
 ## 5. Event log
@@ -73,8 +92,12 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] A new game started in the room you died in
 - [x] Saving crashed the game, and loading never found the save
 - [x] "Rooms encountered" always showed 0, as nothing added to it
-- [ ] Enemies below 20% health always heal or flee, never attack (`< 52` in `Enemy.roll_combat_choice()` looks like it should be `< 0.52`)
-- [ ] Fleeing from combat isn't built yet (it prints "Test Later")
+- [x] Enemies gained 8 levels per room, and levelling up gave the player nothing
+- [x] Enemies below 20% health always healed or fled, and never attacked
+- [x] Fleeing from combat wasn't built yet
+- [ ] **Next:** `Dice.manualDiceRollBetween` never rolls its highest number, so starting stats stop at 9 instead of 10.
+      Enemy health adds 1 to make up for it, so remove that at the same time
+- [ ] Some enemy names have a stray space, as in "Fox , Knight of Solace Harbor", and "throws a punch !" does too
 - [ ] The boss room isn't built yet, and the player can't move in it
 - [ ] The Sphinx encounter isn't built yet, and the bridge gives a new encounter every time
-- [ ] Debug text still shows: the "Healing items" list, and the lines after crafting
+- [ ] Debug text still shows: the lines after crafting (the "Healing items" list is gone)

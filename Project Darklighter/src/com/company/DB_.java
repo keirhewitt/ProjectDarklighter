@@ -231,8 +231,6 @@ public class DB_  implements java.io.Serializable {
                 .stream()
                 .filter(item -> item.getHealingAmount() > 0)
                 .toList();
-        System.out.println("Healing items");
-        System.out.println(healing_values.toString());
         assert !healing_values.isEmpty();
 
         return new Item(pick_random(healing_values));

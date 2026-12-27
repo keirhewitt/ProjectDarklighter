@@ -1,8 +1,11 @@
 package com.company;
 
+import com.company.Fight.EnemyMove;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -14,8 +17,23 @@ import java.util.Map;
  */
 public class Enemy extends Character implements InventoryManagement, java.io.Serializable {
 
+    // Before growing with the room they are in. The player starts with 15
+    static final int LEAST_HEALTH = 12;
+    static final int MOST_HEALTH = 18;
+
+    private static final double WEAPON_CHANCE = 0.60;                   // Rolled twice, so 84% of enemies have one
+
+    // Each turn, if they aren't healing. Their traits change these
+    private static final double FLEE_CHANCE_WOUNDED = 0.05;             // At 60% health or less
+    private static final double FLEE_CHANCE_BADLY_WOUNDED = 0.10;       // At 40% health or less
+    private static final double FLEE_CHANCE_NEARLY_DEAD = 0.20;         // Below 20% health
+
     private Dice d1 = new Dice();
     private int xp;
+    private Trait race = Trait.HUMAN;
+    private Trait size = Trait.MEDIUM;
+    private boolean race_known = false;                 // By the player
+    private boolean size_known = false;
     private ArrayList<Ability> possible_attacks=new ArrayList<>();
 
     public Enemy(String name, String type, int xp, int level) {
@@ -29,20 +47,60 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
     public Enemy(String name, String type, Character player, int room) {
         super(name, type);
-        super.getAttack().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getDefence().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getStrength().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getDexterity().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getFaith().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getInitiative().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getIntelligence().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getMaxHealth().setStat_level(d1.manualDiceRollBetween((room*10)-7, room*10));
-        super.getHealth().setStat_level(getMaxHealth().getStat_level());
+        getMaxHealth().setStat_level(d1.manualDiceRollBetween(LEAST_HEALTH, MOST_HEALTH + 1));     // Never rolls the highest number
+        grow(room - 1);                                                     // One level for each room
         super.setLevel(calculate_level());
         this.xp = calculate_xp_reward();
         setInventory(10);
         populate_inventory();
         populate_inventory();
+    }
+
+    public void set_looks(Trait race, Trait size) {
+        this.race = race;
+        this.size = size;
+        setType(race.getLooks());
+    }
+
+    /**
+     * Everything the player can see that changes how this enemy fights
+     */
+    public List<Trait> getTraits() {
+        List<Trait> traits = new ArrayList<>(List.of(race, size));
+        switch (getEquipped_weapon().getAttack_style()) {
+            case STAB:  traits.add(Trait.STABBING_WEAPON); break;
+            case SLASH: traits.add(Trait.SLASHING_WEAPON); break;
+            case CRUSH: traits.add(Trait.CRUSHING_WEAPON); break;
+            default:    break;
+        }
+        if (getChestArmour() != null || getHeadArmour() != null) {
+            traits.add(Trait.ARMOUR);
+        }
+        return traits;
+    }
+
+    public double liking_for(EnemyMove move) {
+        double liking = 1;
+        for (Trait trait : getTraits()) { liking *= trait.liking_for(move); }
+        return liking;
+    }
+
+    public boolean is_race_known() { return race_known; }
+
+    public boolean is_size_known() { return size_known; }
+
+    public void reveal_race() { race_known = true; }
+
+    public void reveal_size() { size_known = true; }
+
+    /**
+     * What the player knows about this enemy, i.e. "small goblin"
+     */
+    public String looks() {
+        if (race_known && size_known) { return (size.getLooks() + " " + race.getLooks()).trim(); }
+        if (race_known) { return race.getLooks() + ", size unknown"; }
+        if (size_known) { return (size == Trait.MEDIUM ? "average size" : size.getLooks()) + ", race unknown"; }
+        return "unknown";
     }
 
     public int getXpReward() { return xp; }
@@ -76,7 +134,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
                 <= (int)getMaxHealth().getStat_level() * 0.6) {
             if (d1.chance_roll() < 0.20) {
                 choice = 2;         // Heal
-            } else if (d1.chance_roll() < 0.23) {
+            } else if (d1.chance_roll() < FLEE_CHANCE_WOUNDED * liking_for(EnemyMove.FLEE)) {
                 choice = 3;         // Flee
             } else {
                 choice = 1;
@@ -89,7 +147,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
                 <= (int)getMaxHealth().getStat_level() * 0.4) {
             if (d1.chance_roll() < 0.35) {
                 choice = 2;         // Heal
-            } else if (d1.chance_roll() < 0.40) {
+            } else if (d1.chance_roll() < FLEE_CHANCE_BADLY_WOUNDED * liking_for(EnemyMove.FLEE)) {
                 choice = 3;         // Flee
             } else {
                 choice = 1;
@@ -98,7 +156,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
         } else {
             if (d1.chance_roll() < 0.45) {
                 choice = 2;         // Heal
-            } else if (d1.chance_roll() < 52) {
+            } else if (d1.chance_roll() < FLEE_CHANCE_NEARLY_DEAD * liking_for(EnemyMove.FLEE)) {
                 choice = 3;         // Flee
             } else {
                 choice = 1;
@@ -168,7 +226,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
                 equipChestArmour(loot_armour);
             }
         }
-        if (weapon_chance < 0.30) {
+        if (weapon_chance < WEAPON_CHANCE) {
             Weapon loot_weapon = return_levelled_weapon_item();
             add_to_inventory(loot_weapon);
             setEquipped_weapon(loot_weapon);

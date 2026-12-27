@@ -3,9 +3,15 @@ package com.company;
 public class Encounter implements java.io.Serializable {
 
     private final DB_ db_  = new DB_();
+    private final Dice d1 = new Dice();
 
     public Enemy generate_enemy(Player player, int room) {
-        return new Enemy(db_.generate_enemy_name(), "Human", player, room);
+        Trait race = Trait.RACES[d1.manualDiceRoll(Trait.RACES.length) - 1];
+        Trait size = Trait.SIZES[d1.manualDiceRoll(Trait.SIZES.length) - 1];
+
+        Enemy enemy = new Enemy(db_.generate_enemy_name(), race.getLooks(), player, room);
+        enemy.set_looks(race, size);
+        return enemy;
     }
 
     public Item generate_valuable_item() {

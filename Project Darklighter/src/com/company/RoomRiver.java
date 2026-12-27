@@ -131,7 +131,7 @@ public class RoomRiver extends Room {
         if (player_here) {
             System.out.print("< "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" > ");
         } else if (x == 3 && y == 3) {
-            System.out.print("| " + alt_tiles[x][y] + " | ");
+            System.out.print("| " + tile_symbol(x, y, alt_tiles[x][y]) + " | ");
         } else {
             System.out.print("< " + tile_symbol(x, y, alt_tiles[x][y]) + " > ");
         }

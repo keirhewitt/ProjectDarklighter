@@ -4,6 +4,8 @@ import java.util.Arrays;
 
 public class Item implements java.io.Serializable, Cloneable {
 
+    public static final int TURNS_TO_BURN = 3;      // How long something lasts once it's on fire
+
     private String name;
     private String name_soaked;     // Name when item is soaked with Formula/liquid
     private String name_oiled;      // Name when oiled (Armour + Weapons)
@@ -21,9 +23,10 @@ public class Item implements java.io.Serializable, Cloneable {
 
     private String writings = "";           // If anything has been written on this
     private boolean soaked = false;         // Check if item has been soaked
-    private boolean too_wet_to_burn = false; // Soaked with something that isn't oil
+    private boolean soaked_in_oil = false;  // Burns, even if it normally wouldn't
     private boolean contains_formula = false; // Check if item contains formula
     public boolean alight = false;          // Item on fire?
+    private int turns_left_to_burn = TURNS_TO_BURN;
 
 
     // This will increment by 1 for every Item created
@@ -100,8 +103,11 @@ public class Item implements java.io.Serializable, Cloneable {
             soaked=true;
             // If this has been soaked with anything
 
-            // Anything but oil stops this from being FUEL until it dries
-            too_wet_to_burn = !liquid.getName().equalsIgnoreCase("oil");
+            // Oil makes anything FUEL, any other liquid stops it from being FUEL until it dries
+            soaked_in_oil = liquid.real_name().equalsIgnoreCase("oil");
+            if (!soaked_in_oil) {
+                extinguish();
+            }
 
             this.weight=weight*1.3;         // Increase weight of item
             // Return weight of item + weight of liquid
@@ -113,8 +119,27 @@ public class Item implements java.io.Serializable, Cloneable {
     public void dry(Item item) {
         if (this.soaked) {
             this.soaked = false;
-            this.too_wet_to_burn = false;
+            this.soaked_in_oil = false;
         }
+    }
+
+    /**
+     * Can this be set on fire? Not if it's already burning, or too wet
+     */
+    public boolean can_catch_fire() {
+        return has_item_type(ItemType.FUEL) && !alight;
+    }
+
+    /**
+     * Burns for one turn. Things made to hold a flame (torches, candles) don't burn away
+     * @return - true if there is nothing left of it
+     */
+    public boolean burn() {
+        if (!alight || has_item_type(ItemType.FLAME)) {
+            return false;
+        }
+        turns_left_to_burn -= 1;
+        return turns_left_to_burn <= 0;
     }
 
     public void write_on(String note) {
@@ -129,8 +154,8 @@ public class Item implements java.io.Serializable, Cloneable {
      * @return
      */
     public boolean has_item_type(ItemType it) {
-        if (it == ItemType.FUEL && too_wet_to_burn) {
-            return false;
+        if (it == ItemType.FUEL && soaked) {
+            return soaked_in_oil;
         }
         if (Arrays.asList(itemType).contains(it)) {
             return true;
@@ -148,12 +173,12 @@ public class Item implements java.io.Serializable, Cloneable {
                 return "? ? ?";
             }
         } else {
-            if (soaked) {
-                return name_soaked;
-            } else if (contains_formula) {
-                return name_oiled;
-            } else if (alight) {
+            if (alight) {
                 return name_alight;
+            } else if (soaked_in_oil || contains_formula) {
+                return name_oiled;
+            } else if (soaked) {
+                return name_soaked;
             }
         }
         return name;

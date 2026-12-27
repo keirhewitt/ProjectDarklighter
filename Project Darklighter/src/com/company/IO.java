@@ -842,14 +842,14 @@ public final class IO  implements java.io.Serializable{
         if (item.has_item_type(ItemType.SPLITS)) {
             if (item.getName().equals("Cloth") || item.getName().equals("Bandage")) {
                 Item rags = new Item("Rags","Torn and used cloth rag.", 0.0012, 2, false, 0,
-                        new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS,ItemType.WRITABLE});
+                        new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS,ItemType.FUEL});
                 Darklighter.player.getInventory().replace_with(rags, item);
                 Darklighter.player.add_to_inventory(rags);
                 System.out.println("You cut " + item.getName() + " into rags.");
                 return true;
             } else if (item.getName().equals("Tunic")) {
                 Item rags = new Item("Rags","Torn and used cloth rag.", 0.0012, 2, false, 0,
-                        new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS,ItemType.WRITABLE});
+                        new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS,ItemType.FUEL});
                 Darklighter.player.getInventory().replace_with(rags, item);
                 Darklighter.player.add_to_inventory(rags);
                 Darklighter.player.add_to_inventory(rags);
@@ -858,7 +858,7 @@ public final class IO  implements java.io.Serializable{
                 return true;
             } else if (item.getName().equals("Rags")) {
                 Item torn_cloth_strands = new Item("Torn cloth strands","Ripped from a larger thread.", 0.0004, 3, false, 0,
-                        new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS});
+                        new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS,ItemType.FUEL});
                 Darklighter.player.getInventory().replace_with(torn_cloth_strands, item);
                 Darklighter.player.add_to_inventory(torn_cloth_strands);
                 Darklighter.player.add_to_inventory(torn_cloth_strands);

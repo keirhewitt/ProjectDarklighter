@@ -6,12 +6,12 @@ public class ItemDefinitions {
                 "Rags",
                 new Item("Rags", "Sufficient for a desparate situation.",0.11,
                         6, true,3,
-                        new ItemType[]{ ItemType.ABSORBS, ItemType.WRITABLE, ItemType.SPLITS, ItemType.POUCH })
+                        new ItemType[]{ ItemType.FUEL,ItemType.ABSORBS, ItemType.WRITABLE, ItemType.SPLITS, ItemType.POUCH })
         );
         DB_.registerItem(
                 "Bandage",
                 new Item("Bandage", "Simple bandage for healing wounds", 0.12,
-                        20, true, 3,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.SPLITS,ItemType.POUCH})
+                        20, true, 3,new ItemType[]{ItemType.FUEL,ItemType.ABSORBS,ItemType.WRITABLE,ItemType.SPLITS,ItemType.POUCH})
         );
         DB_.registerItem(
                 "Salve",
@@ -21,7 +21,7 @@ public class ItemDefinitions {
         DB_.registerItem(
                 "Tourniquet",
                 new Item("Tourniquet", "Provides more healing than a common bandage", 0.18,
-                        28, true, 6,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.POUCH})
+                        28, true, 6,new ItemType[]{ItemType.FUEL,ItemType.ABSORBS,ItemType.WRITABLE,ItemType.POUCH})
         );
         DB_.registerItem(
                 "Sage",
@@ -42,7 +42,7 @@ public class ItemDefinitions {
         DB_.registerItem(
                 "Warrant",
                 new Item("Royal Warrant", "The Baron hereby declares, the party in possession of this warrant is to be granted a temporary easement within (certain place)",
-                        0.03, 160, false, 0,new ItemType[]{ItemType.PAPYRUS,ItemType.WRITABLE,ItemType.SPLITS})
+                        0.03, 160, false, 0,new ItemType[]{ItemType.FUEL,ItemType.PAPYRUS,ItemType.WRITABLE,ItemType.SPLITS})
         );
         DB_.registerItem(
                 "Antique Plate",
@@ -67,7 +67,7 @@ public class ItemDefinitions {
         DB_.registerItem(
                 "Stitched Cloth",
                 new Item("Stitched Vicuna Cloth", "Extremely rare cloth, sought after by even the richest of individuals",
-                        0.05, 300, false, 0,new ItemType[]{ItemType.ABSORBS,ItemType.WRITABLE,ItemType.POUCH})
+                        0.05, 300, false, 0,new ItemType[]{ItemType.FUEL,ItemType.ABSORBS,ItemType.WRITABLE,ItemType.POUCH})
         );
         DB_.registerItem(
                 "Gniousch Wine",
@@ -89,13 +89,15 @@ public class ItemDefinitions {
         DB_.registerNormalItem(new Item("Vial","Glass vial for holding liquid solution samples.", 0.12,
                 12, false, 0,new ItemType[]{ItemType.CONTAINER,ItemType.SPLITS}));
         DB_.registerNormalItem(new Item("Scrap of Paper","Mostly for scribbling notes.", 0.004,
-                5, false, 0,new ItemType[]{ItemType.PAPYRUS,ItemType.WRITABLE,ItemType.SPLITS}));
+                5, false, 0,new ItemType[]{ItemType.FUEL,ItemType.PAPYRUS,ItemType.WRITABLE,ItemType.SPLITS}));
         DB_.registerNormalItem(new Item("Cloth","Used widely for common clothing and washing, also for lining " +
                 "armoured plates.", 0.002, 14, false, 0,new ItemType[]{ItemType.SPLITS,ItemType.ABSORBS,ItemType.WRITABLE,ItemType.FUEL}));
         DB_.registerNormalItem(new Item("Dull Knife","A used knife with a dulled edge, still capable of cutting " +
                 "relatively fragile items", 0.21, 3, false, 0, new ItemType[]{ItemType.CUTTER}));
         DB_.registerNormalItem(new Item("Tea","A small, metallic container of tea leaves.", 0.09,
                 20, false, 0,new ItemType[]{ItemType.SOAKS}));
+        DB_.registerNormalItem(new Item("Oil","A flask of lamp oil. Whatever soaks it up will burn.", 0.3,
+                16, false, 0,new ItemType[]{ItemType.SOAKS,ItemType.FUEL}));
         DB_.registerNormalItem(new Item("Fork","What's a fork doing here?",0.093,
                 2, false, 0,new ItemType[]{ItemType.CUTTER}));
         DB_.registerNormalItem(new Item("Wooden Bowl","Belongs in a kitchen.", 0.11,
@@ -107,13 +109,13 @@ public class ItemDefinitions {
         DB_.registerNormalItem(new Item("Hammer","For bending and shaping metal",1.4,
                 23, false, 0,new ItemType[]{ItemType.HITS}));
         DB_.registerNormalItem(new Item("Basket","Accessible storage, or for decoration.",1.1,
-                22, false, 0,new ItemType[]{ItemType.POUCH,ItemType.SPLITS}));
+                22, false, 0,new ItemType[]{ItemType.FUEL,ItemType.POUCH,ItemType.SPLITS}));
         DB_.registerNormalItem(new Item("Candlestick","This won't provide too much light, better to get a torch for exploring ruins.",0.084,
                 4, false, 0,new ItemType[]{ItemType.FLAME,ItemType.FUEL}));
         DB_.registerNormalItem(new Item("Torch","Emanates a large glow, lighting up your immediate surroundings.", 0.14,
                 20, false, 0,new ItemType[]{ItemType.FLAME,ItemType.FUEL}));
         DB_.registerNormalItem(new Item("Quill", "Writing tool made from a moulted flight feather, some surfaces can be written on, and perhaps there are things better remembered.", 0.085,
-                26, false, 0, new ItemType[]{ItemType.WRITES,ItemType.SPLITS}));
+                26, false, 0, new ItemType[]{ItemType.FUEL,ItemType.WRITES,ItemType.SPLITS}));
         DB_.registerNormalItem(new Item("Inkwell","small jar made of pewter, used for holding ink in a place convenient for the person who is writing.",0.011,
                 31, false, 0, new ItemType[]{ItemType.SOAKS,ItemType.CONTAINER}));
 

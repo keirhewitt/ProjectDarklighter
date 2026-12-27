@@ -3,7 +3,7 @@ package com.company;
 /**
  * Abilities will be available to the player if they meet the stat requirement
  */
-public class Ability {
+public class Ability implements java.io.Serializable {
 
     private Stat stat;                              // What Stat the Ability requires to use
     private int stat_requirement;                   // The above Stat requirement level to use Ability

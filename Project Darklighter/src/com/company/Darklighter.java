@@ -48,8 +48,7 @@ public class Darklighter  implements java.io.Serializable{
                     status = true;
                     break;
                 case "2":
-                    loadGame();
-                    status = true;
+                    status = loadGame();
                     break;
                 case "3":
                     //settings();
@@ -96,22 +95,36 @@ public class Darklighter  implements java.io.Serializable{
 
     }
 
-    public static void loadGame() throws IOException, InterruptedException {
-        player = player_load();
-        if (player != null) {
-            System.out.println("Game state loaded.");
-            System.out.println();
-            System.out.println();
-            System.out.println();
-            Thread.sleep(2500);
-            System.out.println("Welcome, " +StyleHelper.BLUE + player.getName()+StyleHelper.RESET);
-            Thread.sleep(3000);
-            IO.clear_screen();
-            game_loop(false);
-        } else {
-            System.out.println("Could not load player info. Exiting...");
-            System.exit(0);
+    /**
+     * Carries on from the last save
+     * @return - false if there was nothing to load, so the player can choose something else
+     */
+    public static boolean loadGame() throws IOException, InterruptedException {
+        if (!SaveGame.exists()) {
+            System.out.println("There is no saved game to load.");
+            IO.enter_continue();
+            return false;
         }
+
+        System.out.println("Loading game state....");
+        try {
+            SaveGame.load();
+        } catch (IOException | ClassNotFoundException | ClassCastException e) {
+            System.out.println("Your saved game could not be loaded, it may be from an older version of the game. (" + e + ")");
+            IO.enter_continue();
+            return false;
+        }
+
+        System.out.println("Game state loaded.");
+        System.out.println();
+        System.out.println();
+        System.out.println();
+        Thread.sleep(2500);
+        System.out.println("Welcome, " +StyleHelper.BLUE + player.getName()+StyleHelper.RESET);
+        Thread.sleep(3000);
+        IO.clear_screen();
+        game_loop(false);
+        return true;
     }
 
     public static void game_loop(boolean new_game) throws InterruptedException, IOException {
@@ -156,7 +169,8 @@ public class Darklighter  implements java.io.Serializable{
                     IO.show_player_inventory(player);                       // Show player inventory
                     break;
                 case "q":
-                    IO.player_quit();                                       // Quits the game
+                    IO.player_quit();                                       // Quits the game, unless saving fails
+                    break;
                 case "e":
                     System.out.println();
                     System.out.println(player.getCurrent_room());           // Prints current room object
@@ -390,47 +404,6 @@ public class Darklighter  implements java.io.Serializable{
             }
         }
 
-    }
-
-    // Serializes all player data
-    public static void player_save() throws IOException {
-
-        try {
-            File the_file = File.createTempFile("save_data", ".ser", new File("/save_game"));
-            FileOutputStream f_out = new FileOutputStream(the_file.getAbsolutePath());
-            ObjectOutputStream o_out = new ObjectOutputStream(f_out);
-            o_out.writeObject(player);
-            o_out.close();
-            f_out.close();
-            System.out.println("Game state saved.");
-        } catch (FileNotFoundException fe) {
-            File new_dir = new File("save_game");
-            new_dir.mkdir();
-            new_dir.createNewFile();
-            player_save();
-        } catch (IOException e) {
-            File new_dir = new File("save_game");
-            new_dir.mkdir();
-            new_dir.createNewFile();
-            player_save();
-        }
-        System.exit(0);
-    }
-
-
-    // Deserializes player data to load into the game
-    public static Player player_load() {
-        Player p = null;
-        System.out.println("Loading game state....");
-
-        try {
-            FileInputStream fin = new FileInputStream("player.ser");
-            ObjectInputStream oin = new ObjectInputStream(fin);
-            p = (Player) oin.readObject();
-        } catch (IOException | ClassNotFoundException e) {
-            e.printStackTrace();
-        }
-        return p;
     }
 
 }

@@ -194,8 +194,13 @@ public class Darklighter  implements java.io.Serializable{
 
     /**
      * Called after the player moves, starts whatever is on the tile they are now on
+     * Items lying on a door or encounter are offered first, as the player may not be on this tile afterwards
      */
     private static void process_tile() throws IOException, InterruptedException {
+        if (player.on_interactive_tile()) {
+            IO.offer_items_here();
+        }
+
         if (player.is_encounter()) {
             create_encounter();
         } else if (player.at_previous_door()) {

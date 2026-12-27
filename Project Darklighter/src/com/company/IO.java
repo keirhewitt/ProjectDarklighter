@@ -1143,6 +1143,21 @@ public final class IO  implements java.io.Serializable{
     }
 
     /**
+     * Asks if the player wants to pick up what's on this tile, does nothing if the tile is empty
+     */
+    public static void offer_items_here() {
+        Player player = Darklighter.player;
+        List<String> names = new ArrayList<>();
+        for (Item item : player.getCurrent_room().items_at(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
+            names.add(item_label(item));
+        }
+
+        if (!names.isEmpty() && confirm_action("On the ground: " + String.join(", ", names) + ". Pick up?")) {
+            pick_up_items();
+        }
+    }
+
+    /**
      * Pick up something from the tile the player is standing on, asks which if there is more than one
      */
     public static void pick_up_items() {

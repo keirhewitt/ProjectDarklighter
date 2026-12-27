@@ -147,6 +147,13 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     }
 
     /**
+     * Checks if anything happens on the Player's current tile (i.e. a door or encounter)
+     */
+    public boolean on_interactive_tile() {
+        return current_room.check_tile(current_pos_x, current_pos_y) != 0;
+    }
+
+    /**
      * Checks if the Player's current tile is a door
      * @return true if door (2) false if not (0 or 1)
      */

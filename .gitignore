@@ -11,3 +11,5 @@ out/
 ProjectDarklighter/out
 ProjectDarklighter/ProjectInfo.md
 .idea
+save_game/
+target/

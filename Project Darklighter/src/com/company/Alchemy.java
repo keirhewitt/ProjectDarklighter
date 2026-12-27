@@ -3,7 +3,7 @@ package com.company;
 import java.util.ArrayList;
 import java.util.Arrays;
 
-public class Alchemy {
+public class Alchemy implements java.io.Serializable {
 
     private ArrayList<Formula> known_recipes = new ArrayList<>();
     private ArrayList<Formula> unknown_recipes = new ArrayList<>();

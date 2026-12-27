@@ -4,7 +4,7 @@ package com.company;
  * Characters will have HashMap's of Debuffs <Debuff, Integer> => Debuff, Num of turns affected
  * These HashMaps will be called every combat loop and the Num of turns affected will be reduced each time
  */
-public class StatusEffect {
+public class StatusEffect implements java.io.Serializable {
 
     private String name;     // Minus, plus, static - What kind of logic happens to the stat affected
     private Stat stat_affected;

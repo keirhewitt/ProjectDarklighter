@@ -68,6 +68,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 
 - [x] Soaking something flammable crashed the game
 - [x] A new game started in the room you died in
+- [x] Saving crashed the game, and loading never found the save
 - [ ] "Rooms encountered" always shows 0, as nothing adds to it
 - [ ] Enemies below 20% health always heal or flee, never attack (`< 52` in `Enemy.roll_combat_choice()` looks like it should be `< 0.52`)
 - [ ] Fleeing from combat isn't built yet (it prints "Test Later")

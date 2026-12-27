@@ -1501,7 +1501,7 @@ public final class IO  implements java.io.Serializable{
     /**
      * Prompts player to save their game on exit
      *
-     * If yes, player data is serialized and saved
+     * If yes, the run is saved - if that fails the game carries on, so nothing is lost
      *
      * If not, program terminates without saving data.
      *
@@ -1509,12 +1509,18 @@ public final class IO  implements java.io.Serializable{
      */
     public static void player_quit() throws IOException {
         System.out.println("\n\n\n");
-        System.out.print("Would you like to save your game? (y/n)");
-        if (Darklighter.INPUT.nextLine().equals("y")) {
-            Darklighter.player_save();
-        } else {
-            System.exit(0);
+        System.out.print("Would you like to save your game?" + yesNo() + " > ");
+        if (read_yes_no()) {
+            try {
+                SaveGame.save();
+                System.out.println("Game state saved.");
+            } catch (IOException e) {
+                System.out.println("Your game could not be saved! (" + e + ")");
+                enter_continue();
+                return;
+            }
         }
+        System.exit(0);
     }
 
 }

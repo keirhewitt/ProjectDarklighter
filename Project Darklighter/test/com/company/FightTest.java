@@ -71,8 +71,8 @@ class FightTest extends GameTest {
     void every_other_move_has_its_own_warning() {
         long different_warnings = Arrays.stream(EnemyMove.values()).map(fight::warning).distinct().count();
 
-        int only_the_feint_is_a_copy = 1;
-        assertEquals(EnemyMove.values().length - only_the_feint_is_a_copy, different_warnings);
+        int feint_and_fake_heavy_attack_are_copies = 2;
+        assertEquals(EnemyMove.values().length - feint_and_fake_heavy_attack_are_copies, different_warnings);
     }
 
     @Test

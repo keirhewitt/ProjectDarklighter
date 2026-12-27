@@ -1,6 +1,9 @@
 package com.company;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -11,11 +14,12 @@ import java.util.Map;
  * Each round the enemy shows its next move, then the player acts, then the enemy does what it showed.
  * Somebody who is off balance is likely to take a critical hit next turn, and the player can't block while they are.
  * Whoever lands a feint acts next, so they can use the opening. The turn order carries on from there.
+ * Enemies get used to what the player keeps doing. They only remember the last few moves, so mixing things up helps.
  * Nothing is certain: a feint looks exactly like a quick attack, and every answer to a move has its own odds.
  */
 public class Fight {
 
-    public enum EnemyMove { QUICK_ATTACK, FEINT, WIND_UP, HEAVY_ATTACK, GUARD, HEAL, FLEE, OFF_BALANCE }
+    public enum EnemyMove { QUICK_ATTACK, FEINT, WIND_UP, HEAVY_ATTACK, FAKE_HEAVY_ATTACK, GUARD, HEAL, FLEE, OFF_BALANCE }
 
     public enum PlayerMove { ATTACK, BLOCK, FEINT, HEAL, CHANGE_WEAPON, FLEE }
 
@@ -39,8 +43,14 @@ public class Fight {
     public static final double STOP_HEAVY_CHANCE = 0.75;        // When blocking one, otherwise it breaks through
     public static final double FEINT_AT_GUARD_CHANCE = 0.6;     // To work, otherwise the player is the one left off balance
     public static final double PLAYER_FEINT_CHANCE = 0.3;       // To make an enemy block, if it wasn't guarding
+    static final double LOWEST_FEINT_CHANCE = 0.05;             // However used to it the enemy is
     public static final double SAFE_FLEE_CHANCE = 0.9;          // When the enemy isn't about to attack
     public static final double RISKY_FLEE_CHANCE = 0.5;
+
+    // Each time the player made a move recently, the enemy gets better at dealing with it. How much depends on its stats
+    static final int MOVES_REMEMBERED = 5;
+    static final double LEARNED_PER_POINT = 0.02;               // Of intelligence or strength, for each time
+    static final double MOST_LEARNED = 0.4;
 
     // That an enemy winding up or guarding strikes instead, which gets likelier when it's badly wounded
     private static final int LASH_OUT_PERCENT = 2;
@@ -70,6 +80,8 @@ public class Fight {
     private final Player player;
     private final Enemy enemy;
     private final Dice dice = new Dice();
+
+    private final Deque<PlayerMove> recent_moves = new ArrayDeque<>();      // The player's, oldest first
 
     EnemyMove enemy_move;
     private boolean player_exposed = false;                     // Fell for a feint, so the next hit they take is critical
@@ -192,7 +204,8 @@ public class Fight {
      * Combat Profile only helps when the player can't tell what's coming, so it's only offered then
      */
     boolean can_study() {
-        boolean could_be_a_feint = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT;
+        boolean could_be_a_feint = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT
+                || looks_like_a_heavy_attack() && fake_heavy_chance() > 0;
         return could_be_a_feint && !player_exposed && !has_studied && study_chance() > 0;
     }
 
@@ -205,7 +218,7 @@ public class Fight {
         Darklighter.pause(SUSPENSE);
         if (!dice.happens(Gamble.READ_ENEMY, study_chance())) {
             System.out.println("But you can't read them.");
-        } else if (enemy_move == EnemyMove.FEINT) {
+        } else if (enemy_move == EnemyMove.FEINT || enemy_move == EnemyMove.FAKE_HEAVY_ATTACK) {
             System.out.println(StyleHelper.style("Their weight is on the back foot: it's a feint!", StyleHelper.GREEN));
         } else {
             System.out.println(StyleHelper.style("Their eyes are fixed on you: the strike is real!", StyleHelper.RED));
@@ -228,7 +241,9 @@ public class Fight {
             case QUICK_ATTACK:
             case FEINT:        return StyleHelper.style(name + " draws back their " + weapon + ", ready to strike.", StyleHelper.YELLOW);
             case WIND_UP:      return StyleHelper.style(name + " slowly raises their " + weapon + " high, building up to something..", StyleHelper.CYAN);
-            case HEAVY_ATTACK: return StyleHelper.style(name + " is about to bring their " + weapon + " down with all their strength!", StyleHelper.RED);
+            case HEAVY_ATTACK:
+            case FAKE_HEAVY_ATTACK:
+                               return StyleHelper.style(name + " is about to bring their " + weapon + " down with all their strength!", StyleHelper.RED);
             case GUARD:        return StyleHelper.style(name + " raises their guard.", StyleHelper.CYAN);
             case HEAL:         return StyleHelper.style(name + " reaches for something to heal with.", StyleHelper.CYAN);
             case FLEE:         return StyleHelper.style(name + " is looking for a way out.", StyleHelper.CYAN);
@@ -265,10 +280,37 @@ public class Fight {
     }
 
     EnemyMove next_enemy_move() {
-        if (enemy_move == EnemyMove.WIND_UP) { return EnemyMove.HEAVY_ATTACK; }
+        if (enemy_move == EnemyMove.WIND_UP) {
+            return dice.happens(Gamble.FAKES_HEAVY_ATTACK, fake_heavy_chance()) ? EnemyMove.FAKE_HEAVY_ATTACK : EnemyMove.HEAVY_ATTACK;
+        }
         if (enemy_move == EnemyMove.HEAVY_ATTACK && enemy_exposed) { return EnemyMove.OFF_BALANCE; }
         if (player_exposed) { return EnemyMove.QUICK_ATTACK; }
         return choose_enemy_move();
+    }
+
+    private boolean looks_like_a_heavy_attack() {
+        return enemy_move == EnemyMove.HEAVY_ATTACK || enemy_move == EnemyMove.FAKE_HEAVY_ATTACK;
+    }
+
+    /**
+     * There's no point in faking one unless the player might block it
+     */
+    private double fake_heavy_chance() { return learned_about(PlayerMove.BLOCK, enemy.getIntelligence()); }
+
+    private double feint_chance(double usual_chance) {
+        return Math.max(LOWEST_FEINT_CHANCE, usual_chance - learned_about(PlayerMove.FEINT, enemy.getIntelligence()));
+    }
+
+    /**
+     * How used to one of the player's moves the enemy has become. It has learned nothing until it has seen it once
+     */
+    private double learned_about(PlayerMove move, Stat stat) {
+        return Math.min(MOST_LEARNED, Collections.frequency(recent_moves, move) * stat.getStat_level() * LEARNED_PER_POINT);
+    }
+
+    private void remember(PlayerMove move) {
+        recent_moves.addLast(move);
+        if (recent_moves.size() > MOVES_REMEMBERED) { recent_moves.removeFirst(); }
     }
 
     private EnemyMove choose_enemy_move() {
@@ -316,6 +358,7 @@ public class Fight {
         if (!is_over()) {
             enemy_acts(player_move == PlayerMove.BLOCK);
         }
+        remember(player_move);
         fire_burns();
     }
 
@@ -348,12 +391,13 @@ public class Fight {
     private void player_feints() {
         boolean guarding = enemy_move == EnemyMove.GUARD;
         boolean can_react = enemy_move != EnemyMove.OFF_BALANCE;
-        if (can_react && dice.happens(Gamble.ENEMY_FALLS_FOR_FEINT, guarding ? FEINT_AT_GUARD_CHANCE : PLAYER_FEINT_CHANCE)) {
+        if (can_react && dice.happens(Gamble.ENEMY_FALLS_FOR_FEINT, feint_chance(guarding ? FEINT_AT_GUARD_CHANCE : PLAYER_FEINT_CHANCE))) {
             System.out.println(StyleHelper.style("You feint, and " + enemy.getName() + " blocks a strike that never comes! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
             enemy_exposed = true;
             enemy_move = EnemyMove.OFF_BALANCE;                 // They blocked instead of what they were going to do
         } else if (guarding) {
-            System.out.println(StyleHelper.style("You feint, but " + enemy.getName() + " was waiting for it! You are ", StyleHelper.RED) + PLAYER_OFF_BALANCE);
+            String reaction = recent_moves.contains(PlayerMove.FEINT) ? " has seen that before! You are " : " was waiting for it! You are ";
+            System.out.println(StyleHelper.style("You feint, but " + enemy.getName() + reaction, StyleHelper.RED) + PLAYER_OFF_BALANCE);
             feint_seen_through = true;
         } else {
             System.out.println("You feint, but " + enemy.getName() + " doesn't fall for it.");
@@ -363,7 +407,7 @@ public class Fight {
     private void player_flees() {
         System.out.println("You make a run for it..");
         Darklighter.pause(SUSPENSE);
-        boolean about_to_attack = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT || enemy_move == EnemyMove.HEAVY_ATTACK;
+        boolean about_to_attack = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT || looks_like_a_heavy_attack();
         if (dice.happens(Gamble.ESCAPE, about_to_attack ? RISKY_FLEE_CHANCE : SAFE_FLEE_CHANCE)) {
             player_fled = true;
             System.out.println("You get away from " + enemy.getName() + "!");
@@ -396,7 +440,7 @@ public class Fight {
                 enemy_attacks((critical ? CRITICAL : 1) * (blocking ? BLOCKED : 1), critical);
                 break;
             case HEAVY_ATTACK:
-                boolean stopped = blocking && dice.happens(Gamble.GUARD_HOLDS, STOP_HEAVY_CHANCE);
+                boolean stopped = blocking && dice.happens(Gamble.GUARD_HOLDS, STOP_HEAVY_CHANCE - learned_about(PlayerMove.BLOCK, enemy.getStrength()));
                 // Even a broken guard takes the extra force out of it
                 boolean hit = enemy_attacks(stopped ? HEAVY * BLOCKED : blocking ? 1 : HEAVY, false);
                 if (!hit || player.hasDied()) { break; }
@@ -406,10 +450,13 @@ public class Fight {
                     System.out.println(StyleHelper.style("Your guard holds, and " + enemy.getName() + " stumbles back! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
                     enemy_exposed = true;
                 } else if (blocking) {
-                    System.out.println(StyleHelper.style("The blow broke through your guard!", StyleHelper.RED));
+                    System.out.println(StyleHelper.style(recent_moves.contains(PlayerMove.BLOCK)
+                            ? enemy.getName() + " knew you would block, and breaks through your guard!"
+                            : "The blow broke through your guard!", StyleHelper.RED));
                 }
                 break;
             case FEINT:
+            case FAKE_HEAVY_ATTACK:
                 if (blocking) {
                     System.out.println(StyleHelper.style("It was a feint! You blocked nothing, and now you are ", StyleHelper.RED) + PLAYER_OFF_BALANCE);
                     player_exposed = true;

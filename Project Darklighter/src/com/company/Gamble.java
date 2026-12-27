@@ -8,6 +8,7 @@ public enum Gamble {
     CRITICAL_HIT,               // On somebody off balance
     GUARD_HOLDS,                // When the player blocks a heavy attack
     ENEMY_FALLS_FOR_FEINT,
+    FAKES_HEAVY_ATTACK,         // An enemy that expects the player to block it
     ESCAPE,                     // When the player flees
     LASH_OUT,                   // An enemy that seemed safe attacks
     RECOGNISE_RACE,

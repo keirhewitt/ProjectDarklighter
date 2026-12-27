@@ -97,6 +97,10 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Fleeing from combat wasn't built yet
 - [ ] **Next:** `Dice.manualDiceRollBetween` never rolls its highest number, so starting stats stop at 9 instead of 10.
       Enemy health adds 1 to make up for it, so remove that at the same time
+- [ ] **Next, with the dice fix:** let tests choose what the dice rolls, so they can predict exactly what happens.
+      Then rewrite the tests that still play a round until something happens, and keep only a few averages for balance.
+      Nothing tests these until then: critical hits on somebody off balance, recognising an enemy's race and size,
+      Combat Profile working, a feint working on an enemy that isn't guarding, and wounded enemies running away more
 - [ ] Some enemy names have a stray space, as in "Fox , Knight of Solace Harbor", and "throws a punch !" does too
 - [ ] The boss room isn't built yet, and the player can't move in it
 - [ ] The Sphinx encounter isn't built yet, and the bridge gives a new encounter every time

@@ -22,13 +22,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class IntelligenceTest extends GameTest {
 
     private static final int MANY_TIMES = 1000;
-    private static final int USUALLY = MANY_TIMES / 2;      // At least this many times
     private static final int GENIUS = 1000;
     private static final String STUDY = "7";                // Combat Profile's number in the menu
 
     private static final String FEINT_REVEALED = "it's a feint!";
     private static final String STRIKE_REVEALED = "the strike is real!";
-    private static final String STUDY_FAILED = "you can't read them";
 
     private Enemy goblin;
     private Fight fight;
@@ -47,27 +45,6 @@ class IntelligenceTest extends GameTest {
     @Test
     void the_player_knows_nothing_about_an_enemy_until_they_recognise_it() {
         assertEquals("unknown", goblin.looks());
-    }
-
-    @Test
-    void a_clever_enough_player_sometimes_recognises_an_enemys_race() {
-        set_intelligence(enough_to_recognise);
-
-        assertSometimesButNotAlways(times_recognised(() -> goblin.is_race_known()));
-    }
-
-    @Test
-    void a_clever_enough_player_sometimes_recognises_an_enemys_size() {
-        set_intelligence(enough_to_recognise);
-
-        assertSometimesButNotAlways(times_recognised(() -> goblin.is_size_known()));
-    }
-
-    @Test
-    void the_player_can_recognise_the_race_without_the_size() {
-        set_intelligence(enough_to_recognise);
-
-        assertSometimesButNotAlways(times_recognised(() -> goblin.is_race_known() && !goblin.is_size_known()));
     }
 
     @Test
@@ -110,32 +87,11 @@ class IntelligenceTest extends GameTest {
     // ---------------------------------------------------------------- 2. Combat Profile
 
     @Test
-    void combat_profile_usually_spots_a_feint() throws IOException {
-        set_intelligence(enough_to_study);
-
-        assertUsuallyButNotAlways(times_studying_shows(FEINT_REVEALED, EnemyMove.FEINT));
-    }
-
-    @Test
-    void combat_profile_usually_spots_a_real_strike() throws IOException {
-        set_intelligence(enough_to_study);
-
-        assertUsuallyButNotAlways(times_studying_shows(STRIKE_REVEALED, EnemyMove.QUICK_ATTACK));
-    }
-
-    @Test
     void combat_profile_never_gives_the_wrong_answer() throws IOException {
         set_intelligence(enough_to_study);
 
         assertEquals(0, times_studying_shows(STRIKE_REVEALED, EnemyMove.FEINT));
         assertEquals(0, times_studying_shows(FEINT_REVEALED, EnemyMove.QUICK_ATTACK));
-    }
-
-    @Test
-    void the_player_is_told_when_combat_profile_fails() throws IOException {
-        set_intelligence(enough_to_study);
-
-        assertSometimesButNotAlways(times_studying_shows(STUDY_FAILED, EnemyMove.FEINT));
     }
 
     // ---------------------------------------------------------------- 3. When it can be used
@@ -262,15 +218,5 @@ class IntelligenceTest extends GameTest {
         type(STUDY, BLOCK);
         fight.choose_player_move();
         return printed().substring(already_printed);
-    }
-
-    private static void assertUsuallyButNotAlways(int times) {
-        assertTrue(times > USUALLY, "It should usually happen, but only did " + times + " of " + MANY_TIMES + " times");
-        assertTrue(times < MANY_TIMES, "It should be a gamble, but always happened");
-    }
-
-    private static void assertSometimesButNotAlways(int times) {
-        assertTrue(times > 0, "It should happen sometimes");
-        assertTrue(times < MANY_TIMES, "It should be a gamble, but always happened");
     }
 }

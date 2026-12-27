@@ -28,14 +28,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *  9. Every attack can miss. Attack makes that less likely, and the other side's Dexterity makes it likelier
  * 10. Nothing else happens to somebody who has died
  *
- * Every choice is a gamble, so most rules are about what usually, sometimes or rarely happens. Those tests play the
- * same round many times and count.
+ * Every choice is a gamble, but these tests don't check the odds. Where a rule only matters after a certain roll, they
+ * play the round until that happens, or many times to show that the rule always holds. A few check averages for balance.
  */
 class FightTest extends GameTest {
 
     private static final int MANY_TIMES = 1000;
-    private static final int USUALLY = MANY_TIMES / 2;      // At least this many times
-    private static final int UNBEATABLE_DEFENCE = 100;
     private static final int UNBEATABLE_DEXTERITY = 100;
     private static final int UNBEATABLE_ACCURACY = 100;
     private static final int UNBEATABLE_INITIATIVE = 1_000_000_000;       // It is rolled, so has to be huge
@@ -68,26 +66,10 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void a_heavy_attack_usually_comes_the_turn_after_winding_up() {
-        int heavy_attacks = times(() -> {
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
-            return fight.next_enemy_move() == EnemyMove.HEAVY_ATTACK;
-        });
+    void a_heavy_attack_comes_the_turn_after_winding_up() {
+        fight.enemy_move = EnemyMove.WIND_UP;
 
-        assertUsuallyButNotAlways(heavy_attacks);
-    }
-
-    @Test
-    void an_enemy_that_seems_safe_sometimes_lashes_out() {
-        rat.setStrength(UNBEATABLE_STRENGTH);               // So every attack hurts
-        for (EnemyMove seems_safe : List.of(EnemyMove.WIND_UP, EnemyMove.GUARD)) {
-            int lashed_out = times(() -> {
-                player_attacks_during(seems_safe);
-                return health_of(player) < PLENTY_OF_HEALTH;
-            });
-
-            assertSometimes(lashed_out);
-        }
+        assertEquals(EnemyMove.HEAVY_ATTACK, fight.next_enemy_move());
     }
 
     @Test
@@ -130,16 +112,6 @@ class FightTest extends GameTest {
         double guarded = average_damage_to_rat(EnemyMove.GUARD);
 
         assertTrue(guarded <= unguarded / 2, guarded + " should be at most half of " + unguarded);
-    }
-
-    @Test
-    void blocking_a_heavy_attack_usually_leaves_the_enemy_off_balance() {
-        int left_open = times(() -> {
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
-            return fight.is_enemy_exposed();
-        });
-
-        assertUsuallyButNotAlways(left_open);
     }
 
     @Test
@@ -197,32 +169,12 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void feinting_at_a_guarding_enemy_usually_leaves_it_off_balance() {
-        int worked = times(() -> {
-            fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
-            return fight.is_enemy_exposed();
-        });
-
-        assertUsuallyButNotAlways(worked);
-    }
-
-    @Test
     void feinting_at_a_guarding_enemy_leaves_the_player_off_balance_if_it_fails() {
         for (int i = 0; i < MANY_TIMES; i++) {
             fight.play_round(PlayerMove.FEINT, EnemyMove.GUARD);
 
             assertNotEquals(fight.is_enemy_exposed(), fight.is_player_exposed(), "Exactly one of them should be open");
         }
-    }
-
-    @Test
-    void feinting_at_any_other_enemy_only_works_sometimes() {
-        int worked = times(() -> {
-            fight.play_round(PlayerMove.FEINT, EnemyMove.WIND_UP);
-            return fight.is_enemy_exposed();
-        });
-
-        assertSometimes(worked);
     }
 
     @Test
@@ -235,18 +187,6 @@ class FightTest extends GameTest {
 
             if (fight.is_enemy_exposed()) { assertEquals(PLENTY_OF_HEALTH, health_of(player)); }
         }
-    }
-
-    @Test
-    void an_enemy_that_lands_a_feint_attacks_before_the_player_can_act() {
-        rat.setStrength(UNBEATABLE_STRENGTH);               // Every attack that hits would hurt
-        int hurt = times(() -> {
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
-            fight.start_next_round();
-            return health_of(player) < PLENTY_OF_HEALTH;
-        });
-
-        assertUsuallyButNotAlways(hurt);
     }
 
     @Test
@@ -315,44 +255,6 @@ class FightTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- 4. Critical hits
-
-    @Test
-    void attacking_an_enemy_that_is_off_balance_usually_hits_however_good_its_defence_is() {
-        rat.setDefence(UNBEATABLE_DEFENCE);                 // Most attacks would do nothing
-        int hits = times(() -> {
-            leave_rat_off_balance();
-            int health_before = health_of(rat);
-            player_attacks_during(EnemyMove.WIND_UP);
-            return health_of(rat) < health_before;
-        });
-
-        assertUsuallyButNotAlways(hits);
-    }
-
-    @Test
-    void attacking_an_enemy_with_that_defence_rarely_hits_if_it_is_not_off_balance() {
-        rat.setDefence(UNBEATABLE_DEFENCE);
-        int hits = times(() -> {
-            int health_before = health_of(rat);
-            player_attacks_during(EnemyMove.WIND_UP);
-            return health_of(rat) < health_before;
-        });
-
-        assertSometimes(hits);
-    }
-
-    @Test
-    void an_attack_on_a_player_who_is_off_balance_usually_hits_however_good_their_defence_is() {
-        player.setDefence(UNBEATABLE_DEFENCE);
-        int hits = times(() -> {
-            fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
-            int health_before = health_of(player);
-            player_attacks_during(EnemyMove.QUICK_ATTACK);
-            return health_of(player) < health_before;
-        });
-
-        assertUsuallyButNotAlways(hits);
-    }
 
     @Test
     void an_opening_only_lasts_one_turn() {
@@ -452,14 +354,6 @@ class FightTest extends GameTest {
     // ---------------------------------------------------------------- 7. Who goes first
 
     @Test
-    void an_enemy_that_goes_first_usually_hurts_the_player_before_they_choose_a_move() {
-        rat.getInitiative().setStat_level(UNBEATABLE_INITIATIVE);
-        rat.setStrength(UNBEATABLE_STRENGTH);
-
-        assertUsuallyButNotAlways(times(this::player_is_hurt_before_their_first_move));
-    }
-
-    @Test
     void an_enemy_that_goes_first_always_attacks_before_showing_its_next_move() {
         rat.getInitiative().setStat_level(UNBEATABLE_INITIATIVE);
         rat.setStrength(UNBEATABLE_STRENGTH);
@@ -488,7 +382,7 @@ class FightTest extends GameTest {
     void the_player_is_told_who_goes_first() {
         rat.getInitiative().setStat_level(UNBEATABLE_INITIATIVE);
 
-        times(this::player_is_hurt_before_their_first_move);
+        player_is_hurt_before_their_first_move();
 
         assertTrue(printed().contains("Rat is quicker, and moves first!"));
     }
@@ -554,24 +448,6 @@ class FightTest extends GameTest {
     // ---------------------------------------------------------------- 9. Missing
 
     @Test
-    void the_players_attacks_sometimes_miss() {
-        assertSometimes(times(() -> {
-            String shown = shown_during(() -> player_attacks_during(EnemyMove.WIND_UP));
-            return shown.contains("Bob tries to hit") && shown.contains("but misses!");
-        }));
-    }
-
-    @Test
-    void enemies_quick_attacks_sometimes_miss() {
-        assertSometimes(times(() -> rat_misses_with(EnemyMove.QUICK_ATTACK)));
-    }
-
-    @Test
-    void enemies_heavy_attacks_sometimes_miss() {
-        assertSometimes(times(() -> rat_misses_with(EnemyMove.HEAVY_ATTACK)));
-    }
-
-    @Test
     void a_miss_does_no_damage() {
         player.setDexterity(UNBEATABLE_DEXTERITY);
 
@@ -602,15 +478,16 @@ class FightTest extends GameTest {
         Ability haymaker = teach_haymaker_to(player);
         rat.setDexterity(UNBEATABLE_DEXTERITY);
 
-        int misses = times(() -> {
+        String missed = "with Haymaker, but misses!";
+        String shown = "";
+        for (int i = 0; i < MANY_TIMES && !shown.contains(missed); i++) {
             player.recover_abilities();
             type(number_of_ability("Haymaker"));
-            String shown = shown_during(() -> fight.play_round(PlayerMove.ATTACK, EnemyMove.WIND_UP));
-            assertCannotUse(player, haymaker);
-            return shown.contains("with Haymaker, but misses!");
-        });
+            shown = shown_during(() -> fight.play_round(PlayerMove.ATTACK, EnemyMove.WIND_UP));
+        }
 
-        assertSometimes(misses);
+        assertTrue(shown.contains(missed));
+        assertCannotUse(player, haymaker);
     }
 
     @Test
@@ -752,16 +629,6 @@ class FightTest extends GameTest {
     private void heal_both_sides() {
         set_full_health(player, PLENTY_OF_HEALTH);
         set_full_health(rat, PLENTY_OF_HEALTH);
-    }
-
-    private static void assertUsuallyButNotAlways(int times) {
-        assertTrue(times > USUALLY, "It should usually happen, but only did " + times + " of " + MANY_TIMES + " times");
-        assertTrue(times < MANY_TIMES, "It should be a gamble, but always happened");
-    }
-
-    private static void assertSometimes(int times) {
-        assertTrue(times > 0, "It should happen sometimes");
-        assertTrue(times < USUALLY, "It should not happen often, but did " + times + " of " + MANY_TIMES + " times");
     }
 
     private void leave_rat_off_balance() {

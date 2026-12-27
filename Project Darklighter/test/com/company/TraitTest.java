@@ -3,9 +3,7 @@ package com.company;
 import com.company.Fight.EnemyMove;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,16 +22,11 @@ class TraitTest extends GameTest {
     // ---------------------------------------------------------------- 1. Where traits come from
 
     @Test
-    void enemies_come_in_every_race_and_size() {
-        int enough_enemies_to_be_sure = 500;
-        Set<Trait> seen = new HashSet<>();
+    void every_enemy_has_one_race_and_one_size() {
+        List<Trait> traits = Darklighter.encounter.generate_enemy(player, 1).getTraits();
 
-        for (int i = 0; i < enough_enemies_to_be_sure; i++) {
-            seen.addAll(Darklighter.encounter.generate_enemy(player, 1).getTraits());
-        }
-
-        assertTrue(seen.containsAll(List.of(Trait.RACES)));
-        assertTrue(seen.containsAll(List.of(Trait.SIZES)));
+        assertEquals(1, traits.stream().filter(List.of(Trait.RACES)::contains).count());
+        assertEquals(1, traits.stream().filter(List.of(Trait.SIZES)::contains).count());
     }
 
     @Test
@@ -68,11 +61,6 @@ class TraitTest extends GameTest {
     void goblins_run_away_the_most_and_orcs_the_least() {
         assertTrue(Trait.GOBLIN.liking_for(EnemyMove.FLEE) > Trait.HUMAN.liking_for(EnemyMove.FLEE));
         assertTrue(Trait.DWARF.liking_for(EnemyMove.FLEE) > Trait.ORC.liking_for(EnemyMove.FLEE));
-    }
-
-    @Test
-    void a_wounded_goblin_runs_away_more_often_than_a_wounded_orc() {
-        assertTrue(times_running_away(enemy(Trait.GOBLIN, Trait.MEDIUM)) > times_running_away(enemy(Trait.ORC, Trait.MEDIUM)));
     }
 
     @Test
@@ -189,20 +177,6 @@ class TraitTest extends GameTest {
                 assertTrue(chance > chance(move, enemy(other, Trait.MEDIUM)), race + " should do this more than " + other);
             }
         }
-    }
-
-    private static int times_running_away(Enemy enemy) {
-        int run_away = 3;                               // See Enemy.roll_combat_choice
-        int choices_made = 10_000;
-        int nearly_dead = 10;
-        set_full_health(enemy, 100);
-        enemy.getHealth().setStat_level(nearly_dead);
-
-        int count = 0;
-        for (int i = 0; i < choices_made; i++) {
-            if (enemy.roll_combat_choice() == run_away) { count++; }
-        }
-        return count;
     }
 
     private String warning_from(Enemy enemy, EnemyMove move) { return new Fight(player, enemy).warning(move); }

@@ -1,7 +1,10 @@
 package com.company;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -18,6 +21,9 @@ import java.util.Map;
  *  - Instance of Dice to roll for actions
  */
 public class Character implements Combat, java.io.Serializable  {
+    public static final int STAT_PER_LEVEL = 1;
+    public static final int HEALTH_PER_LEVEL = 2;
+
     private Dice d1 = new Dice();
     private DB_ db_ = new DB_();
 
@@ -44,6 +50,7 @@ public class Character implements Combat, java.io.Serializable  {
     public final ArrayList<Stat> stats = new ArrayList<>();                 // ArrayList of all Stat's
     private final HashMap<Ability, Boolean> abilities = new HashMap<>();    // HashMap of Ability/Boolean - whether they can use them
     private HashMap<Integer, Ability> active_abilities = new HashMap<>();   // HashMap of active Ability's Characters can use
+    private final HashSet<Ability> used_abilities = new HashSet<>();        // Can't be used again until the next fight
 
     private String name;                           // Character's name
     private String type;                           // Human/Goblin/Rat/etc
@@ -54,8 +61,8 @@ public class Character implements Combat, java.io.Serializable  {
     /**
         Stats
                 */
-    public Stat maxHealth = new Stat("Max Health", "Maximum Health Value.", 10);
-    public Stat health = new Stat("Health", "Current Health.", 10);
+    public Stat maxHealth = new Stat("Max Health", "Maximum Health Value.", 15);
+    public Stat health = new Stat("Health", "Current Health.", 15);
     public Stat level = new Stat("Level", "Current Level.", 3);
     public Stat strength = new Stat("Strength", "Melee Power.", d1.manualDiceRollBetween(3,10));
     public Stat attack = new Stat("Attack", "Attack accuracy.", d1.manualDiceRollBetween(3,10));
@@ -140,14 +147,11 @@ public class Character implements Combat, java.io.Serializable  {
     Ability lunging_stab = new Ability("Lunging Stab", dexterity, 4, true, false, AttackType.STAB, null);
     // Lunging Stab - [Damage] + [dexterity roll / 3] + [3]
 
-    Ability steadfast_block = new Ability("Steadfast Block", defence, 4, false, true,AttackType.NA, stat_buff(defence, 4, 1));
-    // Steadfast Block - [Defence += 4] for [1] turn
-
     Ability shield_bash = new Ability("Shield Bash", defence, 5, false, true,AttackType.SHIELD, stat_debuff(defence,3, 2));
     // Shield Bash - [defence roll / 2] + [3] > opponent defence -= 3 for 2 turns
 
     Ability combat_profile = new Ability("Combat Profile", intelligence, 6, false, false, AttackType.NA, null);
-    // Combat Profile - reveal opponents resistance
+    // Combat Profile - not an attack, but a chance to see what the opponent is about to do. See Fight.study_enemy
 
     Ability spinning_kick = new Ability("Spinning Kick", dexterity, 7, false, false, AttackType.NA, stat_debuff(defence,2, 2));
     // Spinning Kick - [Damage] + [dexterity roll / 3] + [6] > opponent defence -= 2 for 2 turns
@@ -272,6 +276,18 @@ public class Character implements Combat, java.io.Serializable  {
     public void setLevel(int level) { this.level.setStat_level(level); }
 
     public Item getOff_hand() { return off_hand; }
+
+    /**
+     * Makes the character stronger by a number of levels, the same for the player and for enemies
+     * Adds up to one level in calculate_level(), as the level itself counts too
+     */
+    protected void grow(int levels) {
+        for (Stat stat : List.of(attack, defence, strength, initiative, intelligence, dexterity, faith)) {
+            stat.increaseStatLevel(levels * STAT_PER_LEVEL);
+        }
+        maxHealth.increaseStatLevel(levels * HEALTH_PER_LEVEL);
+        health.setStat_level(maxHealth.getStat_level());
+    }
 
     public int calculate_level() {
         int total = 0;
@@ -568,8 +584,7 @@ public class Character implements Combat, java.io.Serializable  {
         maul.setDescription("Bring your weapon down upon your foe!");
         lunging_stab.setDescription("Exert your frame, extending your lead leg, dipping down and thrusting your blade into your opponents abdomen.");
         shield_bash.setDescription("Thrust your shield into your opponent, dazing them momentarily.");
-        combat_profile.setDescription("Analyse your foe's weaknesses and reveal them.");
-        steadfast_block.setDescription("Assume a defensive position, guarding against your opponents next turn.");
+        combat_profile.setDescription("Study your foe, and try to tell a feint from a real strike.");
         spinning_kick.setDescription("Unleash an impressive spinning kick, knocking your opponent back.");
         haymaker.setDescription("Throw a hook at your opponent's head, stunning them for a short time.");
         smite.setDescription("Crush your enemy and paralyze their faith for 3 turns.");
@@ -587,9 +602,7 @@ public class Character implements Combat, java.io.Serializable  {
         abilities.put(smite, false);
         abilities.put(haymaker, false);
         abilities.put(upward_slash, false);
-        abilities.put(combat_profile, false);
         abilities.put(hermes_rush, false);
-        abilities.put(steadfast_block, false);
         abilities.put(lunging_stab, false);
         abilities.put(maul, false);
         abilities.put(shield_bash, false);
@@ -606,18 +619,8 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     /**
-     * Displays this characters resistances during combat
-     */
-    public void show_character_resistances() {
-        System.out.println("Fire resistance      | " + this.fire_resistance + "%");
-        System.out.println("Frost resistance     | " + this.frost_resistance + "%");
-        System.out.println("Poison resistance    | " + this.poison_resistance + "%");
-        System.out.println("Spiritual resistance | " + this.spiritual_resistance + "%");
-        System.out.println("Bleed resistance     | " + this.bleed_resistance + "%");
-    }
-
-    /**
-     * Checks all Abilities against Character Stats and returns those that the Character can use
+     * Checks all Abilities against Character Stats and returns those that the Character can use right now
+     * The standard attack is always first, then any abilities they haven't used in this fight
      * Returned in HashMap format <Int, Ability>
      *     This is so that it can be displayed in a combat menu as:
      *     (int)1. (ability)Pirouette Strike
@@ -628,15 +631,56 @@ public class Character implements Combat, java.io.Serializable  {
     public HashMap<Integer, Ability> compile_active_abilities_and_return() {
 
         active_abilities.clear();
+        active_abilities.put(1, standard_attack());
 
-        int i = 1;
-        for (Map.Entry<Ability, Boolean> set : abilities.entrySet()) {
-            if (meet_ability_req(set.getKey(), this)) {
-                active_abilities.put(i, set.getKey());
+        int i = 2;
+        for (Ability ability : special_abilities()) {
+            if (!used_abilities.contains(ability)) {
+                active_abilities.put(i, ability);
                 i++;
             }
         }
         return active_abilities;
+    }
+
+    /**
+     * What this character does when they have nothing better, it can be used as often as they like
+     */
+    public Ability standard_attack() {
+        switch (equipped_weapon.getAttack_style()) {
+            case SLASH: return slash;
+            case STAB:  return stab;
+            case CRUSH: return crush;
+            default:    return punch;
+        }
+    }
+
+    private boolean is_standard_attack(Ability ability) {
+        return ability == slash || ability == stab || ability == crush || ability == punch;
+    }
+
+    /**
+     * The abilities this character is skilled enough for with what they have equipped, used or not
+     */
+    private List<Ability> special_abilities() {
+        return abilities.keySet().stream()
+                .filter(ability -> !is_standard_attack(ability) && meet_ability_req(ability, this))
+                .sorted(Comparator.comparing(Ability::getStat_requirement).thenComparing(Ability::getName))
+                .toList();
+    }
+
+    /**
+     * Makes every ability available again, at the start of a fight
+     */
+    public void recover_abilities() { used_abilities.clear(); }
+
+    /**
+     * Special abilities are gone until the next fight, whether they hit or miss
+     */
+    public void use_up(Ability ability) {
+        if (!is_standard_attack(ability)) {
+            used_abilities.add(ability);
+        }
     }
 
     public boolean isAbility(int choice) {
@@ -655,7 +699,13 @@ public class Character implements Combat, java.io.Serializable  {
     public void show_player_abilities_in_battle() {
         compile_active_abilities_and_return();
         for (Map.Entry<Integer, Ability> set : active_abilities.entrySet()) {
-            System.out.println("    ["+set.getKey() + "] " + set.getValue().getName());
+            System.out.println("    ["+set.getKey() + "] " + set.getValue().getName()
+                    + (is_standard_attack(set.getValue()) ? " (standard attack)" : " (once per fight)"));
+        }
+        for (Ability ability : special_abilities()) {
+            if (used_abilities.contains(ability)) {
+                System.out.println(StyleHelper.style("    [-] " + ability.getName() + " (used)", StyleHelper.ITALIC));
+            }
         }
     }
 
@@ -806,26 +856,45 @@ public class Character implements Combat, java.io.Serializable  {
                 "Level:        | " + getLevel().getStat_level() + " |";
     }
 
+    /**
+     * Returns true if the player has any healing items in their inventory
+     * False if not
+     * @return - true or false
+     */
+    public boolean has_healing_items() {
+        for (Item i: getInventory().return_inventory()) {
+            if (i.isHealing_item()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Interface methods
     @Override
     public void attack(Character attacker, Weapon weapon, Character defender, Ability attack_type) {
-        int damage = 0;
-        boolean attack = attack_type != steadfast_block && attack_type != combat_profile;   // Is it supposed to do damage?
+        attack(defender, attack_type, 1, false);
+    }
+
+    /**
+     * Attacks with the equipped weapon
+     * @param power - multiplies the damage, i.e. 2 for twice as much
+     * @param ignores_defence - when the defender is off balance
+     */
+    public void attack(Character defender, Ability attack_type, double power, boolean ignores_defence) {
+        Character attacker = this;
+        use_up(attack_type);
+        Weapon weapon = equipped_weapon;
         StatusEffect statusEffect = null;
 
-        if (attack) {
-            damage = weapon.getAttackDamage()
-                    + attacker.roll_stat(attacker.getStrength().getStat_level()/2)
-                    - defender.roll_stat(defender.getDefence().getStat_level()/2);
-        }
+        int damage = weapon.getAttackDamage()
+                + attacker.roll_stat(attacker.getStrength().getStat_level()/2)
+                - (ignores_defence ? 0 : defender.roll_stat(defender.getDefence().getStat_level()/2));
 
         System.out.println(StyleHelper.attack_message(attacker.getName() + attack_text(attack_type, attacker, defender)));
+        Darklighter.pause(Fight.SUSPENSE);
 
-        if (attack_type == steadfast_block) {
-            statusEffect = attack_type.getStatusEffect();       // No roll chance for steadfast_block
-        } else if (attack_type == combat_profile) {
-            defender.show_character_resistances();              // Reveal defender's weaknesses
-        } else if (damage > 0) {
+        if (damage > 0) {
             int bonus_damage = roll_bonus_damage(attack_type);
             damage += bonus_damage;
 
@@ -834,15 +903,19 @@ public class Character implements Combat, java.io.Serializable  {
             }
         }
 
+        damage = (int) (damage * power);
+
         // If armour is present and has > 0 durability, block some damage
         if (damage > 0) {
             damage = return_damage_after_armour_defense(damage, defender);
         }
 
-        if (attack) {
-            deal_damage(attacker, defender, damage);
+        deal_damage(attacker, defender, damage);
+        if (defender.hasDied()) {
+            return;                         // Nothing else can affect them, so a weapon keeps its coating too
         }
         if (statusEffect != null) {         // Process statusEffects, if attack rolled for it
+            Darklighter.pause(Fight.SUSPENSE);
             attack_status_effects_processing(statusEffect, attacker, defender);
         }
 
@@ -892,14 +965,12 @@ public class Character implements Combat, java.io.Serializable  {
             case "Pirouette Strike": return " skillfully pirouettes into a slashing strike..";
             case "Maul":             return " brings their " + weapon + " down upon " + target + " in a crushing blow!";
             case "Lunging Stab":     return " quickly exerts their body and thrusts their blade towards the midriff of " + target + "!";
-            case "Steadfast Block":  return " assumes a defensive position, raising their shield in anticipation of an attack.";
             case "Spinning Kick":    return " launches from their standing position and sends a swinging kick towards the head of " + target + "!";
             case "Smite":            return " smites their opponent with " + weapon + "!";
             case "Haymaker":         return " throws a haymaker towards " + target + "!";
             case "Shield Bash":      return " bashes " + target + " with their shield!";
             case "Upward Slash":     return " angles their sword towards " + target + " and slices upwards with great force!";
             case "Hermes Rush":      return " darts forward with godly might and thrusts their " + weapon + " into " + target + "!";
-            case "Combat Profile":   return " analyses " + target + " and identifies their weaknesses.";
             default: throw new IllegalArgumentException("No attack text for " + ability.getName());
         }
     }

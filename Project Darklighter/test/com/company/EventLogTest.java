@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,11 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
  *  4. The story belongs to one run, and is saved with it
  */
 class EventLogTest extends GameTest {
-
-    private static final String FLEE = "4";             // Does nothing yet, so the player just misses their turn
-    private static final int PLENTY_OF_HEALTH = 10_000;
-    private static final int UNBEATABLE_STRENGTH = 100;
-    private static final int MORE_ROUNDS_THAN_ANY_FIGHT_NEEDS = 500;
 
     // ---------------------------------------------------------------- 1. What a turn is
 
@@ -87,12 +81,7 @@ class EventLogTest extends GameTest {
     @Test
     void killing_an_enemy_is_remembered_with_the_weapon_used() throws Exception {
         Enemy rat = rat();
-        set_full_health(rat, 1);
-        set_full_health(player, PLENTY_OF_HEALTH);
-        player.setStrength(UNBEATABLE_STRENGTH);
-        player.unequip_weapon();                        // Leaves the player with their fists
-        String attack = "1";
-        type_every_round(attack, number_of_ability("Punch"));
+        let_player_win_against(rat);
 
         Darklighter.fight(player, rat);
 
@@ -106,7 +95,7 @@ class EventLogTest extends GameTest {
         set_full_health(rat, PLENTY_OF_HEALTH);
         rat.setStrength(UNBEATABLE_STRENGTH);
         set_full_health(player, 1);
-        type_every_round(FLEE);
+        type_every_round(FEINT);
 
         Darklighter.fight(player, rat);
 
@@ -120,7 +109,7 @@ class EventLogTest extends GameTest {
         rat.getHealth().setStat_level(PLENTY_OF_HEALTH / 2);        // Wounded enough to sometimes run away
         rat.getInventory().return_inventory().clear();              // Nothing to heal with
         set_full_health(player, PLENTY_OF_HEALTH);
-        type_every_round(FLEE);
+        type_every_round(FEINT);
 
         Darklighter.fight(player, rat);
 
@@ -175,6 +164,7 @@ class EventLogTest extends GameTest {
 
     @Test
     void everything_a_fire_destroys_in_one_turn_is_a_single_event() {
+        make_room_empty();
         Room room = player.getCurrent_room();
         place_burning(item("Cloth", ItemType.FUEL), CENTRE_TILE);
         place_burning(item("Basket", ItemType.FUEL), CENTRE_TILE);
@@ -186,13 +176,12 @@ class EventLogTest extends GameTest {
 
     @Test
     void levelling_up_is_remembered() {
-        int lowest_starting_level = 3;
-        int xp_for_level_4 = 50;
-        player.setLevel(lowest_starting_level);         // Otherwise it depends on the player's random stats
+        int next_level = player.getLevel().getStat_level() + 1;
+        int xp_for_first_level_up = 50;
 
-        player.add_xp(xp_for_level_4);
+        player.add_xp(xp_for_first_level_up);
 
-        assertStoryIncludes("Bob reached level 4");
+        assertStoryIncludes("Bob reached level " + next_level);
     }
 
     // ---------------------------------------------------------------- 3. Telling the story
@@ -268,21 +257,5 @@ class EventLogTest extends GameTest {
     private void place_burning(Item item, Tile tile) {
         item.set_alight();
         player.getCurrent_room().place_item(item, tile.x(), tile.y());
-    }
-
-    /**
-     * Types the same answers for every round. Fights have random rolls, so there's no telling how many rounds it takes
-     */
-    private static void type_every_round(String... answers) {
-        type(Collections.nCopies(MORE_ROUNDS_THAN_ANY_FIGHT_NEEDS, String.join("\n", answers)).toArray(new String[0]));
-    }
-
-    private String number_of_ability(String name) {
-        for (Map.Entry<Integer, Ability> ability : player.compile_active_abilities_and_return().entrySet()) {
-            if (ability.getValue().getName().equals(name)) {
-                return String.valueOf(ability.getKey());
-            }
-        }
-        throw new AssertionError("The player can't use " + name);
     }
 }

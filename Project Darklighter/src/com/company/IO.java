@@ -900,66 +900,47 @@ public final class IO  implements java.io.Serializable{
     }
 
     /**
-     * Shows all relevant combat information related to the enemy
-     *
-     * Equipped items, abilities, active status effects
-     */
-    public static void display_enemy_info(Enemy enemy) {
-        print_status_effects("Enemy", enemy);
-        System.out.println();
-        System.out.println("---------ENEMY------------");
-        System.out.println(enemy);
-        print_equipped(enemy);
-        System.out.println("--------ABILITIES-------------");
-        enemy.show_player_abilities_in_battle();
-        System.out.println("-----------------------------");
-    }
-
-    public static void display_player_info() {
-        System.out.println();
-        print_status_effects("Player", Darklighter.player);
-        System.out.println(Darklighter.player);
-        print_equipped(Darklighter.player);
-    }
-
-    private static void print_status_effects(String title, Character character) {
-        System.out.println("-------------------------------");
-        System.out.println(title + " Active status effects: ");
-        for (StatusEffect effect : character.getActive_status_effects().keySet()) {
-            System.out.println(StyleHelper.RED + effect.getName() + StyleHelper.RESET);
-        }
-        System.out.println("-------------------------------");
-    }
-
-    private static void print_equipped(Character character) {
-        System.out.println("--------EQUIPPED------------");
-        if (character.getEquipped_weapon() != null) {
-            System.out.println("Equipped: " + character.getEquipped_weapon().getName());
-        }
-        if (character.getChestArmour() != null) {
-            System.out.println("Armour: " + character.getChestArmour().getName());
-        }
-        if (character.getOff_hand() != null) {
-            System.out.println("Off-Hand: " + character.getOff_hand().getName());
-        }
-    }
-
-    /**
-     * Displays player and enemy health stats with text graphic
+     * Displays each side's health, equipment and active status effects, and what the enemy looks like
      */
     public static void show_combat_information(Player player, Enemy enemy) {
-        print_health_bar(player, StyleHelper.GREEN);
-        print_health_bar(enemy, StyleHelper.RED);
+        print_health_bar(player, player.getName(), StyleHelper.GREEN);
+        System.out.println("    " + equipment(player));
+        print_active_effects(player);
+        print_health_bar(enemy, enemy.getName(), StyleHelper.RED);
+        System.out.println("    Looks: " + enemy.looks() + " | " + equipment(enemy));
+        print_active_effects(enemy);
         System.out.println();
     }
 
-    private static void print_health_bar(Character character, String name_colour) {
+    private static String equipment(Character character) {
+        List<String> equipped = new ArrayList<>();
+        equipped.add("Weapon: " + character.getEquipped_weapon().getName());
+
+        List<String> armour = new ArrayList<>();
+        if (character.getHeadArmour() != null) { armour.add(character.getHeadArmour().getName()); }
+        if (character.getChestArmour() != null) { armour.add(character.getChestArmour().getName()); }
+        if (!armour.isEmpty()) { equipped.add("Armour: " + String.join(", ", armour)); }
+
+        if (character.getOff_hand() != null) { equipped.add("Off-Hand: " + character.getOff_hand().getName()); }
+        return String.join(" | ", equipped);
+    }
+
+    private static void print_active_effects(Character character) {
+        List<String> effects = new ArrayList<>();
+        character.getActive_status_effects().forEach((effect, turns) -> effects.add(
+                StyleHelper.style(effect.getName(), StyleHelper.RED) + " (" + turns + (turns == 1 ? " turn" : " turns") + " left)"));
+        if (!effects.isEmpty()) {
+            System.out.println("    Status effects: " + String.join(", ", effects));
+        }
+    }
+
+    private static void print_health_bar(Character character, String name, String name_colour) {
         int health = character.getHealth().getStat_level();
         int max_health = character.getMaxHealth().getStat_level();
         int filled = (health * 10) / max_health;        // Show health as 'out of 10', PURELY for UI sake
 
         System.out.print("[Level-" + StyleHelper.PURPLE + character.getLevel().getStat_level() + StyleHelper.RESET + "]"
-                + name_colour + character.getName() + StyleHelper.RESET + " - [");
+                + name_colour + name + StyleHelper.RESET + " - [");
         for (int i = 1; i <= filled; i++) { System.out.print("▓"); }
         for (int i = 1; i <= 10 - filled; i++) { System.out.print("░"); }
         System.out.println("] (" + health + "/" + max_health + ")");
@@ -984,18 +965,23 @@ public final class IO  implements java.io.Serializable{
         }
     }
 
-    public static int combat_message(String message) throws IOException {
+    public static int combat_message(String message, boolean can_study) throws IOException {
         System.out.println("1. Attack");
-        System.out.println("2. Heal");
-        System.out.println("3. Change Weapon");
-        System.out.println("4. Flee");
+        System.out.println("2. Block");
+        System.out.println("3. Feint");
+        System.out.println("4. Heal");
+        System.out.println("5. Change Weapon");
+        System.out.println("6. Flee");
+        if (can_study) {
+            System.out.println("7. Combat Profile (once per fight, and you can still act)");
+        }
         System.out.print(message);
         try {
             return Integer.parseInt(readLine().trim().toLowerCase());
         } catch (NumberFormatException ne) {
             System.out.println();
             System.out.println("Please enter a numerical value.");
-            return combat_message(message);
+            return combat_message(message, can_study);
         }
     }
 

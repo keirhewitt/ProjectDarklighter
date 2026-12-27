@@ -26,9 +26,11 @@ public class Room implements java.io.Serializable  {
     public boolean visited = false;
 
     public static final int FIRE_DAMAGE = 2;
+    public static final double ENEMY_CHANCE = 1.0 / 7;                      // That an encounter is an enemy
 
     public static final int SIZE = 7;                                       // Rooms are SIZE x SIZE tiles
     private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
+    private final Map<Integer, Enemy> enemies = new HashMap<>();            // Who is standing on each tile
     private final List<String> news = new ArrayList<>();                    // What happened since the player last looked
 
     /**
@@ -116,11 +118,57 @@ public class Room implements java.io.Serializable  {
         this.visited=true;
     }
 
+    private static int tile_key(int x, int y) { return x * SIZE + y; }
+
+    /**
+     * Swaps some of this room's encounters for enemies, who wait there until the player comes to them
+     * There is always at least one in the first room, so the player can gain experience while enemies are weakest
+     * @param room_number - enemies are stronger in higher rooms
+     */
+    public void spawn_enemies(int room_number) {
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                boolean encounter = is_open(x, y) && check_tile(x, y) != 0 && check_tile(x, y) != 2;
+                if (encounter && d1.chance_roll() < ENEMY_CHANCE) {
+                    encounter_completed(x, y);
+                    place_enemy(Darklighter.encounter.generate_enemy(player, room_number), x, y);
+                }
+            }
+        }
+
+        while (room_number == 1 && enemies.isEmpty()) {
+            int x = d1.manualDiceRoll(SIZE) - 1;
+            int y = d1.manualDiceRoll(SIZE) - 1;
+            if (check_tile(x, y) != 2) {
+                encounter_completed(x, y);
+                place_enemy(Darklighter.encounter.generate_enemy(player, room_number), x, y);
+            }
+        }
+    }
+
+    /**
+     * Who is standing on the given tile, null if there's nobody
+     */
+    public Enemy enemy_at(int x, int y) { return enemies.get(tile_key(x, y)); }
+
+    public void place_enemy(Enemy enemy, int x, int y) { enemies.put(tile_key(x, y), enemy); }
+
+    public void remove_enemy(int x, int y) { enemies.remove(tile_key(x, y)); }
+
+    /**
+     * Everything the enemy was carrying falls on the given tile
+     */
+    public void drop_loot(Enemy enemy, int x, int y) {
+        List<Item> carried = enemy.getInventory().return_inventory();
+        for (Item item : carried) { place_item(item, x, y); }
+        carried.clear();
+    }
+
     /**
      * Items lying on the given tile
      */
     public List<Item> items_at(int x, int y) {
-        return ground.computeIfAbsent(x * SIZE + y, tile -> new ArrayList<>());
+        return ground.computeIfAbsent(tile_key(x, y), tile -> new ArrayList<>());
     }
 
     /**
@@ -162,10 +210,14 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Hurts a character on the player's tile if it's on fire (enemies are always fought on the player's tile)
+     * Hurts a character on the player's tile if it's on fire (the player, or who they are fighting)
      */
     public void burn(Character character) {
-        if (!is_dangerous(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
+        burn(character, player.getCurrent_pos_x(), player.getCurrent_pos_y());
+    }
+
+    private void burn(Character character, int x, int y) {
+        if (!is_dangerous(x, y)) {
             return;
         }
         news.add("The fire burns " + character.getName() + " for "
@@ -180,10 +232,31 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
+     * Enemies standing in a fire are hurt by it, and drop what they carry if it kills them
+     */
+    private void burn_enemies() {
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                Enemy enemy = enemy_at(x, y);
+                if (enemy == null) { continue; }
+
+                burn(enemy, x, y);
+                if (enemy.hasDied()) {
+                    remove_enemy(x, y);
+                    drop_loot(enemy, x, y);
+                    Darklighter.enemy_defeated(enemy);
+                }
+            }
+        }
+    }
+
+    /**
      * A turn passes in this room, called each time the player moves and after each round of a fight
      * Things that catch fire this turn start to spread it and burn away from the next one
      */
     public void tick() {
+        burn_enemies();                                 // Before the fire spreads, the same as for the player
+
         List<Item> catching = new ArrayList<>();
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
@@ -233,9 +306,12 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * What to draw for a tile the player can see - items show on free tiles, but never hide a door or encounter
+     * What to draw for a tile the player can see - items show on free tiles, but never hide a door, enemy or encounter
      */
     protected String tile_symbol(int x, int y, Object tile) {
+        if (enemy_at(x, y) != null) {
+            return (is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.PURPLE) + "E" + StyleHelper.RESET;
+        }
         if (is_burning(x, y)) {
             String colour = is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.YELLOW;
             return colour + (tile.toString().equals("0") ? "^" : tile) + StyleHelper.RESET;
@@ -285,7 +361,7 @@ public class Room implements java.io.Serializable  {
         System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("|   * → ITEM ON THE GROUND  |  ^ → FIRE  |  p → PICK UP          |");
+        System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  |  p → PICK UP          |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news();

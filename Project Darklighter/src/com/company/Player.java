@@ -10,11 +10,14 @@ import java.util.function.IntFunction;
 public class Player extends Character implements InventoryManagement, java.io.Serializable {
 
     private int current_xp = 1;
+    private int levels_gained = 0;
     private final int[] xp_stages = {50, 100, 250, 500, 700, 950, 1150, 1400, 1700, 2100, 2550};
     private ArrayList<Formula> known_formulas;
     private ArrayList<Room> previous_rooms = new ArrayList<>();
     private int current_pos_x;
     private int current_pos_y;
+    private int last_pos_x;                             // Where they came from, so they can run back there
+    private int last_pos_y;
     private Room current_room;
     private Religion religion;
     private Alchemy alchemy;
@@ -72,27 +75,28 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         getPlayerLevel();
     }
 
-    // For every index of xp_stages the players current xp has reached, add 1 to the starting level
+    /**
+     * Gains a level for each of the xp_stages reached, which makes the player stronger and heals them
+     */
     public void getPlayerLevel() {
         int level = getLevel().getStat_level();
 
-        // Start from the next value in the xp_stages array each time you level up
-        // Instead of always checking if your xp is larger than the 1st stage
-        for (int i = getLevel().getStat_level() - 3; i < xp_stages.length; i++) {
-            if (current_xp >= xp_stages[i]) {
-                level += 1;
-                System.out.println("\n\n\n");
-                System.out.println( "+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
-                System.out.println( "   ██     ███████ █    ██ ██████ █         ██    ██ █████  \n" +
+        while (levels_gained < xp_stages.length && current_xp >= xp_stages[levels_gained]) {
+            levels_gained += 1;
+            level += 1;
+            grow(1);
+            System.out.println("\n\n\n");
+            System.out.println( "+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
+            System.out.println( "   ██     ███████ █    ██ ██████ █         ██    ██ █████  \n" +
                                     "   ██     ██     ██    █ ██     ██         ██    █ ██   ██ \n" +
                                     "   ██     █████  ██    █ █████  ██         ██    █ ██████  \n" +
                                     "   ██     ██      ██  ██ ██     ██         ██    █ ██      \n" +
                                     "   ██████ ███████  ████  ██████ ███████     ██████ ██      ");
-                System.out.println( "+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
-                super.setLevel(level);
-                Darklighter.event_log.record(getName() + " reached level " + level);
-                System.out.println("| You are now level " + StyleHelper.style(getLevel().getStat_level(), StyleHelper.BLUE, StyleHelper.BOLD));
-            }
+            System.out.println( "+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +");
+            super.setLevel(level);
+            Darklighter.event_log.record(getName() + " reached level " + level);
+            System.out.println("| You are now level " + StyleHelper.style(getLevel().getStat_level(), StyleHelper.BLUE, StyleHelper.BOLD));
+            System.out.println("| All stats +" + STAT_PER_LEVEL + ", max health +" + HEALTH_PER_LEVEL + ", and you are fully healed");
         }
 
     }
@@ -106,6 +110,13 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         this.current_pos_x = pos_x;
         this.current_pos_y = pos_y;
     }
+
+    public void remember_position() {
+        last_pos_x = current_pos_x;
+        last_pos_y = current_pos_y;
+    }
+
+    public void step_back() { set_current_position(last_pos_x, last_pos_y); }
 
     public int getCurrent_pos_x() { return current_pos_x; }
 
@@ -148,10 +159,11 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     }
 
     /**
-     * Checks if anything happens on the Player's current tile (i.e. a door or encounter)
+     * Checks if anything happens on the Player's current tile (i.e. a door, enemy or encounter)
      */
     public boolean on_interactive_tile() {
-        return current_room.check_tile(current_pos_x, current_pos_y) != 0;
+        return current_room.check_tile(current_pos_x, current_pos_y) != 0
+                || current_room.enemy_at(current_pos_x, current_pos_y) != null;
     }
 
     /**
@@ -182,20 +194,6 @@ public class Player extends Character implements InventoryManagement, java.io.Se
 
     public Alchemy get_alchemy() { return alchemy; }
 
-
-    /**
-     * Returns true if the player has any healing items in their inventory
-     * False if not
-     * @return - true or false
-     */
-    public boolean has_healing_items() {
-        for (Item i: getInventory().return_inventory()) {
-            if (i.isHealing_item()) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     public Scripture get_active_scripture() { return getReligion().getActive(); }
 

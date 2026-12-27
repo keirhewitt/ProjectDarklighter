@@ -39,6 +39,10 @@ public class Dungeon implements Serializable {
             create_large_dungeon();
             this.size=20;
         }
+
+        for (int room_number = 1; room_number <= size; room_number++) {
+            get_room(room_number).spawn_enemies(room_number);
+        }
     }
 
     public void dungeon_creation(int size) {

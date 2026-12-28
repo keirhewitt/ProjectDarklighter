@@ -107,6 +107,9 @@ public class Formula extends Item {
         this.item_formula=true;
     }
 
+    @Override
+    protected String colour() { return StyleHelper.VIOLET; }
+
     /**
      *
      * -- Getters and Setters

@@ -137,7 +137,10 @@ public class Fight {
             }
             Message.INTENT.show(warning(enemy_move));
 
-            play_round(choose_player_move(), enemy_move);
+            boolean took_turn;
+            do {
+                took_turn = play_round(choose_player_move(), enemy_move);
+            } while (!took_turn);
             start_next_round();
         }
 
@@ -237,7 +240,7 @@ public class Fight {
      */
     String warning(EnemyMove move) {
         String name = enemy.shown_name();
-        String weapon = enemy.getEquipped_weapon().getName();
+        String weapon = enemy.getEquipped_weapon().shown_name();
         switch (move) {
             case QUICK_ATTACK:
             case FEINT:        return name + " draws back their " + weapon + ", ready to strike.";
@@ -370,22 +373,29 @@ public class Fight {
 
     /**
      * The player acts, then the enemy does what it was about to, unless the player stopped it
+     * @return - false if the player cancelled while choosing an attack or item, so nothing happened
      */
-    void play_round(PlayerMove player_move, EnemyMove shown_move) {
+    boolean play_round(PlayerMove player_move, EnemyMove shown_move) {
         enemy_move = shown_move;
 
         boolean opening = enemy_exposed;                        // Only lasts for one turn
         enemy_exposed = false;
         Ability attack = null;
+        boolean cancelled = false;
 
         switch (player_move) {
-            case ATTACK:        attack = player_attacks(opening); break;
+            case ATTACK:        attack = player_attacks(opening); cancelled = attack == null; break;
             case FEINT:         player_feints(); break;
-            case HEAL:          player.show_player_healing_items(); break;
-            case CHANGE_WEAPON: player.show_player_weapons(); break;
+            case HEAL:          cancelled = !player.show_player_healing_items(); break;
+            case CHANGE_WEAPON: cancelled = !player.show_player_weapons(); break;
             case THROW:         player_throws(IO.take_one(to_throw)); break;
             case FLEE:          player_flees(); break;
             case BLOCK:         Message.PLAYER_ACTION.show(player.shown_name() + " raises their guard."); break;
+        }
+
+        if (cancelled) {
+            enemy_exposed = opening;                            // They can still use it
+            return false;
         }
 
         if (!is_over()) {
@@ -393,6 +403,7 @@ public class Fight {
         }
         remember(new PastMove(player_move, attack));
         fire_burns();
+        return true;
     }
 
     private void fire_burns() {
@@ -401,13 +412,14 @@ public class Fight {
     }
 
     /**
-     * @return Ability - the attack they chose
+     * @return Ability - the attack they chose, or null if they cancelled
      */
     private Ability player_attacks(boolean opening) {
         Ability ability;
         int choice;
         do {
             choice = IO.show_player_attacks();
+            if (choice == IO.CANCELLED) { return null; }
             ability = player.compile_active_abilities_and_return().get(choice);
         } while (!player.isAbility(choice));
 

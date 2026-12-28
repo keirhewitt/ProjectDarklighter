@@ -113,15 +113,13 @@ class ThrowTest extends GameTest {
 
     @Test
     void deciding_not_to_throw_goes_back_to_the_inventory() throws Exception {
-        String keep_it = "e";
-        String leave_inventory = "x";
         Item cheese = item("Cheese");
         player.add_to_inventory(cheese);
-        type(THROW_FROM_INVENTORY, keep_it, leave_inventory);
+        type(THROW_FROM_INVENTORY, CANCEL, CANCEL);
 
         IO.item_options(cheese, player);
 
-        assertTrue(printed().contains("Going back to inventory"));
+        assertTrue(printed().contains("Choose an item"));
     }
 
     @Test

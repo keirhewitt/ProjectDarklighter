@@ -10,6 +10,9 @@ public class Shield extends Armour {
         super.setType("Shield");
     }
 
+    @Override
+    protected String colour() { return StyleHelper.TEAL; }
+
     public Shield(Shield other) {
         this(
             other.getName(),

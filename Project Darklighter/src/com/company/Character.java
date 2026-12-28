@@ -386,7 +386,7 @@ public class Character implements Combat, java.io.Serializable  {
     public void consume_formula(Formula formula) {
         if (!formula.isItem_formula()) {
             Message.PLAYER_ACTION.show(shown_name() + " throws their head back and hastily ingests the " +
-                    formula.getName() +
+                    formula.shown_name() +
                     ", grimacing at the taste.");
             StatusEffect effect = get_effect_from_alchemy(formula);
             if (effect != null) {
@@ -413,9 +413,9 @@ public class Character implements Combat, java.io.Serializable  {
         if (item instanceof Weapon) {
             if (((Weapon) item).getCurrent_effect() == null) {
                 Message.PLAYER_ACTION.show(shown_name() + " carefully applies the " +
-                        formula.getName() +
+                        formula.shown_name() +
                         " to the aged metal of the " +
-                        item.getName() +
+                        item.shown_name() +
                         ".");
                 ((Weapon) item).add_effect(formula);
                 inventory.replace_with(formula.getContainer(), formula);
@@ -424,9 +424,9 @@ public class Character implements Combat, java.io.Serializable  {
         } else if (item instanceof Armour) {
             if (((Armour) item).getCurrent_effect() == null) {
                 Message.PLAYER_ACTION.show(shown_name() + " lavishes the " +
-                        formula.getName() +
+                        formula.shown_name() +
                         " into the crevasses of the " +
-                        item.getName() +
+                        item.shown_name() +
                         " with no discrimination.");
                 ((Armour) item).add_effect(formula);
                 inventory.replace_with(formula.getContainer(), formula);
@@ -822,10 +822,10 @@ public class Character implements Combat, java.io.Serializable  {
         armour.damage_armour(absorption);
 
         if (absorption > 0) {
-            Message.RESULT.show(defender.shown_name() + "'s " + armour.getName() + " deflects " + StyleHelper.PURPLE + absorption + StyleHelper.RESET + " points of damage.");
+            Message.RESULT.show(defender.shown_name() + "'s " + armour.shown_name() + " deflects " + StyleHelper.PURPLE + absorption + StyleHelper.RESET + " points of damage.");
         }
         if (armour.getArmour_durability() <= 0) {
-            Message.RESULT.show(defender.shown_name() + "'s " + armour.getName() + " has been broken!");
+            Message.RESULT.show(defender.shown_name() + "'s " + armour.shown_name() + " has been broken!");
         }
         return damage - absorption;
     }
@@ -939,7 +939,7 @@ public class Character implements Combat, java.io.Serializable  {
             damage = return_damage_after_armour_defense(damage, defender);
         }
 
-        deal_damage(attacker, defender, damage, attack_type.uses_weapon() ? weapon.getName() : "a " + attack_type.getName().toLowerCase());
+        deal_damage(attacker, defender, damage, attack_type.uses_weapon() ? weapon.shown_name() : "a " + attack_type.getName().toLowerCase());
         if (defender.hasDied()) {
             return;                         // Nothing else can affect them, so a weapon keeps its coating too
         }
@@ -954,7 +954,7 @@ public class Character implements Combat, java.io.Serializable  {
             if (formula_effect != null) {                   // Weapon oils only affect damage
                 attack_status_effects_processing(formula_effect, attacker, defender);
             }
-            Message.RESULT.show(attacker.shown_name() + " applies " + formula.getName() + " to " + defender.shown_name() + "!");
+            Message.RESULT.show(attacker.shown_name() + " applies " + formula.shown_name() + " to " + defender.shown_name() + "!");
             this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
         }
     }
@@ -994,7 +994,7 @@ public class Character implements Combat, java.io.Serializable  {
      */
     private String attack_text(Ability ability, Character attacker, Character defender) {
         String target = defender.shown_name();
-        String weapon = attacker.getEquipped_weapon().getName();
+        String weapon = attacker.getEquipped_weapon().shown_name();
 
         switch (ability.getName()) {
             case "Punch":            return " throws a punch !";

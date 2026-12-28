@@ -187,6 +187,21 @@ public class Item implements java.io.Serializable, Cloneable {
     }
 
     /**
+     * The name with this kind of item's colour, for any message or menu
+     */
+    public String shown_name() { return StyleHelper.style(getName(), colour()); }
+
+    /**
+     * The same, but wide enough to fill a column in a table
+     */
+    String shown_name(int width) { return StyleHelper.style(String.format("%-" + width + "s", getName()), colour()); }
+
+    /**
+     * Every kind of item has its own. Never plain green or red, as those mean the player and enemies
+     */
+    protected String colour() { return healing_item ? StyleHelper.PINK : StyleHelper.ORANGE; }
+
+    /**
      * The actual name, even if the player hasn't discovered it or the item's state has changed it
      */
     public String real_name() { return name; }
@@ -223,8 +238,8 @@ public class Item implements java.io.Serializable, Cloneable {
 
             // Item row
             sb.append(String.format(
-                    "| %-30s | %-7s | %-9s | %-8s |%n",
-                    this.getName(),
+                    "| %s | %-7s | %-9s | %-8s |%n",
+                    shown_name(30),
                     String.valueOf(this.getValue()),
                     String.valueOf(this.getWeight()),
                     String.valueOf(this.getQuantity())
@@ -312,9 +327,9 @@ public class Item implements java.io.Serializable, Cloneable {
         System.out.format("+-----------------------+-------------------------------------------+--------------+----------------+----------+%n");
         System.out.format("| Name                  | Description                               | Healing Item | Healing Amount | Quantity |%n");
         System.out.format("+-----------------------+-------------------------------------------+--------------+----------------+----------+%n");
-        String leftAlignFormatHealing = "| %-21s | %-41s | %-12s | %-14s | %-9d |%n";
+        String leftAlignFormatHealing = "| %s | %-41s | %-12s | %-14s | %-9d |%n";
         System.out.format(leftAlignFormatHealing,
-                this.getName(),
+                shown_name(21),
                 this.getDescription(),
                 this.healing_item,
                 this.getHealingAmount(),
@@ -328,9 +343,9 @@ public class Item implements java.io.Serializable, Cloneable {
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");
             System.out.format("| Name                              | Attack Style  | Damage     | Weight   |%n");
             System.out.format("+-----------------------------------+---------------+------------+----------+%n");
-            String leftAlignFormatWeapon = "| %-33s | %-13s | %-10s | %-8s |%n";
+            String leftAlignFormatWeapon = "| %s | %-13s | %-10s | %-8s |%n";
             System.out.format(leftAlignFormatWeapon,
-                    this.getName(),
+                    shown_name(33),
                     ((Weapon) this).getAttack_style(),
                     ((Weapon) this).getDamage(),
                     this.getWeight()
@@ -354,9 +369,9 @@ public class Item implements java.io.Serializable, Cloneable {
             System.out.format("+-------------------------------------+---------------+------------+------------+%n");
             System.out.format("| Name                                | Armour Type   | Durability | Weight     |%n");
             System.out.format("+-------------------------------------+---------------+------------+------------+%n");
-            String leftAlignFormatArmour = "| %-35s | %-13s | %-10s | %-10s |%n";
+            String leftAlignFormatArmour = "| %s | %-13s | %-10s | %-10s |%n";
             System.out.format(leftAlignFormatArmour,
-                    this.getName(),
+                    shown_name(35),
                     type,
                     ((Armour) this).getArmour_durability() + "/" + ((Armour) this).getMax_armour_durability(),
                     this.getWeight()

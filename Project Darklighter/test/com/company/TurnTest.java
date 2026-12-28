@@ -21,7 +21,6 @@ class TurnTest extends GameTest {
 
     private static final String WAIT = "z";
     private static final String OPEN_INVENTORY = "i";
-    private static final String CLOSE_INVENTORY = "x";
     private static final String FIRST_ITEM = "1";
     private static final String THROW_FROM_INVENTORY = "4";                // In the menu for an ordinary item
     private static final String NORTH = "w";
@@ -96,7 +95,7 @@ class TurnTest extends GameTest {
         Tile rats_tile = CENTRE_TILE.north().north();
         place(rat, rats_tile);
 
-        play(OPEN_INVENTORY, CLOSE_INVENTORY);
+        play(OPEN_INVENTORY, CANCEL);
 
         assertIsOn(rats_tile, rat);
     }

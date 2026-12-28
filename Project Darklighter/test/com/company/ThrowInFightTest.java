@@ -83,8 +83,7 @@ class ThrowInFightTest extends GameTest {
     @Test
     void a_player_who_changes_their_mind_can_choose_another_move() throws Exception {
         player.add_to_inventory(item("Cheese"));
-        String nothing = "2";                                   // Listed after everything they have
-        type(THROW, nothing, BLOCK);
+        type(THROW, CANCEL, BLOCK);
 
         assertEquals(PlayerMove.BLOCK, fight.choose_player_move());
         assertEquals(1, player.getInventory().return_inventory().size());

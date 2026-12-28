@@ -44,6 +44,9 @@ public class Weapon extends Item implements java.io.Serializable{
         );
     }
 
+    @Override
+    protected String colour() { return StyleHelper.LIGHT_BLUE; }
+
     public int roll_damage() { return getDamage().roll(d1); }
 
     /**

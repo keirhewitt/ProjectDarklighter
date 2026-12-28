@@ -35,6 +35,7 @@ abstract class GameTest {
     protected static final String ENTER = "";
     protected static final String YES = "y";
     protected static final String NO = "n";
+    protected static final String CANCEL = IO.CANCEL;
     // The player's moves in a fight. A feint never does any damage
     protected static final String ATTACK = "1";
     protected static final String BLOCK = "2";

@@ -146,7 +146,7 @@ public class Darklighter  implements java.io.Serializable{
         System.out.println();
         System.out.println();
         pause(2500);
-        System.out.println("Welcome, " +StyleHelper.BLUE + player.getName()+StyleHelper.RESET);
+        System.out.println("Welcome, " +player.shown_name());
         pause(3000);
         IO.clear_screen();
         game_loop(false);

@@ -1,7 +1,7 @@
 package com.company;
 
 /**
- * Everything in a fight that either happens or doesn't, depending on a roll (see Dice.happens)
+ * Everything that either happens or doesn't, depending on a roll (see Dice.happens)
  */
 public enum Gamble {
     MISS,                       // Any attack, by either side
@@ -16,5 +16,6 @@ public enum Gamble {
     READ_ENEMY,                 // With Combat Profile
     STATUS_EFFECT,              // From a special ability that has one
     ENEMY_HEALS,
-    ENEMY_RUNS_AWAY
+    ENEMY_RUNS_AWAY,
+    ENEMY_WANDERS               // Around the room, when it hasn't noticed the player
 }

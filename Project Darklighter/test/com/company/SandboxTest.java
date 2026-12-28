@@ -83,12 +83,12 @@ class SandboxTest extends GameTest {
     // ---------------------------------------------------------------- 3. Choosing, restarting and quitting
 
     @Test
-    void the_menu_lists_the_throwing_scenario_and_starts_it() {
+    void the_menu_starts_the_scenario_the_player_chooses() {
         String first_in_the_list = "1";
         type(first_in_the_list);
 
         assertEquals(Sandbox.THROWING, Sandbox.choose_scenario());
-        assertTrue(printed().contains("Throwing"));
+        assertTrue(printed().contains("1. " + Sandbox.THROWING.name()));
     }
 
     @Test

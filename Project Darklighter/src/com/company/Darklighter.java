@@ -201,6 +201,12 @@ public class Darklighter  implements java.io.Serializable{
                     break;
                 case "i":
                     IO.show_player_inventory(player);                       // Show player inventory
+                    if (player.getCurrent_room().has_news()) {              // They threw something, nothing else there makes news
+                        take_turn_standing_still();
+                    }
+                    break;
+                case "z":
+                    wait_a_turn();
                     break;
                 case "q":
                     IO.player_quit();                                       // Quits the game, unless saving fails
@@ -244,31 +250,58 @@ public class Darklighter  implements java.io.Serializable{
         int y = player.getCurrent_pos_y();
         player.remember_position();
         step.run();
+        Room room = player.getCurrent_room();           // Before process_tile, as that may lead to another room
+        Enemy walked_into = room.enemy_at(player.getCurrent_pos_x(), player.getCurrent_pos_y());
 
         if (player.getCurrent_pos_x() != x || player.getCurrent_pos_y() != y) {
-            event_log.next_turn();
-            Room room = player.getCurrent_room();       // Before process_tile, as that may lead to another room
-            room.burn(player);                          // Before tick, so only fire the player could see hurts them
+            pass_turn();
             if (player.hasDied()) {
                 return;
             }
-            room.tick();
         }
-        process_tile();
+        process_tile(walked_into == null);
+    }
+
+    static void wait_a_turn() throws IOException, InterruptedException {
+        player.getCurrent_room().add_news("You wait.");
+        take_turn_standing_still();
+    }
+
+    /**
+     * Something other than moving that takes a turn. Doors and encounters don't start again, but an enemy may arrive
+     */
+    private static void take_turn_standing_still() throws IOException, InterruptedException {
+        player.remember_position();                     // They didn't come from anywhere, see Room.player_runs_back
+        pass_turn();
+
+        Enemy enemy = player.getCurrent_room().enemy_at(player.getCurrent_pos_x(), player.getCurrent_pos_y());
+        if (enemy != null && !player.hasDied()) {
+            meet_enemy(enemy, true);
+        }
+    }
+
+    private static void pass_turn() {
+        event_log.next_turn();
+        Room room = player.getCurrent_room();
+        room.burn(player);                              // Before the tick, so only fire the player could see hurts them
+        if (!player.hasDied()) {
+            room.tick_and_move_enemies();
+        }
     }
 
     /**
      * Called after the player moves, starts whatever is on the tile they are now on
      * Items lying on a door, enemy or encounter are offered first, as the player may not be on this tile afterwards
+     * @param enemy_came_to_player - if there is an enemy here, whether it moved onto this tile after the player
      */
-    private static void process_tile() throws IOException, InterruptedException {
+    private static void process_tile(boolean enemy_came_to_player) throws IOException, InterruptedException {
         if (player.on_interactive_tile()) {
             IO.offer_items_here();
         }
 
         Enemy enemy = player.getCurrent_room().enemy_at(player.getCurrent_pos_x(), player.getCurrent_pos_y());
         if (enemy != null) {
-            meet_enemy(enemy);
+            meet_enemy(enemy, enemy_came_to_player);
         } else if (player.is_encounter()) {
             create_encounter();
         } else if (player.at_previous_door()) {
@@ -312,12 +345,13 @@ public class Darklighter  implements java.io.Serializable{
     /**
      * Fights the enemy on the player's tile. They leave the map for the fight, and only come back if the player flees
      */
-    private static void meet_enemy(Enemy enemy) throws IOException, InterruptedException {
+    private static void meet_enemy(Enemy enemy, boolean enemy_came_to_player) throws IOException, InterruptedException {
+        player.getCurrent_room().print_news();          // What happened first, as the map won't be shown until after the fight
+        System.out.println(enemy.getName() + (enemy_came_to_player ? " catches you!" : " stands in your way!"));
         player.getCurrent_room().remove_enemy(player.getCurrent_pos_x(), player.getCurrent_pos_y());
-        System.out.println(enemy.getName() + " stands in your way!");
         if (fight(player, enemy)) {
             player.getCurrent_room().place_enemy(enemy, player.getCurrent_pos_x(), player.getCurrent_pos_y());
-            player.step_back();
+            player.getCurrent_room().player_runs_back();
         } else if (!player.hasDied()) {
             IO.offer_items_here();                      // What the enemy dropped
         }

@@ -21,7 +21,8 @@ public class Sandbox {
     record Scenario(String name, Runnable set_up) {}
 
     static final Scenario THROWING = new Scenario("Throwing", Sandbox::throwing);
-    private static final List<Scenario> SCENARIOS = List.of(THROWING);
+    static final Scenario MOVING_ENEMIES = new Scenario("Moving enemies", Sandbox::moving_enemies);
+    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES);
 
     static final String RESTART = "r";
     static final int MIDDLE = Room.SIZE / 2;
@@ -61,18 +62,34 @@ public class Sandbox {
     }
 
     /**
-     * An enemy in the middle of the room, and one of every ordinary item to throw at it
+     * An enemy that stands still in the middle of the room, and one of every ordinary item to throw at it
      */
     private static void throwing() {
-        Room room = enter_open_room(THROWING);
-        room.place_enemy(new Enemy("Rat", "Rat", Darklighter.player, FIRST_ROOM), MIDDLE, MIDDLE);
-
-        DB_.NORMAL_ITEM.values().forEach(Darklighter.player::add_to_inventory);
+        Room room = enter_open_room(THROWING, false);
+        room.place_enemy(enemy("Rat"), MIDDLE, MIDDLE);
+        carry_every_ordinary_item();
         Darklighter.player.add_to_inventory(DB_.getWeapon("Stone Cudgel"));     // Too heavy to throw far
     }
 
-    private static Room enter_open_room(Scenario scenario) {
-        Room room = new OpenRoom(Darklighter.player, scenario.name());
+    /**
+     * Two enemies at the far side of the room, who wander until the player gets close. There are things to burn too,
+     * to see how they deal with fire
+     */
+    private static void moving_enemies() {
+        Room room = enter_open_room(MOVING_ENEMIES, true);
+        room.place_enemy(enemy("Rat"), 0, 0);
+        room.place_enemy(enemy("Goblin"), 0, Room.SIZE - 1);
+        carry_every_ordinary_item();
+    }
+
+    private static Enemy enemy(String name) { return new Enemy(name, name, Darklighter.player, FIRST_ROOM); }
+
+    private static void carry_every_ordinary_item() {
+        DB_.NORMAL_ITEM.values().forEach(Darklighter.player::add_to_inventory);
+    }
+
+    private static Room enter_open_room(Scenario scenario, boolean enemies_move) {
+        Room room = new OpenRoom(Darklighter.player, scenario.name(), enemies_move);
         room.enter_room();
         return room;
     }
@@ -83,10 +100,12 @@ public class Sandbox {
     private static class OpenRoom extends Room {
 
         private final String scenario_name;
+        private final boolean enemies_move;
 
-        OpenRoom(Player player, String scenario_name) {
+        OpenRoom(Player player, String scenario_name, boolean enemies_move) {
             super(player);
             this.scenario_name = scenario_name;
+            this.enemies_move = enemies_move;
             for (int x = 0; x < SIZE; x++) {
                 for (int y = 0; y < SIZE; y++) { encounter_completed(x, y); }      // Doors too
             }
@@ -94,6 +113,11 @@ public class Sandbox {
 
         @Override
         protected boolean is_visible(int x, int y) { return true; }
+
+        @Override
+        public void tick_and_move_enemies() {
+            if (enemies_move) { super.tick_and_move_enemies(); } else { tick(); }
+        }
 
         @Override
         public void print_grid() {

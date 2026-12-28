@@ -48,7 +48,8 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] *Start with:* creating the enemy when the room is made, and dropping its inventory when it dies
 - [x] Enemies are shown on the map (`E`), and fire hurts them where they stand
 - [x] Thrown items stop at an enemy instead of flying past
-- [ ] Enemies move around the room
+- [x] Enemies move around the room: they wander until the player is close, then hunt them, and keep out of fire
+- [x] The player can wait for a turn (`z`), and throwing something takes one, so enemies can come to them
 - [x] Enemies show their next move in a fight, so the player can block, feint, heal or flee at the right time
 - [x] Special abilities can be used once per fight, with a standard attack that never runs out
 - [x] Every attack can miss: Attack is accuracy, and Dexterity avoids it

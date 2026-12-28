@@ -16,6 +16,7 @@ public class Ability implements java.io.Serializable {
     private Alignment god;                          // If faith based, what Alignment do you need
     private Scripture scripture;                    // If faith based, what Scripture do you need
     private StatusEffect statusEffect;              // If attack has chance to inflict status effect
+    private DamageDice own_damage;                  // Rolled instead of the weapon's, or null if it uses the weapon
 
     /**
      * Constructor for regular combat abilities
@@ -64,7 +65,19 @@ public class Ability implements java.io.Serializable {
         this.scripture=scripture;
     }
 
+    /**
+     * Constructor for attacks that don't use the weapon, so they do the same damage whatever is equipped
+     */
+    public Ability(String name, Stat stat, int stat_requirement, DamageDice own_damage) {
+        this(name, stat, stat_requirement, false, false, AttackType.NA, null);
+        this.own_damage = own_damage;
+    }
+
     public StatusEffect getStatusEffect() { return statusEffect; }
+
+    public boolean uses_weapon() { return own_damage == null; }
+
+    public DamageDice getOwn_damage() { return own_damage; }
 
     public int getStat_requirement() {
         return stat_requirement;

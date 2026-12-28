@@ -1,10 +1,9 @@
 package com.company;
 
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.Collections;
-import java.util.Deque;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,6 +14,7 @@ import java.util.Map;
  * Somebody who is off balance is likely to take a critical hit next turn, and the player can't block while they are.
  * Whoever lands a feint acts next, so they can use the opening. The turn order carries on from there.
  * Enemies get used to what the player keeps doing. They only remember the last few moves, so mixing things up helps.
+ * A kick does little damage, but if it lands the enemy forgets the other attacks it has seen, unless it was guarding.
  * Nothing is certain: a feint looks exactly like a quick attack, and every answer to a move has its own odds.
  */
 public class Fight {
@@ -35,7 +35,7 @@ public class Fight {
 
     public static final double CRITICAL_CHANCE = 0.85;          // Against somebody off balance, otherwise it's a normal attack
     // Attacks can always miss. The attacker's Attack makes it less likely, and the defender's Dexterity makes it likelier
-    private static final double USUAL_MISS_CHANCE = 0.10;       // When those are equal
+    static final double USUAL_MISS_CHANCE = 0.10;       // When those are equal
     private static final double MISS_CHANCE_PER_POINT = 0.02;
     public static final double LOWEST_MISS_CHANCE = 0.02;       // Critical hits always use this
     public static final double HIGHEST_MISS_CHANCE = 0.30;
@@ -49,11 +49,12 @@ public class Fight {
 
     // Each time the player made a move recently, the enemy gets better at dealing with it. How much depends on its stats
     static final int MOVES_REMEMBERED = 5;
-    static final double LEARNED_PER_POINT = 0.02;               // Of intelligence or strength, for each time
+    static final double LEARNED_PER_POINT = 0.02;               // Of intelligence, strength or initiative, for each time
+    static final double DODGE_LEARNED_PER_POINT = 0.01;         // Of dexterity. Less, because attacking is the only way to win
     static final double MOST_LEARNED = 0.4;
 
     // That an enemy winding up or guarding strikes instead, which gets likelier when it's badly wounded
-    private static final int LASH_OUT_PERCENT = 2;
+    static final int LASH_OUT_PERCENT = 2;
     private static final int[] DESPERATE_BELOW_PERCENT = {25, 20, 15, 10, 5};       // Adds LASH_OUT_PERCENT for each one
 
     // How well the player reads people. Each point of intelligence above the minimum makes it likelier
@@ -81,7 +82,12 @@ public class Fight {
     private final Enemy enemy;
     private final Dice dice = new Dice();
 
-    private final Deque<PlayerMove> recent_moves = new ArrayDeque<>();      // The player's, oldest first
+    /**
+     * @param attack - the one they used, or null if they did something else
+     */
+    private record PastMove(PlayerMove move, Ability attack) {}
+
+    private final List<PastMove> recent_moves = new ArrayList<>();          // The player's, oldest first
 
     EnemyMove enemy_move;
     private boolean player_exposed = false;                     // Fell for a feint, so the next hit they take is critical
@@ -151,7 +157,7 @@ public class Fight {
         if (enemy_feint_landed && !is_over()) {
             System.out.println();
             System.out.println("You are " + PLAYER_OFF_BALANCE + ", and " + enemy.getName() + " moves first!");
-            enemy_acts(false);
+            enemy_acts(null);
             enemy_move = next_enemy_move();
             Darklighter.pause(BETWEEN_ROUNDS);
         }
@@ -168,7 +174,7 @@ public class Fight {
      */
     private void enemy_opens() {
         enemy_move = EnemyMove.QUICK_ATTACK;
-        enemy_acts(false);
+        enemy_acts(null);
         fire_burns();
         enemy_move = next_enemy_move();
         Darklighter.pause(BETWEEN_ROUNDS);
@@ -305,13 +311,38 @@ public class Fight {
      * How used to one of the player's moves the enemy has become. It has learned nothing until it has seen it once
      */
     private double learned_about(PlayerMove move, Stat stat) {
-        return Math.min(MOST_LEARNED, Collections.frequency(recent_moves, move) * stat.getStat_level() * LEARNED_PER_POINT);
+        return Math.min(MOST_LEARNED, times_seen(move) * stat.getStat_level() * LEARNED_PER_POINT);
     }
 
-    private void remember(PlayerMove move) {
-        recent_moves.addLast(move);
-        if (recent_moves.size() > MOVES_REMEMBERED) { recent_moves.removeFirst(); }
+    /**
+     * How much likelier the enemy is to dodge this attack. Any other attack still surprises it
+     */
+    private double learned_to_dodge(Ability attack) {
+        long times_seen = recent_moves.stream().filter(past -> past.attack() == attack).count();
+        return Math.min(MOST_LEARNED, times_seen * enemy.getDexterity().getStat_level() * DODGE_LEARNED_PER_POINT);
     }
+
+    private long times_seen(PlayerMove move) {
+        return recent_moves.stream().filter(past -> past.move() == move).count();
+    }
+
+    private void remember(PastMove move) {
+        recent_moves.add(move);
+        if (recent_moves.size() > MOVES_REMEMBERED) { recent_moves.remove(0); }
+    }
+
+    /**
+     * It still remembers kicks, so they can't be repeated forever either
+     */
+    private void forget_attacks_except_kicks() {
+        boolean remembers_any = recent_moves.stream().anyMatch(this::is_attack_except_kick);
+        if (!remembers_any) { return; }
+
+        recent_moves.replaceAll(past -> is_attack_except_kick(past) ? new PastMove(past.move(), null) : past);
+        System.out.println(StyleHelper.style(enemy.getName() + " stumbles, and loses track of your attacks!", StyleHelper.GREEN));
+    }
+
+    private boolean is_attack_except_kick(PastMove past) { return past.attack() != null && past.attack() != player.kick; }
 
     private EnemyMove choose_enemy_move() {
         int choice = enemy.roll_combat_choice();
@@ -345,9 +376,10 @@ public class Fight {
 
         boolean opening = enemy_exposed;                        // Only lasts for one turn
         enemy_exposed = false;
+        Ability attack = null;
 
         switch (player_move) {
-            case ATTACK:        player_attacks(opening); break;
+            case ATTACK:        attack = player_attacks(opening); break;
             case FEINT:         player_feints(); break;
             case HEAL:          player.show_player_healing_items(); break;
             case CHANGE_WEAPON: player.show_player_weapons(); break;
@@ -356,9 +388,9 @@ public class Fight {
         }
 
         if (!is_over()) {
-            enemy_acts(player_move == PlayerMove.BLOCK);
+            enemy_acts(player_move);
         }
-        remember(player_move);
+        remember(new PastMove(player_move, attack));
         fire_burns();
     }
 
@@ -370,7 +402,10 @@ public class Fight {
         Darklighter.fire_burns_fighters(player, enemy);
     }
 
-    private void player_attacks(boolean opening) {
+    /**
+     * @return Ability - the attack they chose
+     */
+    private Ability player_attacks(boolean opening) {
         Ability ability;
         int choice;
         do {
@@ -380,12 +415,14 @@ public class Fight {
 
         boolean critical = opening && lands_critical(player, enemy);
         double power = (critical ? CRITICAL : 1) * (enemy_move == EnemyMove.GUARD ? BLOCKED : 1);
-        if (!misses(player, enemy, ability, critical)) {
+        if (!misses(player, enemy, ability, critical, learned_to_dodge(ability))) {
             player.attack(enemy, ability, power, critical);
+            if (ability == player.kick && enemy_move != EnemyMove.GUARD && !enemy.hasDied()) { forget_attacks_except_kicks(); }
         }
         if (enemy.hasDied()) {
             Darklighter.record_kill(player, enemy);
         }
+        return ability;
     }
 
     private void player_feints() {
@@ -396,7 +433,7 @@ public class Fight {
             enemy_exposed = true;
             enemy_move = EnemyMove.OFF_BALANCE;                 // They blocked instead of what they were going to do
         } else if (guarding) {
-            String reaction = recent_moves.contains(PlayerMove.FEINT) ? " has seen that before! You are " : " was waiting for it! You are ";
+            String reaction = times_seen(PlayerMove.FEINT) > 0 ? " has seen that before! You are " : " was waiting for it! You are ";
             System.out.println(StyleHelper.style("You feint, but " + enemy.getName() + reaction, StyleHelper.RED) + PLAYER_OFF_BALANCE);
             feint_seen_through = true;
         } else {
@@ -417,19 +454,27 @@ public class Fight {
         }
     }
 
-    private void enemy_acts(boolean blocking) {
+    /**
+     * @param player_move - what the player just did, or null if the enemy moves before they can
+     */
+    private void enemy_acts(PlayerMove player_move) {
+        boolean blocking = player_move == PlayerMove.BLOCK;
+        double expected_heal = player_move == PlayerMove.HEAL ? learned_about(PlayerMove.HEAL, enemy.getInitiative()) : 0;
+
         boolean opening = player_exposed;                       // Only lasts for one turn
         player_exposed = feint_seen_through;
         feint_seen_through = false;
 
         boolean seems_safe = enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.GUARD;
-        boolean lashes_out = seems_safe && !player_exposed && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0);
+        boolean lashes_out = seems_safe && !player_exposed && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0 + expected_heal);
         boolean does_nothing = enemy_move == EnemyMove.OFF_BALANCE || seems_safe && !lashes_out;
         if (!does_nothing) {
             Darklighter.pause(BETWEEN_ACTIONS);
         }
         if (lashes_out) {
-            System.out.println(StyleHelper.style(enemy.getName() + " suddenly lashes out!", StyleHelper.RED));
+            System.out.println(StyleHelper.style(enemy.getName() + (expected_heal > 0
+                    ? " was waiting for you to heal, and lashes out!"
+                    : " suddenly lashes out!"), StyleHelper.RED));
             Darklighter.pause(SUSPENSE);
             enemy_move = EnemyMove.QUICK_ATTACK;
         }
@@ -450,7 +495,7 @@ public class Fight {
                     System.out.println(StyleHelper.style("Your guard holds, and " + enemy.getName() + " stumbles back! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
                     enemy_exposed = true;
                 } else if (blocking) {
-                    System.out.println(StyleHelper.style(recent_moves.contains(PlayerMove.BLOCK)
+                    System.out.println(StyleHelper.style(times_seen(PlayerMove.BLOCK) > 0
                             ? enemy.getName() + " knew you would block, and breaks through your guard!"
                             : "The blow broke through your guard!", StyleHelper.RED));
                 }
@@ -493,7 +538,7 @@ public class Fight {
      */
     private boolean enemy_attacks(double power, boolean critical) {
         Ability ability = enemy.roll_combat_ability();
-        if (misses(enemy, player, ability, critical)) { return false; }
+        if (misses(enemy, player, ability, critical, 0)) { return false; }
 
         enemy.attack(player, ability, power, critical);
         if (player.hasDied()) {
@@ -502,12 +547,18 @@ public class Fight {
         return true;
     }
 
-    private boolean misses(Character attacker, Character defender, Ability ability, boolean critical) {
-        if (!dice.happens(Gamble.MISS, miss_chance(attacker, defender, critical))) { return false; }
+    /**
+     * @param learned_to_dodge - how much likelier it is to miss, because the defender has seen this attack before
+     */
+    private boolean misses(Character attacker, Character defender, Ability ability, boolean critical, double learned_to_dodge) {
+        double chance = miss_chance(attacker, defender, critical);
+        if (!critical) { chance = Math.min(HIGHEST_MISS_CHANCE, chance + learned_to_dodge); }
+        if (!dice.happens(Gamble.MISS, chance)) { return false; }
 
         attacker.use_up(ability);
         System.out.println(StyleHelper.attack_miss_message(
-                attacker.getName() + " tries to hit " + defender.getName() + " with " + ability.getName() + ", but misses!"));
+                attacker.getName() + " tries to hit " + defender.getName() + " with " + ability.getName()
+                        + (learned_to_dodge > 0 && !critical ? ", but they have seen that before, and dodge it!" : ", but misses!")));
         return true;
     }
 

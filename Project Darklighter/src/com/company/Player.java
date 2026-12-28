@@ -1,6 +1,7 @@
 package com.company;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntFunction;
 
 /**
@@ -8,6 +9,9 @@ import java.util.function.IntFunction;
  * Also employs the use of an array of integers to signify the level up stages.
  */
 public class Player extends Character implements InventoryManagement, java.io.Serializable {
+
+    // Weak, but it makes an enemy forget the other attacks it has seen, see Fight. Enemies can't, as players don't learn to dodge
+    final Ability kick = new Ability("Kick", strength, 1, new DamageDice(1, 2, 0));
 
     private int current_xp = 1;
     private int levels_gained = 0;
@@ -55,6 +59,9 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         }
 
     }
+
+    @Override
+    protected List<Ability> unlimited_attacks() { return List.of(standard_attack(), kick); }
 
     /**
      * Increases Player xp by [amount]

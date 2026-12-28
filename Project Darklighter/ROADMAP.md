@@ -59,12 +59,13 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Intelligence gives a chance to recognise an enemy's race and size, and to tell feints from real strikes
 - [ ] Resistances exist on every character but nothing uses them yet, they could depend on race
 - [ ] Traits change more than fighting: what they carry, how they move, who they get along with
-- [ ] **Next:** Enemies learn from the player's last few moves, so no single answer always works. Always a gamble,
-      hinted at but never explained, and forgotten if the player mixes things up. Dexterity and initiative are left:
+- [x] Enemies learn from the player's last few moves, so no single answer always works. Always a gamble,
+      hinted at but never explained, and forgotten if the player mixes things up:
   - [x] Intelligence: feints fool them less often, and they may fake a heavy attack if the player has been blocking
   - [x] Strength: likelier to break the guard of a player who blocks a lot
-  - [ ] Dexterity: likelier to dodge an attack that keeps being repeated
-  - [ ] Initiative: likelier to attack a player who heals at predictable times
+  - [x] Dexterity: likelier to dodge an attack that keeps being repeated
+  - [x] Initiative: likelier to lash out at a player who keeps healing when it seems safe
+- [x] Players can always kick: weak, but the enemy loses track of their other attacks. Enemies don't need it, as players don't learn to dodge
 - [ ] An enemy that sees through a feint could act first, like one that lands a feint does
 - [ ] Check how fast enemies level up per room, as ones 4 levels above the player usually win
 - [ ] Personalities the player can't see: greedy, cowardly, devout...

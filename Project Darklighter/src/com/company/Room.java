@@ -404,16 +404,21 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Prints a single tile - only the tiles next to the player are visible, or ones lit up by fire
+     * Only the tiles next to the player are visible, or ones lit up by fire
      */
-    protected void print_tile(int x, int y, boolean player_here) {
-        boolean visible = Math.abs(player.getCurrent_pos_x() - x) <= 1
+    protected boolean is_visible(int x, int y) {
+        return Math.abs(player.getCurrent_pos_x() - x) <= 1
                 && Math.abs(player.getCurrent_pos_y() - y) <= 1
                 || is_burning(x, y);
+    }
 
+    /**
+     * Prints a single tile, if the player can see it
+     */
+    protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");
-        } else if (visible) {
+        } else if (is_visible(x, y)) {
             System.out.print("[ " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "] ");
         } else {
             System.out.print("[ "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " ] ");

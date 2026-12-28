@@ -1,6 +1,7 @@
 package com.company;
 
 import java.io.*;
+import java.util.Map;
 import java.util.Scanner;
 import java.util.function.IntConsumer;
 
@@ -20,6 +21,7 @@ public class Darklighter  implements java.io.Serializable{
     public static Dungeon dungeon = null;
     public static EventLog event_log = new EventLog();
     public static IntConsumer pauser = Darklighter::sleep;        // Tests replace this, so they don't have to wait
+    static Map<String, Runnable> extra_commands = Map.of();       // The real game has none, see Sandbox
 
     /**
      * Run the main menu
@@ -166,6 +168,18 @@ public class Darklighter  implements java.io.Serializable{
             //IO.enter_continue();
         }
 
+        take_turns_until_death();
+
+        IO.player_death();
+        System.out.println("Enemies slain - " + enemies_killed);
+        System.out.println("Rooms encountered - " + rooms_encountered);
+        System.out.println();
+        event_log.tell_story();
+        IO.enter_continue();                        // The credits clear the screen
+        IO.credits();
+    }
+
+    static void take_turns_until_death() throws InterruptedException, IOException {
         while (!player.hasDied()) {
 
             player.print_room_grid();
@@ -211,22 +225,15 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     break;
                 default:
+                    if (extra_commands.containsKey(choice)) {
+                        extra_commands.get(choice).run();
+                        break;
+                    }
                     System.out.println("Invalid command.");
                     IO.enter_continue();
                     break;
             }
         }
-
-        if (player.hasDied()) {
-            IO.player_death();
-            System.out.println("Enemies slain - " + enemies_killed);
-            System.out.println("Rooms encountered - " + rooms_encountered);
-            System.out.println();
-            event_log.tell_story();
-            IO.enter_continue();                        // The credits clear the screen
-            IO.credits();
-        }
-
     }
 
     /**

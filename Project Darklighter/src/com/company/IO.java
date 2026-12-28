@@ -993,7 +993,7 @@ public final class IO  implements java.io.Serializable{
     /**
      * Prints a numbered list of options, followed by the input prompt
      */
-    private static void print_menu(String... options) {
+    static void print_menu(String... options) {
         for (int i = 0; i < options.length; i++) {
             System.out.println((i + 1) + ". " + options[i]);
         }
@@ -1003,7 +1003,7 @@ public final class IO  implements java.io.Serializable{
     /**
      * Keeps asking until the player enters a number from 1 to max
      */
-    private static int read_choice(int max) {
+    static int read_choice(int max) {
         while (true) {
             try {
                 DECISION = Integer.parseInt(readLine().trim());

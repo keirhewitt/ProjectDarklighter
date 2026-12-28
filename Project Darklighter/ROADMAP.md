@@ -89,6 +89,15 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] **Choices over random rewards:** let players see or smell what's ahead, and decide whether to risk it
 
 ---
+# Tools for development
+
+- [ ] **A sandbox to test things by hand:** start the game in a scenario set up in code, instead of playing through random rooms to reach the thing being tested. Kept apart from the real game and its save
+  - [x] *Start with:* throwing (run `Sandbox`, next to the tests). A single room with an enemy in the middle, no fog of war, and a player carrying all kinds of throwable items
+  - [x] Choose a scenario from a list when starting, and restart it quickly
+  - [x] The same thing happens every time, as it always uses the same seed (`Dice.use_seed`, which "A seed for each run" above can use too)
+  - [ ] Add a scenario along with each new feature, like fire, fights and enemies that move
+
+---
 # Small fixes to pick up along the way
 
 - [x] Soaking something flammable crashed the game

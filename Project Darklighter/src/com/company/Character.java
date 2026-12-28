@@ -93,6 +93,10 @@ public class Character implements Combat, java.io.Serializable  {
 
 
     // Need to work out the mechanics of this, after the boolean value
+    static final int TURNS_ON_FIRE = 2;
+    static final int TURNS_ON_FIRE_IN_OIL = 4;
+    private boolean covered_in_oil = false;             // Burns for longer
+    private int turns_left_on_fire = 0;
     private boolean died = false;
 
     /**
@@ -316,6 +320,30 @@ public class Character implements Combat, java.io.Serializable  {
     public Inventory getInventory() { return inventory; }
 
     public void display_inventory() { inventory.display_inventory(); }
+
+    /**
+     * If they are already on fire, it flares up
+     */
+    public void cover_in_oil() {
+        covered_in_oil = true;
+        if (is_on_fire()) { set_on_fire(); }
+    }
+
+    public boolean is_covered_in_oil() { return covered_in_oil; }
+
+    /**
+     * Never makes a fire shorter, if they are already burning
+     */
+    public void set_on_fire() {
+        turns_left_on_fire = Math.max(turns_left_on_fire, covered_in_oil ? TURNS_ON_FIRE_IN_OIL : TURNS_ON_FIRE);
+        covered_in_oil = false;                         // The fire uses it up
+    }
+
+    public boolean is_on_fire() { return turns_left_on_fire > 0; }
+
+    public int getTurns_left_on_fire() { return turns_left_on_fire; }
+
+    public void burn_for_a_turn() { turns_left_on_fire -= 1; }
 
     public void loseHealth(int amount) {
         this.health.decreaseStatLevel(amount);

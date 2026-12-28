@@ -41,7 +41,9 @@ abstract class GameTest {
     protected static final String FEINT = "3";
     protected static final String HEAL = "4";
     protected static final String CHANGE_WEAPON = "5";
-    protected static final String FLEE = "6";
+    protected static final String THROW = "6";
+    protected static final String FLEE = "7";
+    protected static final String COMBAT_PROFILE = "8";            // Only offered when the player can't tell what's coming
 
     protected static final int PLENTY_OF_HEALTH = 10_000;
     protected static final int UNBEATABLE_STRENGTH = 100;

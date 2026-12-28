@@ -15,13 +15,16 @@ import java.util.Map;
  * Whoever lands a feint acts next, so they can use the opening. The turn order carries on from there.
  * Enemies get used to what the player keeps doing. They only remember the last few moves, so mixing things up helps.
  * A kick does little damage, but if it lands the enemy forgets the other attacks it has seen, unless it was guarding.
+ * Throwing something takes a turn, and it ends up on the ground. Heavy things can knock the enemy off balance, but not
+ * if it's guarding. Oil and fire get past a guard: anything alight sets the enemy on fire, and oil makes it burn longer.
+ * Both sides stand on the same tile, so whatever burns on the ground there hurts the player too.
  * Nothing is certain: a feint looks exactly like a quick attack, and every answer to a move has its own odds.
  */
 public class Fight {
 
     public enum EnemyMove { QUICK_ATTACK, FEINT, WIND_UP, HEAVY_ATTACK, FAKE_HEAVY_ATTACK, GUARD, HEAL, FLEE, OFF_BALANCE }
 
-    public enum PlayerMove { ATTACK, BLOCK, FEINT, HEAL, CHANGE_WEAPON, FLEE }
+    public enum PlayerMove { ATTACK, BLOCK, FEINT, HEAL, CHANGE_WEAPON, THROW, FLEE }
 
     // How long to wait, in milliseconds. Turn these up or down to change the pace of a fight
     public static final int SUSPENSE = 700;                     // Between an action and its result
@@ -44,6 +47,10 @@ public class Fight {
     public static final double FEINT_AT_GUARD_CHANCE = 0.6;     // To work, otherwise the player is the one left off balance
     public static final double PLAYER_FEINT_CHANCE = 0.3;       // To make an enemy block, if it wasn't guarding
     static final double LOWEST_FEINT_CHANCE = 0.05;             // However used to it the enemy is
+    // That something the player throws knocks the enemy off balance, if it hits
+    static final double HEAVY_ENOUGH = 1;                       // Anything lighter never does
+    static final double UNBALANCE_CHANCE_PER_WEIGHT = 0.2;
+    static final double MOST_UNBALANCE_CHANCE = 0.6;
     public static final double SAFE_FLEE_CHANCE = 0.9;          // When the enemy isn't about to attack
     public static final double RISKY_FLEE_CHANCE = 0.5;
 
@@ -90,6 +97,7 @@ public class Fight {
     private final List<PastMove> recent_moves = new ArrayList<>();          // The player's, oldest first
 
     EnemyMove enemy_move;
+    private Item to_throw;                                      // Chosen along with PlayerMove.THROW
     private boolean player_exposed = false;                     // Fell for a feint, so the next hit they take is critical
     private boolean enemy_exposed = false;
     private boolean feint_seen_through = false;
@@ -279,6 +287,11 @@ public class Fight {
                 System.out.println("You don't have any healing items!");
             } else if (move == PlayerMove.CHANGE_WEAPON && !player.has_weapons()) {
                 System.out.println("You don't have any other weapons!");
+            } else if (move == PlayerMove.THROW && player.getInventory().return_inventory().isEmpty()) {
+                System.out.println("You don't have anything to throw!");
+            } else if (move == PlayerMove.THROW) {
+                to_throw = IO.choose_item_to_throw();
+                if (to_throw != null) { return move; }
             } else {
                 return move;
             }
@@ -383,6 +396,7 @@ public class Fight {
             case FEINT:         player_feints(); break;
             case HEAL:          player.show_player_healing_items(); break;
             case CHANGE_WEAPON: player.show_player_weapons(); break;
+            case THROW:         player_throws(IO.take_one(to_throw)); break;
             case FLEE:          player_flees(); break;
             case BLOCK:         System.out.println("You raise your guard."); break;
         }
@@ -396,7 +410,7 @@ public class Fight {
 
     private void fire_burns() {
         if (is_over()) { return; }
-        if (player.getCurrent_room().is_dangerous(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
+        if (enemy.is_on_fire() || player.getCurrent_room().is_dangerous(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
             Darklighter.pause(BETWEEN_ACTIONS);
         }
         Darklighter.fire_burns_fighters(player, enemy);
@@ -439,6 +453,53 @@ public class Fight {
         } else {
             System.out.println("You feint, but " + enemy.getName() + " doesn't fall for it.");
         }
+    }
+
+    private void player_throws(Item item) {
+        System.out.println("You throw " + IO.item_label(item) + " at " + enemy.getName() + "..");
+        Darklighter.pause(SUSPENSE);
+
+        if (dice.happens(Gamble.MISS, miss_chance(player, enemy, false))) {
+            System.out.println(StyleHelper.attack_miss_message("It misses, and lands on the ground."));
+            land(item);
+            return;
+        }
+
+        if (item.is_oil()) {
+            System.out.println(StyleHelper.style("The flask shatters, and covers " + enemy.getName() + " in oil!", StyleHelper.GREEN));
+            boolean was_on_fire = enemy.is_on_fire();
+            enemy.cover_in_oil();
+            if (was_on_fire) { System.out.println(StyleHelper.style("The flames on them flare up!", StyleHelper.RED)); }
+        }
+        if (item.alight) {
+            enemy.set_on_fire();
+            System.out.println(StyleHelper.style(enemy.getName() + " catches fire!", StyleHelper.RED));
+            Darklighter.event_log.record(player.getName() + " set " + enemy.getName() + " on fire");
+        }
+        if (item.is_oil()) { return; }                          // Nothing is left of it
+
+        if (enemy_move == EnemyMove.GUARD) {
+            System.out.println("It bounces off their guard, and lands on the ground.");
+        } else if (enemy_move != EnemyMove.OFF_BALANCE && dice.happens(Gamble.THROW_UNBALANCES, unbalance_chance(item))) {
+            System.out.println(StyleHelper.style("It hits them hard! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
+            enemy_exposed = true;
+            enemy_move = EnemyMove.OFF_BALANCE;                 // Instead of what they were going to do
+        } else {
+            System.out.println("It hits them, and falls to the ground.");
+        }
+        land(item);
+    }
+
+    /**
+     * On the tile they are both standing on
+     */
+    private void land(Item item) {
+        player.getCurrent_room().place_item(item, player.getCurrent_pos_x(), player.getCurrent_pos_y());
+    }
+
+    static double unbalance_chance(Item item) {
+        if (item.getWeight() < HEAVY_ENOUGH) { return 0; }
+        return Math.min(MOST_UNBALANCE_CHANCE, item.getWeight() * UNBALANCE_CHANCE_PER_WEIGHT);
     }
 
     private void player_flees() {

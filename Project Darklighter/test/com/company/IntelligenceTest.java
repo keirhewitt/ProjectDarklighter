@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class IntelligenceTest extends GameTest {
 
     private static final int GENIUS = 1000;
-    private static final String STUDY = "7";                // Combat Profile's number in the menu
 
     private static final String FEINT_REVEALED = "it's a feint!";
     private static final String STRIKE_REVEALED = "the strike is real!";
@@ -153,7 +152,7 @@ class IntelligenceTest extends GameTest {
     void the_player_can_still_act_after_using_combat_profile() throws IOException {
         set_intelligence(enough_to_study);
         fight.enemy_move = EnemyMove.FEINT;
-        type(STUDY, BLOCK);
+        type(COMBAT_PROFILE, BLOCK);
 
         assertEquals(PlayerMove.BLOCK, fight.choose_player_move());
     }
@@ -164,7 +163,7 @@ class IntelligenceTest extends GameTest {
         fight.enemy_move = EnemyMove.FEINT;
         assertTrue(fight.can_study());
 
-        type(STUDY, BLOCK);
+        type(COMBAT_PROFILE, BLOCK);
         fight.choose_player_move();
 
         assertFalse(fight.can_study());
@@ -196,7 +195,7 @@ class IntelligenceTest extends GameTest {
     void a_player_who_is_not_clever_enough_cannot_use_combat_profile() throws IOException {
         set_intelligence(enough_to_study - 1);
         fight.enemy_move = EnemyMove.FEINT;
-        type(STUDY, BLOCK);
+        type(COMBAT_PROFILE, BLOCK);
 
         fight.choose_player_move();
 
@@ -243,7 +242,7 @@ class IntelligenceTest extends GameTest {
     private String study_during(EnemyMove enemy_move) throws IOException {
         int already_printed = printed().length();
         fight.enemy_move = enemy_move;
-        type(STUDY, BLOCK);
+        type(COMBAT_PROFILE, BLOCK);
         fight.choose_player_move();
         return printed().substring(already_printed);
     }

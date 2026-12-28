@@ -22,10 +22,13 @@ public class Sandbox {
 
     static final Scenario THROWING = new Scenario("Throwing", Sandbox::throwing);
     static final Scenario MOVING_ENEMIES = new Scenario("Moving enemies", Sandbox::moving_enemies);
-    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES);
+    static final Scenario THROWING_IN_A_FIGHT = new Scenario("Throwing in a fight", Sandbox::throwing_in_a_fight);
+    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT);
 
     static final String RESTART = "r";
     static final int MIDDLE = Room.SIZE / 2;
+    private static final int HEALTH_FOR_A_LONG_FIGHT = 40;
+    private static final int PLENTY = 20;                   // Of each item, so they don't run out
     private static final int FIRST_ROOM = 1;                // Enemies are weakest here
     private static final long SEED = 1;                     // Change it to get a different player, enemy and rolls
 
@@ -80,6 +83,34 @@ public class Sandbox {
         room.place_enemy(enemy("Rat"), 0, 0);
         room.place_enemy(enemy("Goblin"), 0, Room.SIZE - 1);
         carry_every_ordinary_item();
+    }
+
+    /**
+     * Step north ('w') to fight an enemy, with fire, oil and heavy things to throw at it
+     */
+    private static void throwing_in_a_fight() {
+        Player player = Darklighter.player;
+        Room room = enter_open_room(THROWING_IN_A_FIGHT, false);
+        Enemy rat = enemy("Rat");
+        room.place_enemy(rat, player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
+        for (Character fighter : List.of(player, rat)) {
+            fighter.getMaxHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+            fighter.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+        }
+
+        for (String name : List.of("Torch", "Oil", "Cloth")) {
+            Item lit = new Item(DB_.NORMAL_ITEM.get(name));
+            lit.set_alight();
+            carry_plenty_of(lit);
+            carry_plenty_of(new Item(DB_.NORMAL_ITEM.get(name)));
+        }
+        carry_plenty_of(new Item(DB_.NORMAL_ITEM.get("Hammer")));
+        carry_plenty_of(new Weapon(DB_.getWeapon("Stone Cudgel")));
+    }
+
+    private static void carry_plenty_of(Item item) {
+        item.increaseQuantity(PLENTY - item.getQuantity());
+        Darklighter.player.add_to_inventory(item);
     }
 
     private static Enemy enemy(String name) { return new Enemy(name, name, Darklighter.player, FIRST_ROOM); }

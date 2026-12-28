@@ -82,11 +82,10 @@ class PacingTest extends GameTest {
 
     @Test
     void there_is_a_pause_before_combat_profile_gives_its_answer() throws Exception {
-        String study = "7";
         player.getIntelligence().setStat_level(player.combat_profile.getStat_requirement());
         make_happen(Gamble.READ_ENEMY);
         fight.enemy_move = EnemyMove.FEINT;
-        type(study, BLOCK);
+        type(COMBAT_PROFILE, BLOCK);
 
         fight.choose_player_move();
 

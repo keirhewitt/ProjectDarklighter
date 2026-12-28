@@ -47,7 +47,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 ## 4. Enemies who live in the world
 - [x] *Start with:* creating the enemy when the room is made, and dropping its inventory when it dies
 - [x] Enemies are shown on the map (`E`), and fire hurts them where they stand
-- [ ] Thrown items stop at an enemy instead of flying past
+- [x] Thrown items stop at an enemy instead of flying past
 - [ ] Enemies move around the room
 - [x] Enemies show their next move in a fight, so the player can block, feint, heal or flee at the right time
 - [x] Special abilities can be used once per fight, with a standard attack that never runs out
@@ -87,6 +87,15 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] **A seed for each run:** same seed, same world. Also makes bugs easy to reproduce (every roll now comes from the one `Random` in `Dice`, so that is what needs the seed)
 - [ ] **Pressure:** hunger, light or a growing threat, so players can't safely try everything
 - [ ] **Choices over random rewards:** let players see or smell what's ahead, and decide whether to risk it
+
+---
+# Tools for development
+
+- [ ] **A sandbox to test things by hand:** start the game in a scenario set up in code, instead of playing through random rooms to reach the thing being tested. Kept apart from the real game and its save
+  - [x] *Start with:* throwing (run `Sandbox`, next to the tests). A single room with an enemy in the middle, no fog of war, and a player carrying all kinds of throwable items
+  - [x] Choose a scenario from a list when starting, and restart it quickly
+  - [x] The same thing happens every time, as it always uses the same seed (`Dice.use_seed`, which "A seed for each run" above can use too)
+  - [ ] Add a scenario along with each new feature, like fire, fights and enemies that move
 
 ---
 # Small fixes to pick up along the way

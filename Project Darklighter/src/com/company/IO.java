@@ -736,6 +736,10 @@ public final class IO  implements java.io.Serializable{
             use_general_item(item);
         }
 
+        if (player.getCurrent_room().has_news()) {
+            return;                                 // Something was thrown, so go back to the map to see where it went
+        }
+
         System.out.println();
         System.out.println();
         System.out.println("Going back to inventory...");
@@ -989,7 +993,7 @@ public final class IO  implements java.io.Serializable{
     /**
      * Prints a numbered list of options, followed by the input prompt
      */
-    private static void print_menu(String... options) {
+    static void print_menu(String... options) {
         for (int i = 0; i < options.length; i++) {
             System.out.println((i + 1) + ". " + options[i]);
         }
@@ -999,7 +1003,7 @@ public final class IO  implements java.io.Serializable{
     /**
      * Keeps asking until the player enters a number from 1 to max
      */
-    private static int read_choice(int max) {
+    static int read_choice(int max) {
         while (true) {
             try {
                 DECISION = Integer.parseInt(readLine().trim());
@@ -1078,7 +1082,13 @@ public final class IO  implements java.io.Serializable{
     }
 
     /**
-     * Throws one of the item in a direction, lighter items go further
+     * How many tiles an item can be thrown, lighter items go further
+     */
+    static int throw_range(Item item) { return item.getWeight() < 1 ? 3 : item.getWeight() < 3 ? 2 : 1; }
+
+    /**
+     * Throws one of the item in a direction. It falls at the feet of the first enemy in the way
+     * What happened is shown under the map, next to where it landed
      */
     private static void throw_item(Item item) {
         System.out.print("Throw it which way? ('w','a','s','d', or 'e' to keep it) > ");
@@ -1095,7 +1105,6 @@ public final class IO  implements java.io.Serializable{
         Room room = player.getCurrent_room();
         int move_x = direction.equals("w") ? -1 : direction.equals("s") ? 1 : 0;
         int move_y = direction.equals("a") ? -1 : direction.equals("d") ? 1 : 0;
-        int max = item.getWeight() < 1 ? 3 : item.getWeight() < 3 ? 2 : 1;
 
         Item thrown = item;
         if (item.getQuantity() > 1) {
@@ -1104,17 +1113,20 @@ public final class IO  implements java.io.Serializable{
             let_go(item);
         }
 
-        int distance = room.throw_distance(player.getCurrent_pos_x(), player.getCurrent_pos_y(), move_x, move_y, max);
-        boolean landed = room.place_item(thrown,
-                player.getCurrent_pos_x() + move_x * distance,
-                player.getCurrent_pos_y() + move_y * distance);
+        int distance = room.throw_distance(player.getCurrent_pos_x(), player.getCurrent_pos_y(), move_x, move_y, throw_range(item));
+        int landed_x = player.getCurrent_pos_x() + move_x * distance;
+        int landed_y = player.getCurrent_pos_y() + move_y * distance;
+        boolean landed = room.place_item(thrown, landed_x, landed_y);
+        Enemy enemy = room.enemy_at(landed_x, landed_y);
 
         if (!landed) {
-            System.out.println(item_label(thrown) + " splashes into the river and is swept away.");
+            room.add_news(item_label(thrown) + " splashes into the river and is swept away.");
         } else if (distance == 0) {
-            System.out.println(item_label(thrown) + " hits the wall and falls at your feet.");
+            room.add_news(item_label(thrown) + " hits the wall and falls at your feet.");
+        } else if (enemy != null) {
+            room.add_news(item_label(thrown) + " hits " + enemy.getName() + " and falls at their feet.");
         } else {
-            System.out.println(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
+            room.add_news(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
         }
     }
 

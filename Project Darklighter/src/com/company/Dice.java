@@ -16,6 +16,11 @@ public class Dice implements java.io.Serializable {
     static IntBinaryOperator number_roller = RANDOM_NUMBER;
     static BiPredicate<Gamble, Double> gambler = RANDOM_GAMBLE;
 
+    /**
+     * From now on everything random happens in the same order each time, for the same seed
+     */
+    static void use_seed(long seed) { RANDOM.setSeed(seed); }
+
     public Dice() {
         // Default constructor
     }

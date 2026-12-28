@@ -7,7 +7,7 @@ public class Alchemy implements java.io.Serializable {
 
     private ArrayList<Formula> known_recipes = new ArrayList<>();
     private ArrayList<Formula> unknown_recipes = new ArrayList<>();
-    public String leftAlignFormat = "| %-13s | %-47s |%n";
+    public String leftAlignFormat = "| %-13s | %s |%n";
     public String middleAlign = "| %-71s |";
 
     public static final int SLOTS = 5;
@@ -297,7 +297,7 @@ public class Alchemy implements java.io.Serializable {
         String formula;                   // Shows the name if the Player has found a formula
 
         if (the_formula != null) {        // If formula has been found, display the name
-            formula = StyleHelper.GREEN+the_formula.getName()+StyleHelper.RESET+"  <<  Enter ["+StyleHelper.YELLOW+"Z"+StyleHelper.RESET+"] to craft!";
+            formula = the_formula.shown_name()+"  <<  Enter ["+StyleHelper.YELLOW+"Z"+StyleHelper.RESET+"] to craft!";
         } else {
             formula = StyleHelper.RED+"? ? ?"+StyleHelper.RESET;
         }
@@ -311,7 +311,7 @@ public class Alchemy implements java.io.Serializable {
             Ingredient ingredient = getIngredient(slot);
             System.out.format(leftAlignFormat,
                     StyleHelper.BLUE+"Ingredient "+slot+StyleHelper.RESET,
-                    ingredient == null ? " - " : ingredient.getName());
+                    ingredient == null ? String.format("%-47s", " - ") : ingredient.shown_name(47));
             System.out.println("+ -------------+------------------------------------------------ +");
         }
         System.out.println("|  > Enter up to 5 ingredients                                   |");

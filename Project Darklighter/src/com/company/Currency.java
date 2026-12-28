@@ -13,6 +13,9 @@ public class Currency extends Item implements java.io.Serializable {
         super.setType("Currency");
     }
 
+    @Override
+    protected String colour() { return StyleHelper.GOLD; }
+
     /**
      * Each gold piece counts as 1 quantity, also add weight for each gold piece
      * @param amount

@@ -111,8 +111,8 @@ The player should be able to follow every event as it happens, and tell what kin
 - [ ] **Space between groups of text**, so they aren't jumbled together
   - [x] In fights
   - [ ] Everywhere else, like finding items, altars and doors
-- [ ] **Every menu can be cancelled, always with the same key.** The inventory uses `x`, but alchemy and throwing use `e`. Choosing an attack, a weapon or a healing item in a fight can't be cancelled at all, and cancelling shouldn't cost a turn
-- [ ] **Colour items by type** in inventory menus (weapons, armour, healing, ingredients...), and use the same colours wherever items are named
+- [x] **Every menu can be cancelled, always with `x`,** and that never costs a turn
+- [x] **Colour items by type** in inventory menus (weapons, armour, healing, ingredients...), and use the same colours wherever items are named (`Item.shown_name`)
 
 ---
 # Tools for development

@@ -54,6 +54,9 @@ public class Armour extends Item implements java.io.Serializable {
         //this.armour_type = type;
     //}
 
+    @Override
+    protected String colour() { return StyleHelper.DARK_BLUE; }
+
     /**
      * Damage armour from a strike/any other methods
      * @param amount - integer amount that the armour is damaged

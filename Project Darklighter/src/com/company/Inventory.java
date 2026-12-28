@@ -13,13 +13,13 @@ public class Inventory implements java.io.Serializable {
 
     // Table formats - rows are given: 1 = ID, 2 = Name, 3 = Type, 4 = Healing, 5 = Value, 6 = Quantity
     private static final String ITEM_HEADER       = "| ID   | Name                          | Type        | Value | Quantity |";
-    private static final String ITEM_ROW          = "| %1$-4d | %2$-29s | %3$-11s | %5$-5d | %6$-9d|%n";
+    private static final String ITEM_ROW          = "| %1$-4d | %2$s | %3$-11s | %5$-5d | %6$-9d|%n";
     private static final String WEAPON_HEADER     = "| ID   | Name                          | Damage | Value | Quantity |";
-    private static final String WEAPON_ROW        = "| %1$-4d | %2$-29s | %7$-6s | %5$-5d | %6$-9d|%n";
+    private static final String WEAPON_ROW        = "| %1$-4d | %2$s | %7$-6s | %5$-5d | %6$-9d|%n";
     private static final String HEALING_HEADER    = "| ID   | Name                      | Healing | Value | Quantity |";
-    private static final String HEALING_ROW       = "| %1$-4d | %2$-25s | %4$-7d | %5$-5d | %6$-9d|%n";
+    private static final String HEALING_ROW       = "| %1$-4d | %2$s | %4$-7d | %5$-5d | %6$-9d|%n";
     private static final String INGREDIENT_HEADER = "| ID   | Name                          | Value | Quantity |";
-    private static final String INGREDIENT_ROW    = "| %1$-4d | %2$-29s | %5$-5d | %6$-9d|%n";
+    private static final String INGREDIENT_ROW    = "| %1$-4d | %2$s | %5$-5d | %6$-9d|%n";
 
     public Inventory(int slots) {
         this.slots = slots;
@@ -133,11 +133,12 @@ public class Inventory implements java.io.Serializable {
         System.out.println(border);
         System.out.println(header);
         System.out.println(border);
+        int name_width = header.split("\\|")[2].length() - 2;           // Without the space on either side
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
             System.out.format(row,
                     i + 1,
-                    item.getName(),
+                    item.shown_name(name_width),
                     item.getType(),
                     item.getHealingAmount(),
                     item.getValue(),
@@ -211,9 +212,7 @@ public class Inventory implements java.io.Serializable {
         Item the_item = choose_item(index);
         if (the_item != null) {
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " uses "
-                    + StyleHelper.BLUE
-                    + the_item.getName()
-                    + StyleHelper.RESET
+                    + the_item.shown_name()
                     + " to heal for "
                     + StyleHelper.GREEN
                     + the_item.getHealingAmount()

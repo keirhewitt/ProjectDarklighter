@@ -2,7 +2,6 @@ package com.company;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntFunction;
 
 /**
  * Player inherits from Character and contains the unique field 'current_xp' which will track xp progress over time
@@ -272,7 +271,10 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         return false;
     }
 
-    public void show_player_weapons() {
+    /**
+     * @return - false if they cancel
+     */
+    public boolean show_player_weapons() {
         if (!has_weapons()) {
             Message.MISTAKE.show(shown_name() + " doesn't have any other weapons!");
         } else {
@@ -280,12 +282,18 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             getInventory().show_all_weapons();
             System.out.println();
 
-            setEquipped_weapon(choose_from_table("Select a weapon > ", getInventory()::choose_weapon));
-            Message.PLAYER_ACTION.show(shown_name() + " equips their " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
+            Weapon weapon = IO.choose_from_table("Select a weapon", getInventory()::choose_weapon);
+            if (weapon == null) { return false; }
+            setEquipped_weapon(weapon);
+            Message.PLAYER_ACTION.show(shown_name() + " equips their " + getEquipped_weapon().shown_name());
         }
+        return true;
     }
 
-    public void show_player_healing_items() {
+    /**
+     * @return - false if they cancel
+     */
+    public boolean show_player_healing_items() {
         if (!has_healing_items()) {
             Message.MISTAKE.show(shown_name() + " doesn't have any healing items!");
         } else {
@@ -293,26 +301,11 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             getInventory().show_healing_items();             // Calls the Inventory method via Player
             System.out.println();
 
-            heal(choose_from_table("Select a healing item > ", getInventory()::choose_healing_item));
+            Item item = IO.choose_from_table("Select a healing item", getInventory()::choose_healing_item);
+            if (item == null) { return false; }
+            heal(item);
         }
-    }
-
-    /**
-     * Keeps asking until the player enters an ID from the table they have just been shown
-     */
-    private <T extends Item> T choose_from_table(String prompt, IntFunction<T> choose) {
-        while (true) {
-            System.out.print(prompt);
-            try {
-                T item = choose.apply(Integer.parseInt(IO.readLine().trim()));
-                if (item != null) {
-                    return item;
-                }
-            } catch (NumberFormatException e) {
-                // Not a number, so ask again below
-            }
-            Message.MISTAKE.show("Please enter a number from the list!");
-        }
+        return true;
     }
 
     public void set_active_scripture(Scripture scripture) {
@@ -342,10 +335,10 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     public boolean add_to_inventory(Item item) {
         if (getInventory().getEmpty_slots() >= 1) {
             getInventory().addToInventory(item);
-            System.out.println(StyleHelper.style(item.getName(), StyleHelper.BLUE, StyleHelper.BOLD) + " added to inventory.");
+            System.out.println(item.shown_name() + " added to inventory.");
             return true;
         }
-        System.out.println("No space in inventory to add " + item.getName() + "!");
+        System.out.println("No space in inventory to add " + item.shown_name() + "!");
         return false;
     }
 

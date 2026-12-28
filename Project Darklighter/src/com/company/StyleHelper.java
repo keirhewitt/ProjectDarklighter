@@ -22,6 +22,19 @@ public class StyleHelper {
 
 
     // =========================
+    // MORE COLORS (from the 256 colour set, numbered as in any "ANSI 256 colours" chart)
+    // =========================
+    public static final String LIGHT_BLUE = "\u001B[38;5;117m";
+    public static final String DARK_BLUE  = "\u001B[38;5;27m";
+    public static final String TEAL       = "\u001B[38;5;37m";
+    public static final String PINK       = "\u001B[38;5;212m";
+    public static final String TAN        = "\u001B[38;5;180m";
+    public static final String VIOLET     = "\u001B[38;5;135m";
+    public static final String GOLD       = "\u001B[38;5;220m";
+    public static final String ORANGE     = "\u001B[38;5;208m";
+
+
+    // =========================
     // BACKGROUND COLORS
     // =========================
     public static final String BG_BLACK   = "\u001B[40m";
@@ -66,6 +79,9 @@ public class StyleHelper {
     // =========================
     // POPULAR STYLES
     // =========================
+    /** How much damage was done or deflected, so it stands out in a message */
+    public static String damage(int amount) { return style(amount, BOLD); }
+
     public static String dialogue_message(String message) {
         return style(message, ITALIC, BG_WHITE, BLACK);
     }

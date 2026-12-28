@@ -22,7 +22,7 @@ public class Room implements java.io.Serializable  {
     public Dice d1 = new Dice();
     private int[][] tiles = new int[7][7];
     public Player player;
-    public String middleAlignRoom = "| %-63s|";
+    private static final int MAP_TEXT_WIDTH = 63;
     public boolean visited = false;
 
     public static final int FIRE_DAMAGE = 2;
@@ -245,7 +245,7 @@ public class Room implements java.io.Serializable  {
     }
 
     private void burn(Character character, String what_happens) {
-        news.add(what_happens + " for " + FIRE_DAMAGE + " damage!");
+        news.add(what_happens + " for " + StyleHelper.damage(FIRE_DAMAGE) + " damage!");
         if (character.getHealth().getStat_level() <= FIRE_DAMAGE) {
             print_news();                               // Say what killed them first
         }
@@ -455,7 +455,8 @@ public class Room implements java.io.Serializable  {
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
         System.out.println("|               HEALTH - " + health_bar() + "                 |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.format(middleAlignRoom, "              Currently Equipped: " + player.getEquipped_weapon().getName());
+        String equipped = "              Currently Equipped: ";
+        System.out.print("| " + equipped + player.getEquipped_weapon().shown_name(MAP_TEXT_WIDTH - equipped.length()) + "|");
         System.out.println();
         System.out.println("| - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|");
         System.out.println("|                                                                |");

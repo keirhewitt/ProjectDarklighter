@@ -23,7 +23,8 @@ public class Sandbox {
     static final Scenario THROWING = new Scenario("Throwing", Sandbox::throwing);
     static final Scenario MOVING_ENEMIES = new Scenario("Moving enemies", Sandbox::moving_enemies);
     static final Scenario THROWING_IN_A_FIGHT = new Scenario("Throwing in a fight", Sandbox::throwing_in_a_fight);
-    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT);
+    static final Scenario EVERY_KIND_OF_ITEM = new Scenario("Every kind of item", Sandbox::every_kind_of_item);
+    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM);
 
     static final String RESTART = "r";
     static final int MIDDLE = Room.SIZE / 2;
@@ -106,6 +107,38 @@ public class Sandbox {
         }
         carry_plenty_of(new Item(DB_.NORMAL_ITEM.get("Hammer")));
         carry_plenty_of(new Weapon(DB_.getWeapon("Stone Cudgel")));
+    }
+
+    /**
+     * For looking through the menus. There is an enemy to the north ('w'), and the ingredients to brew something ('f')
+     */
+    private static void every_kind_of_item() {
+        Player player = Darklighter.player;
+        Room room = enter_open_room(EVERY_KIND_OF_ITEM, false);
+        room.place_enemy(enemy("Rat"), player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
+
+        player.add_to_inventory(new Weapon(DB_.getWeapon("Stone Cudgel")));
+        player.add_to_inventory(new Armour(DB_.ARMOUR.get("Iron Chain-Body")));
+        player.add_to_inventory(DB_.SHIELD.values().iterator().next());
+        player.add_to_inventory(new Currency(25));
+        for (String name : List.of("Torch", "Cloth", "Hammer")) {
+            player.add_to_inventory(new Item(DB_.NORMAL_ITEM.get(name)));
+        }
+
+        Item two_vials = new Item(DB_.NORMAL_ITEM.get("Vial"));
+        two_vials.increaseQuantity(1);
+        player.add_to_inventory(two_vials);
+        Ingredient[] recipe = player.get_alchemy().menial_poison.getRecipe();
+        for (Ingredient ingredient : recipe) { player.add_to_inventory(new Ingredient(ingredient)); }
+        player.add_to_inventory(brew(recipe, new Item(DB_.NORMAL_ITEM.get("Vial"))));
+    }
+
+    private static Formula brew(Ingredient[] recipe, Item container) {
+        Alchemy alchemy = Darklighter.player.get_alchemy();
+        for (int i = 0; i < recipe.length; i++) { alchemy.setIngredient(i + 1, recipe[i]); }
+        Formula formula = alchemy.craft_formula(container);
+        alchemy.reset_ingredients();
+        return formula;
     }
 
     private static void carry_plenty_of(Item item) {

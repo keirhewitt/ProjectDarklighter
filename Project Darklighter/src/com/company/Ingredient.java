@@ -24,6 +24,9 @@ public class Ingredient extends Item {
         );
     }
 
+    @Override
+    protected String colour() { return StyleHelper.TAN; }
+
     public void setVague_desc(String desc) {this.vague_desc = desc;}
     public boolean isKnown() {
         return known;

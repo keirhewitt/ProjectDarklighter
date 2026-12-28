@@ -12,7 +12,6 @@ public class Darklighter  implements java.io.Serializable{
 
     public static Scanner INPUT = new Scanner(System.in);         // Not final, so tests can type into it
     public static Player player = null;
-    public static String selection = "";
     public static DB_ db_ = new DB_();
     public static int enemies_killed = 0;
     public static int rooms_encountered = 0;
@@ -59,7 +58,7 @@ public class Darklighter  implements java.io.Serializable{
 
             IO.welcome();
 
-            String selection = INPUT.nextLine();
+            String selection = IO.read_command();
             switch (selection) {
                 case "1":
                     newGame();
@@ -100,22 +99,12 @@ public class Darklighter  implements java.io.Serializable{
     }
 
     public static void newGame() throws InterruptedException, IOException {
-        boolean status = false;
-        do {
-            IO.new_game();
-            selection = INPUT.nextLine();
+        IO.new_game();
+        start_run(IO.read_text());
 
-            if (!selection.isEmpty()) {
-
-                start_run(selection);
-
-                status = true;
-
-                for (int i = 0; i < 9; i++) {
-                    player.add_to_inventory(db_.generate_random_normal_item());
-                }
-            }
-        } while (!status);
+        for (int i = 0; i < 9; i++) {
+            player.add_to_inventory(db_.generate_random_normal_item());
+        }
 
         game_loop(true);
 
@@ -146,7 +135,7 @@ public class Darklighter  implements java.io.Serializable{
         System.out.println();
         System.out.println();
         pause(2500);
-        System.out.println("Welcome, " +StyleHelper.BLUE + player.getName()+StyleHelper.RESET);
+        System.out.println("Welcome, " +player.shown_name());
         pause(3000);
         IO.clear_screen();
         game_loop(false);

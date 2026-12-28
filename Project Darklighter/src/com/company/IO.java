@@ -152,7 +152,7 @@ public final class IO  implements java.io.Serializable{
         Darklighter.pause(2500);
         System.out.print("To move forward, you must enter a command - enter 'w' and then hit enter");
         System.out.print(" > ");
-        while (!Darklighter.INPUT.nextLine().equals("w")) {
+        while (!read_command().equals("w")) {
            System.out.println("Please input 'w' and hit the Enter key");
            System.out.print(" > ");
         }
@@ -169,7 +169,7 @@ public final class IO  implements java.io.Serializable{
         Darklighter.pause(2500);
         System.out.println("To open your inventory, input 'i' and press Enter");
         System.out.print(" > ");
-        while (!Darklighter.INPUT.nextLine().equals("i")) {
+        while (!read_command().equals("i")) {
             System.out.println("Please input 'i' and hit the Enter key");
             System.out.print(" > ");
         }
@@ -181,12 +181,12 @@ public final class IO  implements java.io.Serializable{
         IO.enter_continue();
         System.out.println("Try and equip your weapon by inputting '1' and pressing Enter");
         System.out.println(" > ");
-        while (!Darklighter.INPUT.nextLine().equals("1")) {
+        while (!read_command().equals("1")) {
             System.out.println("Please input '1' and hit the Enter key");
             System.out.print(" > ");
         }
 
-        String choice = Darklighter.INPUT.nextLine();
+        String choice = read_command();
 
         try {
             Item chosen_item = Darklighter.player.getInventory().return_inventory().get(Integer.parseInt(choice)-1);
@@ -212,8 +212,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println("Try and equip your armour by inputting '2' and pressing Enter");
         System.out.println(" > ");
         try {
-            choice = Darklighter.INPUT.nextLine();
-            while (!Darklighter.INPUT.nextLine().equals("2")) {
+            choice = read_command();
+            while (!read_command().equals("2")) {
                 System.out.println("Please input '2' and hit the Enter key");
                 System.out.print(" > ");
             }
@@ -221,13 +221,13 @@ public final class IO  implements java.io.Serializable{
             item_options(chosen_item, Darklighter.player);
         } catch (IndexOutOfBoundsException io) {
             System.out.print("Try again. Input '2' and hit Enter > ");
-            choice = Darklighter.INPUT.nextLine();
+            choice = read_command();
         } catch (ClassCastException ce) {
             System.out.print("Try again. Input '2' and hit Enter > ");
-            choice = Darklighter.INPUT.nextLine();
+            choice = read_command();
         } catch (NullPointerException ne) {
             System.out.print("Try again. Input '2' and hit Enter > ");
-            choice = Darklighter.INPUT.nextLine();
+            choice = read_command();
         }
 
         Darklighter.pause(2500);
@@ -297,7 +297,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         System.out.println();
         System.out.print("Would you like to return to the main menu? (y/n)");
-        if (Darklighter.INPUT.nextLine().equals("y")) {
+        if (read_yes_no()) {
             Darklighter.main_menu();
         }
     }
@@ -400,7 +400,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         System.out.print("Enter a command > ");
 
-        return readLine().trim().toLowerCase();
+        return read_command();
     }
 
     /**
@@ -442,7 +442,7 @@ public final class IO  implements java.io.Serializable{
             alchemy.alchemy_crafting_UI();
             System.out.println("Enter a number to edit that ingredient, " + CANCEL_HINT);
             System.out.print(" > ");
-            String choice = readLine().trim().toLowerCase();
+            String choice = read_command();
 
             if (choice.equals(CANCEL)) {
                 alchemy.reset_ingredients();
@@ -497,7 +497,7 @@ public final class IO  implements java.io.Serializable{
     static <T extends Item> T choose_from_table(String prompt, IntFunction<T> choose) {
         while (true) {
             System.out.print(prompt + ", " + CANCEL_HINT + " > ");
-            String answer = readLine().trim().toLowerCase();
+            String answer = read_command();
             if (answer.equals(CANCEL)) { return null; }
             try {
                 T item = choose.apply(Integer.parseInt(answer));
@@ -566,12 +566,7 @@ public final class IO  implements java.io.Serializable{
 
         System.out.print(StyleHelper.BG_GREEN+"Use item? (y/n)"+StyleHelper.RESET+" > ");
 
-        String choice = Darklighter.INPUT.nextLine();
-
-        if (choice.equals("y")) {
-            return true;
-        }
-        return false;
+        return read_yes_no();
     }
 
     /**
@@ -762,7 +757,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println("Write something on the " + surface.shown_name() +".");
         System.out.print(" > ");
 
-        note = readLine().trim();
+        note = read_text();
 
         surface.write_on(note);
     }
@@ -833,7 +828,7 @@ public final class IO  implements java.io.Serializable{
         Darklighter.player.show_player_abilities_in_battle();
         System.out.println("    [" + CANCEL + "] Cancel");
         System.out.print(" > ");
-        String answer = readLine().trim().toLowerCase();
+        String answer = read_command();
         if (answer.equals(CANCEL)) { return CANCELLED; }
         try {
             return Integer.parseInt(answer);
@@ -857,7 +852,7 @@ public final class IO  implements java.io.Serializable{
         }
         System.out.print(message);
         try {
-            return Integer.parseInt(readLine().trim().toLowerCase());
+            return Integer.parseInt(read_command());
         } catch (NumberFormatException ne) {
             Message.MISTAKE.show("Please enter a numerical value.");
             return combat_message(message, can_study);
@@ -897,7 +892,7 @@ public final class IO  implements java.io.Serializable{
 
     private static int read_choice(int max, boolean can_cancel) {
         while (true) {
-            String answer = readLine().trim().toLowerCase();
+            String answer = read_command();
             if (can_cancel && answer.equals(CANCEL)) { return CANCELLED; }
 
             int choice = 0;
@@ -973,10 +968,10 @@ public final class IO  implements java.io.Serializable{
      */
     private static boolean throw_item(Item item) {
         System.out.print("Throw it which way? ('w','a','s','d'), " + CANCEL_HINT + " > ");
-        String direction = readLine().trim().toLowerCase();
+        String direction = read_command();
         while (!direction.matches("[wasd" + CANCEL + "]")) {
             System.out.print("Please enter 'w','a','s' or 'd', " + CANCEL_HINT + " > ");
-            direction = readLine().trim().toLowerCase();
+            direction = read_command();
         }
         if (direction.equals(CANCEL)) { return false; }
 
@@ -1255,12 +1250,12 @@ public final class IO  implements java.io.Serializable{
      * Keeps asking until the player enters 'y' or 'n'
      */
     private static boolean read_yes_no() {
-        String answer = readLine().trim().toLowerCase();
+        String answer = read_command();
 
         while (!answer.equals("y") && !answer.equals("n")) {
             System.out.println();
             System.out.print("Invalid input, please enter 'y' or 'n' > ");
-            answer = readLine().trim().toLowerCase();
+            answer = read_command();
         }
         return answer.equals("y");
     }
@@ -1279,7 +1274,7 @@ public final class IO  implements java.io.Serializable{
                 System.out.println("'" + altar.getAlignment() + "'");
                 System.out.println();
                 System.out.print("Accept the lessons from this altar? (y/n) > ");
-                if (Darklighter.INPUT.nextLine().equals("y")) {
+                if (read_yes_no()) {
                     Darklighter.player.getReligion().setAlignment(altar.getGod());
                     Darklighter.event_log.record(
                             Darklighter.player.getName() + " accepted the lessons of an altar to " + altar.getAlignment());
@@ -1320,13 +1315,21 @@ public final class IO  implements java.io.Serializable{
         }
     }
 
-    public static String readLine() {
-        String line = Darklighter.INPUT.nextLine();
-        while (line.isEmpty()) {
-            line = Darklighter.INPUT.nextLine();
+    /**
+     * What the player typed, for anything they choose or answer. Capitals and spaces around it make no difference
+     */
+    static String read_command() { return read_text().toLowerCase(); }
+
+    /**
+     * What the player typed with its capitals kept, for names and notes. Waits until there is something
+     */
+    static String read_text() {
+        String text = Darklighter.INPUT.nextLine().trim();
+        while (text.isEmpty()) {
+            text = Darklighter.INPUT.nextLine().trim();
         }
         Message.player_answered();
-        return line;
+        return text;
     }
 
     public static void pickup_event(Item item) throws IOException {
@@ -1417,10 +1420,10 @@ public final class IO  implements java.io.Serializable{
     public static void player_quit() throws IOException {
         System.out.println("\n\n\n");
         System.out.print("Would you like to save your game before leaving?" + yesNo() + ", " + CANCEL_HINT + " > ");
-        String answer = readLine().trim().toLowerCase();
+        String answer = read_command();
         while (!answer.matches("[yn" + CANCEL + "]")) {
             System.out.print("Please enter 'y' or 'n', " + CANCEL_HINT + " > ");
-            answer = readLine().trim().toLowerCase();
+            answer = read_command();
         }
         if (answer.equals(CANCEL)) { return; }          // Back to the game
         if (answer.equals("y")) {

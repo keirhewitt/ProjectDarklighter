@@ -558,7 +558,7 @@ public class Character implements Combat, java.io.Serializable  {
                 if (statusEffect.getType() == StatusEffectType.MINUS_PROGRESSIVE) {
                     s.decreaseStatLevel(statusEffect.getAmount_per_turn());                    // Minus [amount] each turn
                     Message.WORLD.show(shown_name() + " takes "
-                            + statusEffect.getAmount_per_turn()
+                            + StyleHelper.damage(statusEffect.getAmount_per_turn())
                             + " damage due to " + statusEffect.getName() + "."
                     );
 
@@ -822,7 +822,7 @@ public class Character implements Combat, java.io.Serializable  {
         armour.damage_armour(absorption);
 
         if (absorption > 0) {
-            Message.RESULT.show(defender.shown_name() + "'s " + armour.shown_name() + " deflects " + StyleHelper.PURPLE + absorption + StyleHelper.RESET + " points of damage.");
+            Message.RESULT.show(defender.shown_name() + "'s " + armour.shown_name() + " deflects " + StyleHelper.damage(absorption) + " points of damage.");
         }
         if (armour.getArmour_durability() <= 0) {
             Message.RESULT.show(defender.shown_name() + "'s " + armour.shown_name() + " has been broken!");
@@ -984,7 +984,7 @@ public class Character implements Combat, java.io.Serializable  {
                     attacker.shown_name() + " finishes " + defender.shown_name()
                             + " with " + hit_with + "!");
         } else {
-            Message.RESULT.show(attacker.shown_name() + " deals " + damage + " damage to " + defender.shown_name() + "!");
+            Message.RESULT.show(attacker.shown_name() + " deals " + StyleHelper.damage(damage) + " damage to " + defender.shown_name() + "!");
         }
         defender.loseHealth(Math.min(damage, health));
     }

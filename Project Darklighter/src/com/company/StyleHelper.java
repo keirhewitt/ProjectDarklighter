@@ -79,6 +79,9 @@ public class StyleHelper {
     // =========================
     // POPULAR STYLES
     // =========================
+    /** How much damage was done or deflected, so it stands out in a message */
+    public static String damage(int amount) { return style(amount, BOLD); }
+
     public static String dialogue_message(String message) {
         return style(message, ITALIC, BG_WHITE, BLACK);
     }

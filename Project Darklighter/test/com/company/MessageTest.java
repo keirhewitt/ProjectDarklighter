@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  4. There is always a gap before a list of choices, and before each turn of a fight
  *  5. In a fight, both sides' actions, their results, warnings and fire each use their own kind. The player is always
  *     called by their name, never "you", so it can be coloured
+ *  6. The amount of damage is always bold, whatever caused it
  */
 class MessageTest extends GameTest {
 
@@ -127,7 +128,7 @@ class MessageTest extends GameTest {
     void the_first_message_after_the_player_answers_does_not_wait() {
         Message.ENEMY_ACTION.show("before");
         type(YES);
-        IO.readLine();
+        IO.read_command();
 
         Message.PLAYER_ACTION.show("after");
 
@@ -211,5 +212,60 @@ class MessageTest extends GameTest {
 
         assertTrue(printed().contains(PLAYER_NAME));
         printed().lines().forEach(line -> assertFalse(line.matches(YOU), line));
+    }
+
+    // ---------------------------------------------------------------- 6. Damage
+
+    @Test
+    void the_damage_an_attack_does_is_bold() {
+        leave_nothing_to_chance();
+        Enemy rat = rat_without_armour();
+
+        player.attack(rat, player.kick, 1, false);
+
+        int damage_done = PLENTY_OF_HEALTH - health_of(rat);
+        assertTrue(printed_in_colour().contains("deals " + bold(damage_done) + " damage"));
+    }
+
+    @Test
+    void the_damage_armour_deflects_is_bold() {
+        double deflects_half = 1.5;
+        int damage = 10;
+        int deflected = 5;
+        Enemy rat = rat_without_armour();
+        rat.equipChestArmour(new Armour("Test Armour", "A test item.", 1, 1, 0, PLENTY_OF_HEALTH, deflects_half, false, true, new ItemType[]{}));
+
+        player.return_damage_after_armour_defense(damage, rat);
+
+        assertTrue(printed_in_colour().contains("deflects " + bold(deflected) + " points of damage"));
+    }
+
+    @Test
+    void the_damage_poison_does_is_bold() {
+        player.process_status_effects(player.menial_p);
+
+        assertTrue(printed_in_colour().contains("takes " + bold(player.menial_p.getAmount_per_turn())));
+    }
+
+    @Test
+    void the_damage_fire_does_is_bold() {
+        make_room_empty();
+        set_full_health(player, PLENTY_OF_HEALTH);
+        player.set_on_fire();
+
+        player.getCurrent_room().burn(player);
+        player.getCurrent_room().print_news();
+
+        assertTrue(printed_in_colour().contains("burns for " + bold(Room.FIRE_DAMAGE)));
+    }
+
+    private static String bold(int amount) { return StyleHelper.BOLD + amount + StyleHelper.RESET; }
+
+    private Enemy rat_without_armour() {
+        Enemy rat = rat();
+        rat.unequip_chest_armour();
+        rat.unequip_head_armour();
+        set_full_health(rat, PLENTY_OF_HEALTH);
+        return rat;
     }
 }

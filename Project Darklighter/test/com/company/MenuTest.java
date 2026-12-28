@@ -13,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The rules for menus, and for the items in them:
- *  1. The same key cancels every menu, and the menu says so. Anything else that isn't a choice is asked for again
+ *  1. The same key cancels every menu, and the menu says so. Anything else that isn't a choice is asked for again.
+ *     Capitals never matter, except in names and notes
  *  2. Cancelling while choosing an attack, weapon or healing item in a fight never costs the player their turn
  *  3. Cancelling an item's options goes back to the inventory, and cancelling the inventory goes back to the map
  *  4. Leaving alchemy always works the first time, and gives back the ingredients
@@ -51,10 +52,20 @@ class MenuTest extends GameTest {
     }
 
     @Test
-    void a_capital_letter_cancels_too() {
-        type(CANCEL.toUpperCase());
+    void commands_mean_the_same_in_capitals_or_lowercase_and_with_spaces_around_them() {
+        for (String typed : List.of("inventory", "INVENTORY", "Inventory", "  inventory  ")) {
+            type(typed);
 
-        assertEquals(IO.CANCELLED, IO.read_choice_or_cancel(1));
+            assertEquals("inventory", IO.read_command());
+        }
+    }
+
+    @Test
+    void names_and_notes_keep_their_capitals() {
+        String name = "Sir Tester";
+        type(name);
+
+        assertEquals(name, IO.read_text());
     }
 
     @Test
@@ -102,10 +113,13 @@ class MenuTest extends GameTest {
     }
 
     @Test
-    void choosing_something_does_use_up_the_turn() {
-        type(FIRST_CHOICE);
+    void changing_weapon_in_a_fight_uses_up_the_players_turn() {
+        String spare_weapon = FIRST_CHOICE;
+        type(spare_weapon);
 
-        assertTrue(fight.play_round(PlayerMove.CHANGE_WEAPON, EnemyMove.WIND_UP));
+        boolean took_turn = fight.play_round(PlayerMove.CHANGE_WEAPON, EnemyMove.WIND_UP);
+
+        assertTrue(took_turn);
     }
 
     @Test
@@ -171,10 +185,17 @@ class MenuTest extends GameTest {
     void cancelling_combining_leaves_both_items_as_they_were() throws Exception {
         String combine = "1";
         Item cloth = item("Cloth", ItemType.ABSORBS);
+        Item oil = item("Oil", ItemType.SOAKS);
         player.add_to_inventory(cloth);
+        player.add_to_inventory(oil);
         type(combine, CANCEL);
 
-        assertFalse(IO.use_general_item(cloth));
+        IO.use_general_item(cloth);
+
+        List<Item> carried = player.getInventory().return_inventory();
+        assertTrue(carried.contains(cloth));
+        assertTrue(carried.contains(oil));
+        assertEquals("Cloth", cloth.getName(), "Soaking it would add to its name");
     }
 
     // ---------------------------------------------------------------- 4. Alchemy

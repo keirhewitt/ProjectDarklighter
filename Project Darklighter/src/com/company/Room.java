@@ -245,7 +245,7 @@ public class Room implements java.io.Serializable  {
     }
 
     private void burn(Character character, String what_happens) {
-        news.add(what_happens + " for " + FIRE_DAMAGE + " damage!");
+        news.add(what_happens + " for " + StyleHelper.damage(FIRE_DAMAGE) + " damage!");
         if (character.getHealth().getStat_level() <= FIRE_DAMAGE) {
             print_news();                               // Say what killed them first
         }

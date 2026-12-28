@@ -88,24 +88,27 @@ public class Room implements java.io.Serializable  {
      * @return - true/false
      */
     public boolean check_north() {
-        return can_move(player.getCurrent_pos_x() >= 1, "You cannot move North!");
+        return can_move(player.getCurrent_pos_x() >= 1, "cannot move North!");
     }
 
     public boolean check_east() {
-        return can_move(player.getCurrent_pos_y() <= 5, "You cannot move East!");
+        return can_move(player.getCurrent_pos_y() <= 5, "cannot move East!");
     }
 
     public boolean check_west() {
-        return can_move(player.getCurrent_pos_y() >= 1, "You cannot move West!");
+        return can_move(player.getCurrent_pos_y() >= 1, "cannot move West!");
     }
 
     public boolean check_south() {
-        return can_move(player.getCurrent_pos_x() <= 5, "You cannot move South!");
+        return can_move(player.getCurrent_pos_x() <= 5, "cannot move South!");
     }
 
-    protected boolean can_move(boolean allowed, String blocked_message) {
+    /**
+     * @param why_not - follows the player's name, i.e. "cannot move South!"
+     */
+    protected boolean can_move(boolean allowed, String why_not) {
         if (!allowed) {
-            System.out.println(blocked_message);
+            Message.MISTAKE.show(player.shown_name() + " " + why_not);
         }
         return allowed;
     }
@@ -227,22 +230,22 @@ public class Room implements java.io.Serializable  {
     private void burn(Character character, int x, int y) {
         if (is_dangerous(x, y)) {
             if (character.is_covered_in_oil()) {
-                news.add("The oil on " + character.getName() + " catches fire!");
+                news.add("The oil on " + character.shown_name() + " catches fire!");
                 character.set_on_fire();
             }
-            burn(character, "The fire burns " + character.getName());
+            burn(character, "The fire burns " + character.shown_name());
         }
         if (character.is_on_fire() && !character.hasDied()) {
             character.burn_for_a_turn();
-            burn(character, character.getName() + " is on fire, and burns");
+            burn(character, character.shown_name() + " is on fire, and burns");
             if (!character.is_on_fire() && !character.hasDied()) {
-                news.add("The flames on " + character.getName() + " go out.");
+                news.add("The flames on " + character.shown_name() + " go out.");
             }
         }
     }
 
     private void burn(Character character, String what_happens) {
-        news.add(what_happens + " for " + StyleHelper.style(FIRE_DAMAGE, StyleHelper.RED) + " damage!");
+        news.add(what_happens + " for " + FIRE_DAMAGE + " damage!");
         if (character.getHealth().getStat_level() <= FIRE_DAMAGE) {
             print_news();                               // Say what killed them first
         }
@@ -475,7 +478,7 @@ public class Room implements java.io.Serializable  {
         System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  | p → PICK UP  z → WAIT |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
-        print_news();
+        print_news_under_map();
     }
 
     /**
@@ -489,7 +492,15 @@ public class Room implements java.io.Serializable  {
      * Tells the player what has happened in the room since they were last told
      */
     public void print_news() {
-        news.forEach(System.out::println);
+        news.forEach(Message.WORLD::show);
+        news.clear();
+    }
+
+    /**
+     * The same, but all at once. The map stays on the screen, so there's no need to slow the player down
+     */
+    private void print_news_under_map() {
+        Message.WORLD.show_together(news);
         news.clear();
     }
 

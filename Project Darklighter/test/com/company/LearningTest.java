@@ -293,7 +293,7 @@ class LearningTest extends GameTest {
         assertTrue(printed().contains("Rat suddenly lashes out!"));
 
         chance_of_lashing_out_at(PlayerMove.HEAL);
-        assertTrue(printed().contains("Rat was waiting for you to heal, and lashes out!"));
+        assertTrue(printed().contains("Rat was waiting for Bob to heal, and lashes out!"));
     }
 
     // ---------------------------------------------------------------- 7. Kicking
@@ -305,7 +305,7 @@ class LearningTest extends GameTest {
 
         kick_during(EnemyMove.WIND_UP);
 
-        assertTrue(printed().contains("Rat stumbles, and loses track of your attacks!"));
+        assertTrue(printed().contains("Rat stumbles, and loses track of Bob's attacks!"));
         assertEquals(ENEMY_BASE_DODGE_RATE, chance_of_dodging(STANDARD_ATTACK), ROUNDING);
     }
 

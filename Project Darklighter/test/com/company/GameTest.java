@@ -85,6 +85,7 @@ abstract class GameTest {
         Dice.number_roller = Dice.RANDOM_NUMBER;
         Dice.gambler = this::gamble;
         prevent(Gamble.ENEMY_WANDERS);
+        Message.player_answered();                      // So nothing waits for the last test's messages
         type();
         delete(SAVE_FOLDER);
 
@@ -228,11 +229,13 @@ abstract class GameTest {
     }
 
     /**
-     * Everything the game has printed during this test
+     * Everything the game has printed during this test, without any colours, as those can be in the middle of a sentence
      */
-    protected String printed() {
-        return output.toString(StandardCharsets.UTF_8);
-    }
+    protected String printed() { return without_colour(printed_in_colour()); }
+
+    protected static String without_colour(String text) { return text.replaceAll("\u001B\\[[0-9;]*m", ""); }
+
+    protected String printed_in_colour() { return output.toString(StandardCharsets.UTF_8); }
 
     /**
      * An item that only does what its types say, or nothing at all if there are none

@@ -324,14 +324,13 @@ public final class IO  implements java.io.Serializable{
         System.out.println("You encounter a door... walk through it? (y/n) > ");
         if (read_yes_no()) {
             Darklighter.next_room();
-            System.out.println("You walk through the door");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " walks through the door.");
             System.out.println("\n\n\n\n\n\n\n");
             System.out.println("You enter a similarly dark and gloomy room..");
             enter_continue();
             System.out.println();
         } else {
-            System.out.println();
-            System.out.println("You choose not to walk through the door.");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " chooses not to walk through the door.");
             System.out.println();
         }
     }
@@ -358,12 +357,11 @@ public final class IO  implements java.io.Serializable{
         if (read_yes_no()) {
             Darklighter.previous_room();
             System.out.println("\n\n\n\n\n\n\n");
-            System.out.println("You re-enter this room.");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " re-enters this room.");
             enter_continue();
             System.out.println();
         } else {
-            System.out.println();
-            System.out.println("You turn away from the previous room.");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " turns away from the previous room.");
             System.out.println();
         }
     }
@@ -787,10 +785,10 @@ public final class IO  implements java.io.Serializable{
 
             if (i2.has_item_type(ItemType.WRITABLE)) {
                 write_on(i2);
-                System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i1.getName() + StyleHelper.RESET+".");
+                Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " scribbles hastily with " + StyleHelper.style(i1.getName(), StyleHelper.BLUE) + ".");
             } else {
                 write_on(i1);
-                System.out.println("You scribble hastily with " +StyleHelper.BLACK+ i2.getName() + StyleHelper.RESET+".");
+                Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " scribbles hastily with " + StyleHelper.style(i2.getName(), StyleHelper.BLUE) + ".");
             }
 
         // SOAKS and ABSORBS
@@ -800,12 +798,12 @@ public final class IO  implements java.io.Serializable{
             if (i2.has_item_type(ItemType.ABSORBS)) {
                 if (confirm_action("Soak " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ "?")) {
                     absorbs(i2, i1);
-                    System.out.println("You soak " + i2.getName() + " with " + i1.getName() + ".");
+                    Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " soaks " + i2.getName() + " with " + i1.getName() + ".");
                 }
             } else {
                 if (confirm_action("Soak " +StyleHelper.BLUE+ i1.getName() +StyleHelper.RESET+ " with " +StyleHelper.BLUE+ i2.getName() +StyleHelper.RESET+ "?")) {
                     absorbs(i1, i2);
-                    System.out.println("You soak " + i1.getName() + " with " + i2.getName() + ".");
+                    Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " soaks " + i1.getName() + " with " + i2.getName() + ".");
                 }
             }
 
@@ -825,7 +823,7 @@ public final class IO  implements java.io.Serializable{
     private static void light(Item item) {
         if (confirm_action("Set " +StyleHelper.BLUE+ item.getName() +StyleHelper.RESET+ " alight?")) {
             item.set_alight();
-            System.out.println(item.getName() + " set alight.");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " sets " + item.getName() + " alight.");
             Darklighter.event_log.record(Darklighter.player.getName() + " set " + item.real_name() + " alight");
         }
     }
@@ -850,7 +848,7 @@ public final class IO  implements java.io.Serializable{
                         new ItemType[]{ItemType.WRITABLE,ItemType.ABSORBS,ItemType.FUEL});
                 Darklighter.player.getInventory().replace_with(rags, item);
                 Darklighter.player.add_to_inventory(rags);
-                System.out.println("You cut " + item.getName() + " into rags.");
+                Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " cuts " + item.getName() + " into rags.");
                 return true;
             } else if (item.getName().equals("Tunic")) {
                 Item rags = new Item("Rags","Torn and used cloth rag.", 0.0012, 2, false, 0,
@@ -909,13 +907,13 @@ public final class IO  implements java.io.Serializable{
      * Displays each side's health, equipment and active status effects, and what the enemy looks like
      */
     public static void show_combat_information(Player player, Enemy enemy) {
+        System.out.println("-".repeat(66));
         print_health_bar(player, player.getName(), StyleHelper.GREEN);
         System.out.println("    " + equipment(player, true));
         print_active_effects(player);
         print_health_bar(enemy, enemy.getName(), StyleHelper.RED);
         System.out.println("    Looks: " + enemy.looks() + " | " + equipment(enemy, false));
         print_active_effects(enemy);
-        System.out.println();
     }
 
     private static String equipment(Character character, boolean show_damage) {
@@ -967,18 +965,19 @@ public final class IO  implements java.io.Serializable{
      * @return
      */
     public static int show_player_attacks() {
+        Message.before_menu();
         Darklighter.player.show_player_abilities_in_battle();
         System.out.print(" > ");
         try {
             return Integer.parseInt(readLine().trim());
         } catch (NumberFormatException nf) {
-            System.out.println();
-            System.out.println("Please enter a numeric value from the list!");
+            Message.MISTAKE.show("Please enter a numeric value from the list!");
             return 0;                       // Not a valid ability, so the player is asked again
         }
     }
 
     public static int combat_message(String message, boolean can_study) throws IOException {
+        Message.before_menu();
         System.out.println("1. Attack");
         System.out.println("2. Block");
         System.out.println("3. Feint");
@@ -993,8 +992,7 @@ public final class IO  implements java.io.Serializable{
         try {
             return Integer.parseInt(readLine().trim().toLowerCase());
         } catch (NumberFormatException ne) {
-            System.out.println();
-            System.out.println("Please enter a numerical value.");
+            Message.MISTAKE.show("Please enter a numerical value.");
             return combat_message(message, can_study);
         }
     }
@@ -1086,7 +1084,7 @@ public final class IO  implements java.io.Serializable{
         if (confirm_action("Are you sure you want to drop " + item_label(item) + "?")) {
             let_go(item);
             leave_on_ground(item);
-            System.out.println("You drop " + item_label(item) + " on the ground.");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " drops " + item_label(item) + " on the ground.");
         }
     }
 
@@ -1125,9 +1123,9 @@ public final class IO  implements java.io.Serializable{
         if (!landed) {
             room.add_news(item_label(thrown) + " splashes into the river and is swept away.");
         } else if (distance == 0) {
-            room.add_news(item_label(thrown) + " hits the wall and falls at your feet.");
+            room.add_news(item_label(thrown) + " hits the wall and falls at " + player.shown_name() + "'s feet.");
         } else if (enemy != null) {
-            room.add_news(item_label(thrown) + " hits " + enemy.getName() + " and falls at their feet.");
+            room.add_news(item_label(thrown) + " hits " + enemy.shown_name() + " and falls at their feet.");
         } else {
             room.add_news(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
         }
@@ -1152,6 +1150,7 @@ public final class IO  implements java.io.Serializable{
         for (Item item : items) { options.add(item_label(item) + (player.isEquipped(item) ? " (equipped)" : "")); }
         options.add("Nothing");
 
+        Message.before_menu();
         System.out.println("What would you like to throw?");
         print_menu(options.toArray(new String[0]));
         int choice = read_choice(options.size());
@@ -1230,7 +1229,6 @@ public final class IO  implements java.io.Serializable{
         } else {
             Darklighter.player.unequip_weapon();                    // If in main_hand, just unequip it
         }
-        System.out.println(StyleHelper.BLUE + item.getName() + StyleHelper.RESET + " un-equipped.");
     }
 
     public static void use_currency_item(Item item) {
@@ -1312,6 +1310,7 @@ public final class IO  implements java.io.Serializable{
             case 3:
                 if (Darklighter.player.isEquipped(item)) {
                     unequip_item(item);
+                    Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " puts away their " + StyleHelper.style(item.getName(), StyleHelper.BLUE) + ".");
                 } else {
                     Darklighter.player.quick_equip(item);
                     System.out.println(StyleHelper.BLUE + item.getName() + StyleHelper.RESET + " equipped.");
@@ -1431,14 +1430,14 @@ public final class IO  implements java.io.Serializable{
                         IO.enter_continue();
                     }
                 } else {
-                    System.out.println("You reject this prophecy in search of your own values.");
+                    Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " rejects this prophecy in search of their own values.");
                     System.out.println();
                     System.out.println();
                 }
             }
         }
         else {
-            System.out.println("Leaving this religious monument, you continue forward.");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " leaves this religious monument, and continues forward.");
         }
     }
 
@@ -1447,6 +1446,7 @@ public final class IO  implements java.io.Serializable{
         while (line.isEmpty()) {
             line = Darklighter.INPUT.nextLine();
         }
+        Message.player_answered();
         return line;
     }
 
@@ -1465,7 +1465,7 @@ public final class IO  implements java.io.Serializable{
             System.out.println();
         }
         else {
-            System.out.println("You move on from this item, leaving it to gather dust..");
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " moves on from this item, leaving it to gather dust..");
             leave_on_ground(item);
         }
     }

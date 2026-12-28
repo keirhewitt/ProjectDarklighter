@@ -278,7 +278,7 @@ class FireTest extends GameTest {
         room.print_grid();
 
         String dangerous_fire = StyleHelper.RED + "^";
-        assertTrue(printed().contains(dangerous_fire));
+        assertTrue(printed_in_colour().contains(dangerous_fire));
     }
 
     @Test

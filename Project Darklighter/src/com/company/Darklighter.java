@@ -263,7 +263,7 @@ public class Darklighter  implements java.io.Serializable{
     }
 
     static void wait_a_turn() throws IOException, InterruptedException {
-        player.getCurrent_room().add_news("You wait.");
+        player.getCurrent_room().add_news(player.shown_name() + " waits.");
         take_turn_standing_still();
     }
 
@@ -347,7 +347,9 @@ public class Darklighter  implements java.io.Serializable{
      */
     private static void meet_enemy(Enemy enemy, boolean enemy_came_to_player) throws IOException, InterruptedException {
         player.getCurrent_room().print_news();          // What happened first, as the map won't be shown until after the fight
-        System.out.println(enemy.getName() + (enemy_came_to_player ? " catches you!" : " stands in your way!"));
+        Message.ENEMY_ACTION.show(enemy.shown_name() + (enemy_came_to_player
+                ? " catches " + player.shown_name() + "!"
+                : " stands in " + player.shown_name() + "'s way!"));
         player.getCurrent_room().remove_enemy(player.getCurrent_pos_x(), player.getCurrent_pos_y());
         if (fight(player, enemy)) {
             player.getCurrent_room().place_enemy(enemy, player.getCurrent_pos_x(), player.getCurrent_pos_y());
@@ -363,7 +365,6 @@ public class Darklighter  implements java.io.Serializable{
      */
     static void enemy_defeated(Enemy enemy) {
         enemies_killed += 1;
-        System.out.println();
         player.add_xp(enemy.getXpReward());
     }
 

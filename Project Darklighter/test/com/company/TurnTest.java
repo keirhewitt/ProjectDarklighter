@@ -50,7 +50,7 @@ class TurnTest extends GameTest {
 
         assertIsOn(CENTRE_TILE.north(), rat);
         assertEquals(CENTRE_TILE, players_tile());
-        assertTrue(printed().contains("You wait."));
+        assertTrue(printed().contains("Bob waits."));
     }
 
     @Test
@@ -109,7 +109,7 @@ class TurnTest extends GameTest {
 
         play(WAIT);                                         // Then the game asks for their move in the fight
 
-        assertTrue(printed().contains("Rat catches you!"));
+        assertTrue(printed().contains("Rat catches Bob!"));
         assertTrue(printed().contains(PlayerMove.values().length + ". Flee"));
     }
 
@@ -122,7 +122,7 @@ class TurnTest extends GameTest {
 
         int throw_result = printed().indexOf("hits Rat and falls at their feet.");
         assertTrue(throw_result >= 0);
-        assertTrue(printed().indexOf("Rat catches you!") > throw_result);
+        assertTrue(printed().indexOf("Rat catches Bob!") > throw_result);
     }
 
     @Test

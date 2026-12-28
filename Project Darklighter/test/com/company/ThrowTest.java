@@ -129,11 +129,11 @@ class ThrowTest extends GameTest {
         String enemy = StyleHelper.PURPLE + "E" + StyleHelper.RESET;
         String item_mark = StyleHelper.GREEN + "*" + StyleHelper.RESET;
         place(rat(), tiles_north_of_player(1));
-        assertFalse(shown_with_map().contains(enemy + item_mark));
+        assertFalse(map_in_colour().contains(enemy + item_mark));
 
         throw_north(item("Cheese"));
 
-        assertTrue(shown_with_map().contains(enemy + item_mark));
+        assertTrue(map_in_colour().contains(enemy + item_mark));
     }
 
     // ---------------------------------------------------------------- Helpers
@@ -144,6 +144,11 @@ class ThrowTest extends GameTest {
     private String shown_with_map() {
         room.print_grid();
         return printed();
+    }
+
+    private String map_in_colour() {
+        room.print_grid();
+        return printed_in_colour();
     }
 
     private void throw_north(Item item) throws Exception {

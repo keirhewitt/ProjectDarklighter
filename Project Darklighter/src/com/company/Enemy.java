@@ -243,7 +243,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
             if (i.getHealingAmount() > 0) {
                 gainHealth(i.getHealingAmount());
                 getInventory().return_inventory().remove(i);
-                System.out.println(this.getName() + " heals for " + i.getHealingAmount() + "hp!");
+                Message.ENEMY_ACTION.show(shown_name() + " heals for " + i.getHealingAmount() + "hp!");
                 return true;
             }
         }

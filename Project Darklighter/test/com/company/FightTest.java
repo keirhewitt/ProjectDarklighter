@@ -185,7 +185,7 @@ class FightTest extends GameTest {
 
         fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
-        assertShownInOrder("damage to Bob", "Your guard holds");
+        assertShownInOrder("damage to Bob", "Bob's guard holds");
     }
 
     // ---------------------------------------------------------------- 3. Feints
@@ -389,7 +389,7 @@ class FightTest extends GameTest {
         make_quicker(rat, player);
         fight_until_the_players_first_move();
 
-        String enemy_loses_its_turn = fight.warning(EnemyMove.OFF_BALANCE);
+        String enemy_loses_its_turn = without_colour(fight.warning(EnemyMove.OFF_BALANCE));
         assertFalse(printed().contains("OFF BALANCE"));
         assertFalse(printed().contains(enemy_loses_its_turn));
     }
@@ -398,14 +398,14 @@ class FightTest extends GameTest {
     void the_player_is_shown_when_the_enemy_is_off_balance() {
         leave_rat_off_balance();
 
-        assertTrue(printed().contains(Fight.ENEMY_OFF_BALANCE));
+        assertTrue(printed_in_colour().contains(Fight.ENEMY_OFF_BALANCE));
     }
 
     @Test
     void the_player_is_shown_when_they_are_off_balance() {
         fight.play_round(PlayerMove.BLOCK, EnemyMove.FEINT);
 
-        assertTrue(printed().contains(Fight.PLAYER_OFF_BALANCE));
+        assertTrue(printed_in_colour().contains(Fight.PLAYER_OFF_BALANCE));
     }
 
     // ---------------------------------------------------------------- 5. Fleeing
@@ -511,7 +511,7 @@ class FightTest extends GameTest {
 
         String shown = printed();
         int attack = shown.indexOf("damage to Bob");
-        int first_warning = Arrays.stream(EnemyMove.values()).map(fight::warning)
+        int first_warning = Arrays.stream(EnemyMove.values()).map(fight::warning).map(GameTest::without_colour)
                 .mapToInt(shown::indexOf).filter(at -> at >= 0).min().orElseThrow();
         assertTrue(attack >= 0 && attack < first_warning, shown);
     }
@@ -532,7 +532,7 @@ class FightTest extends GameTest {
 
         fight_until_the_players_first_move();
 
-        assertTrue(printed().contains("You are quicker, and move first!"));
+        assertTrue(printed().contains("Bob is quicker, and moves first!"));
     }
 
     @Test
@@ -699,7 +699,7 @@ class FightTest extends GameTest {
         fight.play_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
         assertFalse(fight.is_enemy_exposed());
-        assertFalse(printed().contains("Your guard holds"));
+        assertFalse(printed().contains("Bob's guard holds"));
     }
 
     @Test

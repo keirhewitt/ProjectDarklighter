@@ -345,12 +345,19 @@ public class Character implements Combat, java.io.Serializable  {
 
     public void burn_for_a_turn() { turns_left_on_fire -= 1; }
 
+    /**
+     * Their name in a message, coloured so it's easy to see who does something to whom
+     */
+    public String shown_name() {
+        return StyleHelper.style(getName(), this instanceof Player ? StyleHelper.GREEN : StyleHelper.RED);
+    }
+
     public void loseHealth(int amount) {
         this.health.decreaseStatLevel(amount);
         if (this.health.getStat_level() <= 0) {
             this.health.setStat_level(0);
             this.died = true;
-            System.out.println(this.getName() + " has died!");
+            Message.RESULT.show(shown_name() + " has died!");
         }
     }
 
@@ -378,15 +385,15 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void consume_formula(Formula formula) {
         if (!formula.isItem_formula()) {
-            System.out.println("Throwing your head back, you hastily ingest the " +
+            Message.PLAYER_ACTION.show(shown_name() + " throws their head back and hastily ingests the " +
                     formula.getName() +
-                    ", contorting your expression at the taste.");
+                    ", grimacing at the taste.");
             StatusEffect effect = get_effect_from_alchemy(formula);
             if (effect != null) {
                 add_status_effect(effect);
             } else if ("health".equals(formula.getStat_affected())) {       // Health potions heal straight away
                 gainHealth(formula.getAmount_affected());
-                System.out.println(getName() + " healed for " + StyleHelper.style(formula.getAmount_affected(), StyleHelper.GREEN) + " hp!");
+                Message.RESULT.show(shown_name() + " healed for " + formula.getAmount_affected() + " hp!");
             }
             inventory.replace_with(formula.getContainer(), formula);
         }
@@ -405,7 +412,7 @@ public class Character implements Combat, java.io.Serializable  {
 
         if (item instanceof Weapon) {
             if (((Weapon) item).getCurrent_effect() == null) {
-                System.out.println("Carefully, you apply the " +
+                Message.PLAYER_ACTION.show(shown_name() + " carefully applies the " +
                         formula.getName() +
                         " to the aged metal of the " +
                         item.getName() +
@@ -416,7 +423,7 @@ public class Character implements Combat, java.io.Serializable  {
             }
         } else if (item instanceof Armour) {
             if (((Armour) item).getCurrent_effect() == null) {
-                System.out.println("You lavish the " +
+                Message.PLAYER_ACTION.show(shown_name() + " lavishes the " +
                         formula.getName() +
                         " into the crevasses of the " +
                         item.getName() +
@@ -466,19 +473,19 @@ public class Character implements Combat, java.io.Serializable  {
     public void add_status_effect(StatusEffect statusEffect) {
         boolean already_affected = active_status_effects.put(statusEffect, statusEffect.getNum_of_turns_exists()) != null;
         if (already_affected) {
-            System.out.println(this.name + "'s " + statusEffect.getName() + " will last longer.");
+            Message.RESULT.show(shown_name() + "'s " + statusEffect.getName() + " will last longer.");
             return;
         }
 
         if (statusEffect.getType() == StatusEffectType.STATIC_PLUS) {               // Set level to this for x turns
             process_static_status_effects(statusEffect);
-            System.out.println(this.name + " has increased their "+ statusEffect.getStat_affected().getName() + " by "
+            Message.RESULT.show(shown_name() + " has increased their "+ statusEffect.getStat_affected().getName() + " by "
                     + statusEffect.getAmount_per_turn()
                     + " points due to " +StyleHelper.PURPLE + statusEffect.getName() +StyleHelper.RESET + "."
             );
         } else if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {       // Set level to this for x turns
             process_static_status_effects(statusEffect);
-            System.out.println(this.name + " has had their "+ statusEffect.getStat_affected().getName() + " reduced by "
+            Message.RESULT.show(shown_name() + " has had their "+ statusEffect.getStat_affected().getName() + " reduced by "
                     + statusEffect.getAmount_per_turn()
                     + " points due to " +StyleHelper.RED + statusEffect.getName() +StyleHelper.RESET + "."
             );
@@ -502,7 +509,7 @@ public class Character implements Combat, java.io.Serializable  {
                      || set.getKey().getType() == StatusEffectType.STATIC_PLUS) {        // Process static status effects
                         reset_stat_static_effect(set.getKey());                          // Reset affected stat
                     }
-                    System.out.println("    - " + this.name + "'s " + StyleHelper.style(set.getKey().getName(), StyleHelper.RED) + " has expired.");
+                    Message.WORLD.show(shown_name() + "'s " + StyleHelper.style(set.getKey().getName(), StyleHelper.RED) + " has expired.");
                     active_status_effects.remove(set.getKey(), set.getValue());          // Remove progressive effects
 
                 }
@@ -550,14 +557,14 @@ public class Character implements Combat, java.io.Serializable  {
 
                 if (statusEffect.getType() == StatusEffectType.MINUS_PROGRESSIVE) {
                     s.decreaseStatLevel(statusEffect.getAmount_per_turn());                    // Minus [amount] each turn
-                    System.out.println(this.name + " takes "
+                    Message.WORLD.show(shown_name() + " takes "
                             + statusEffect.getAmount_per_turn()
                             + " damage due to " + statusEffect.getName() + "."
                     );
 
                 } else if (statusEffect.getType() == StatusEffectType.PLUS_PROGRESSIVE) {
                     s.increaseStatLevel(statusEffect.getAmount_per_turn());                    // Add [amount] each turn
-                    System.out.println(this.name + " increases " + statusEffect.getStat_affected().getName() + " by "
+                    Message.WORLD.show(shown_name() + " increases " + statusEffect.getStat_affected().getName() + " by "
                             + statusEffect.getAmount_per_turn()
                             + " due to " + statusEffect.getName() +"."
                     );
@@ -815,10 +822,10 @@ public class Character implements Combat, java.io.Serializable  {
         armour.damage_armour(absorption);
 
         if (absorption > 0) {
-            System.out.println(defender.getName() + "'s " + armour.getName() + " deflects " + StyleHelper.PURPLE + absorption + StyleHelper.RESET + " points of damage.");
+            Message.RESULT.show(defender.shown_name() + "'s " + armour.getName() + " deflects " + StyleHelper.PURPLE + absorption + StyleHelper.RESET + " points of damage.");
         }
         if (armour.getArmour_durability() <= 0) {
-            System.out.println(defender.getName() + "'s " + armour.getName() + " has been broken!");
+            Message.RESULT.show(defender.shown_name() + "'s " + armour.getName() + " has been broken!");
         }
         return damage - absorption;
     }
@@ -832,17 +839,17 @@ public class Character implements Combat, java.io.Serializable  {
      */
     public void attack_status_effects_processing(StatusEffect statusEffect, Character attacker, Character defender) {
         if (statusEffect.getType().equals(StatusEffectType.STATIC_MINUS) || statusEffect.getType().equals(StatusEffectType.MINUS_PROGRESSIVE)) {
-            System.out.println(attacker.getName()
+            Message.RESULT.show(attacker.shown_name()
                     +" inflicts "
                     + statusEffect.getName()
                     + " on "
-                    + defender.getName()
+                    + defender.shown_name()
                     +" for "
                     + statusEffect.getNum_of_turns_exists()
                     + " turns.");
             defender.add_status_effect(statusEffect);
         } else if (statusEffect.getType().equals(StatusEffectType.STATIC_PLUS) || statusEffect.getType().equals(StatusEffectType.PLUS_PROGRESSIVE)) {
-            System.out.println(attacker.getName()
+            Message.RESULT.show(attacker.shown_name()
                     + " increases their "
                     + statusEffect.getStat_affected().getName()
                     + " for "
@@ -914,8 +921,7 @@ public class Character implements Combat, java.io.Serializable  {
                 + attacker.strength_modifier()
                 - (ignores_defence ? 0 : roll_defence(defender, attack_type));
 
-        System.out.println(StyleHelper.attack_message(attacker.getName() + attack_text(attack_type, attacker, defender)));
-        Darklighter.pause(Fight.SUSPENSE);
+        Message.action_by(attacker).show(attacker.shown_name() + attack_text(attack_type, attacker, defender));
 
         if (damage > 0) {
             int bonus_damage = roll_bonus_damage(attack_type);
@@ -938,7 +944,6 @@ public class Character implements Combat, java.io.Serializable  {
             return;                         // Nothing else can affect them, so a weapon keeps its coating too
         }
         if (statusEffect != null) {         // Process statusEffects, if attack rolled for it
-            Darklighter.pause(Fight.SUSPENSE);
             attack_status_effects_processing(statusEffect, attacker, defender);
         }
 
@@ -949,7 +954,7 @@ public class Character implements Combat, java.io.Serializable  {
             if (formula_effect != null) {                   // Weapon oils only affect damage
                 attack_status_effects_processing(formula_effect, attacker, defender);
             }
-            System.out.println(attacker.getName() + " applies " + formula.getName() + " to " + defender.getName() + "!");
+            Message.RESULT.show(attacker.shown_name() + " applies " + formula.getName() + " to " + defender.shown_name() + "!");
             this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
         }
     }
@@ -969,19 +974,17 @@ public class Character implements Combat, java.io.Serializable  {
 
     private void deal_damage(Character attacker, Character defender, int damage, String hit_with) {
         if (damage <= 0) {
-            System.out.println(StyleHelper.attack_miss_message(
-                    attacker.getName() + " does no damage to " + defender.getName()));
+            Message.RESULT.show(attacker.shown_name() + " does no damage to " + defender.shown_name());
             return;
         }
 
         int health = defender.getHealth().getStat_level();
         if (damage > health) {
-            System.out.println(StyleHelper.damage_message(
-                    attacker.getName() + " finishes " + defender.getName()
-                            + " with " + hit_with + "!"));
+            Message.RESULT.show(
+                    attacker.shown_name() + " finishes " + defender.shown_name()
+                            + " with " + hit_with + "!");
         } else {
-            System.out.println(StyleHelper.damage_message(
-                    attacker.getName() + " deals " + damage + " damage to " + defender.getName() + "!"));
+            Message.RESULT.show(attacker.shown_name() + " deals " + damage + " damage to " + defender.shown_name() + "!");
         }
         defender.loseHealth(Math.min(damage, health));
     }
@@ -990,7 +993,7 @@ public class Character implements Combat, java.io.Serializable  {
      * What is shown when the ability is used, following the attacker's name
      */
     private String attack_text(Ability ability, Character attacker, Character defender) {
-        String target = defender.getName();
+        String target = defender.shown_name();
         String weapon = attacker.getEquipped_weapon().getName();
 
         switch (ability.getName()) {

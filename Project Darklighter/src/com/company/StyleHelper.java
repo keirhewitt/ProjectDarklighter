@@ -66,18 +66,6 @@ public class StyleHelper {
     // =========================
     // POPULAR STYLES
     // =========================
-    public static String attack_message(String message) {
-        return style(message, ITALIC, PURPLE);
-    }
-
-    public static String damage_message(String message) {
-        return style(message, RED, ITALIC, BOLD);
-    }
-
-    public static String attack_miss_message(String message) {
-        return style(message, YELLOW, ITALIC, BOLD);
-    }
-
     public static String dialogue_message(String message) {
         return style(message, ITALIC, BG_WHITE, BLACK);
     }

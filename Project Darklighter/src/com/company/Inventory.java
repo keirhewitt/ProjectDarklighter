@@ -210,7 +210,7 @@ public class Inventory implements java.io.Serializable {
     public Item choose_healing_item(int index) {
         Item the_item = choose_item(index);
         if (the_item != null) {
-            System.out.println("You use "
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " uses "
                     + StyleHelper.BLUE
                     + the_item.getName()
                     + StyleHelper.RESET

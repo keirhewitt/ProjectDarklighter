@@ -70,7 +70,7 @@ class EnemyTest extends GameTest {
 
         room.print_grid();
 
-        assertTrue(printed().contains(enemy_symbol));
+        assertTrue(printed_in_colour().contains(enemy_symbol));
     }
 
     @Test
@@ -80,7 +80,7 @@ class EnemyTest extends GameTest {
 
         room.print_grid();
 
-        assertFalse(printed().contains(enemy_symbol));
+        assertFalse(printed_in_colour().contains(enemy_symbol));
     }
 
     @Test
@@ -91,7 +91,7 @@ class EnemyTest extends GameTest {
 
         step_north();
 
-        assertTrue(printed().contains("Rat stands in your way!"));
+        assertTrue(printed().contains("Rat stands in Bob's way!"));
         assertTrue(rat.hasDied());
     }
 
@@ -227,7 +227,7 @@ class EnemyTest extends GameTest {
         room.tick();
 
         assertEquals(1, Darklighter.enemies_killed);
-        assertTrue(printed().contains("You have gained"), "The player should be given xp");
+        assertTrue(printed().contains("Bob gains"), "The player should be given xp");
     }
 
     // ---------------------------------------------------------------- 5. Saving

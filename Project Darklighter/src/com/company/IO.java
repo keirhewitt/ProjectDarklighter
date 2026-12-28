@@ -962,41 +962,32 @@ public final class IO  implements java.io.Serializable{
     static int throw_range(Item item) { return item.getWeight() < 1 ? 3 : item.getWeight() < 3 ? 2 : 1; }
 
     /**
-     * Throws one of the item in a direction. It falls at the feet of the first enemy in the way
-     * What happened is shown under the map, next to where it landed
+     * Throws one of the item in a direction
      * @return - false if they cancel
      */
     private static boolean throw_item(Item item) {
-        System.out.print("Throw it which way? ('w','a','s','d'), " + CANCEL_HINT + " > ");
-        String direction = read_command();
-        while (!direction.matches("[wasd" + CANCEL + "]")) {
-            System.out.print("Please enter 'w','a','s' or 'd', " + CANCEL_HINT + " > ");
-            direction = read_command();
-        }
+        String direction = ask_direction_to_throw();
         if (direction.equals(CANCEL)) { return false; }
 
-        Player player = Darklighter.player;
-        Room room = player.getCurrent_room();
-        int move_x = direction.equals("w") ? -1 : direction.equals("s") ? 1 : 0;
-        int move_y = direction.equals("a") ? -1 : direction.equals("d") ? 1 : 0;
-
-        Item thrown = take_one(item);
-        int distance = room.throw_distance(player.getCurrent_pos_x(), player.getCurrent_pos_y(), move_x, move_y, throw_range(item));
-        int landed_x = player.getCurrent_pos_x() + move_x * distance;
-        int landed_y = player.getCurrent_pos_y() + move_y * distance;
-        boolean landed = room.place_item(thrown, landed_x, landed_y);
-        Enemy enemy = room.enemy_at(landed_x, landed_y);
-
-        if (!landed) {
-            room.add_news(item_label(thrown) + " splashes into the river and is swept away.");
-        } else if (distance == 0) {
-            room.add_news(item_label(thrown) + " hits the wall and falls at " + player.shown_name() + "'s feet.");
-        } else if (enemy != null) {
-            room.add_news(item_label(thrown) + " hits " + enemy.shown_name() + " and falls at their feet.");
-        } else {
-            room.add_news(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
-        }
+        new DistantThrow(Darklighter.player, take_one(item), direction).resolve();
         return true;
+    }
+
+    private static String ask_direction_to_throw() {
+        System.out.print("Throw it which way? ('w','a','s','d'), " + CANCEL_HINT + " > ");
+        return read_one_of("wasd" + CANCEL, "Please enter 'w','a','s' or 'd', " + CANCEL_HINT + " > ");
+    }
+
+    /**
+     * Keeps asking until the player enters one of these letters
+     */
+    private static String read_one_of(String letters, String ask_again) {
+        String answer = read_command();
+        while (!answer.matches("[" + letters + "]")) {
+            System.out.print(ask_again);
+            answer = read_command();
+        }
+        return answer;
     }
 
     /**
@@ -1250,14 +1241,7 @@ public final class IO  implements java.io.Serializable{
      * Keeps asking until the player enters 'y' or 'n'
      */
     private static boolean read_yes_no() {
-        String answer = read_command();
-
-        while (!answer.equals("y") && !answer.equals("n")) {
-            System.out.println();
-            System.out.print("Invalid input, please enter 'y' or 'n' > ");
-            answer = read_command();
-        }
-        return answer.equals("y");
+        return read_one_of("yn", System.lineSeparator() + "Invalid input, please enter 'y' or 'n' > ").equals("y");
     }
 
     public static void altar_event(Altar altar) throws InterruptedException {
@@ -1420,11 +1404,7 @@ public final class IO  implements java.io.Serializable{
     public static void player_quit() throws IOException {
         System.out.println("\n\n\n");
         System.out.print("Would you like to save your game before leaving?" + yesNo() + ", " + CANCEL_HINT + " > ");
-        String answer = read_command();
-        while (!answer.matches("[yn" + CANCEL + "]")) {
-            System.out.print("Please enter 'y' or 'n', " + CANCEL_HINT + " > ");
-            answer = read_command();
-        }
+        String answer = read_one_of("yn" + CANCEL, "Please enter 'y' or 'n', " + CANCEL_HINT + " > ");
         if (answer.equals(CANCEL)) { return; }          // Back to the game
         if (answer.equals("y")) {
             try {

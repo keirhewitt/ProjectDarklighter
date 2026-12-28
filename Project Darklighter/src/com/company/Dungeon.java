@@ -88,6 +88,15 @@ public class Dungeon implements Serializable {
         dungeon_creation(20);
     }
 
+    /**
+     * Nothing happens in a room until the player has been there
+     */
+    void rooms_the_player_left_take_a_turn() {
+        for (Room room : dungeon) {
+            if (room.has_visited() && room != player.getCurrent_room()) { room.take_turn_without_player(); }
+        }
+    }
+
     public Room get_room(int room_num) {
         return dungeon.get(room_num-1);
     }

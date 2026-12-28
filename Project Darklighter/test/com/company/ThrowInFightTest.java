@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  4. Something alight sets the enemy on fire, even if it's guarding. It burns every turn until the flames go out
  *  5. Oil covers the enemy, so they burn for longer. The flask is used up if it hits
  *  6. Both sides stand on the same tile, so a fire on the ground there hurts the player too
+ *  7. A potion does the same to the enemy as to somebody who drinks it, good or bad. It's used up even if it misses
  *
  * Nothing is left to chance here: nobody misses or loses their balance unless the test says so.
  */
@@ -308,6 +309,49 @@ class ThrowInFightTest extends GameTest {
 
         assertEquals(PLENTY_OF_HEALTH - Room.FIRE_DAMAGE * 2, health_of(rat));
         assertEquals(PLENTY_OF_HEALTH - Room.FIRE_DAMAGE, health_of(player));
+    }
+
+    // ---------------------------------------------------------------- 7. Potions
+
+    @Test
+    void a_poison_that_hits_poisons_the_enemy_and_is_used_up() {
+        Formula poison = player.get_alchemy().menial_poison;
+
+        throw_at_rat(poison, HARMLESS);
+
+        assertTrue(rat.getActive_status_effects().containsKey(rat.menial_p));
+        assertFalse(is_on_the_ground(poison));
+    }
+
+    @Test
+    void a_potion_that_would_make_the_player_stronger_makes_the_enemy_stronger_instead() {
+        Formula might = player.get_alchemy().elixir_of_might;
+        int players_strength = player.getStrength().getStat_level();
+        int rats_strength = rat.getStrength().getStat_level();
+
+        throw_at_rat(might, HARMLESS);
+
+        assertEquals(rats_strength + might.getAmount_affected(), rat.getStrength().getStat_level());
+        assertEquals(players_strength, player.getStrength().getStat_level());
+    }
+
+    @Test
+    void a_guard_does_not_stop_a_potion() {
+        throw_at_rat(player.get_alchemy().menial_poison, EnemyMove.GUARD);
+
+        assertTrue(rat.getActive_status_effects().containsKey(rat.menial_p));
+    }
+
+    @Test
+    void a_potion_that_misses_breaks_on_the_ground_and_tells_the_player_it_is_wasted() {
+        make_happen(Gamble.MISS);
+        Formula poison = player.get_alchemy().menial_poison;
+
+        throw_at_rat(poison, HARMLESS);
+
+        assertTrue(rat.getActive_status_effects().isEmpty());
+        assertFalse(is_on_the_ground(poison));
+        assertTrue(printed().contains("It misses, breaks on the ground and is wasted!"));
     }
 
     // ---------------------------------------------------------------- Helpers

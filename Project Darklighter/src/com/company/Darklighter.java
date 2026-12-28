@@ -272,9 +272,12 @@ public class Darklighter  implements java.io.Serializable{
     private static void pass_turn() {
         event_log.next_turn();
         Room room = player.getCurrent_room();
+        room.status_effects_wear_off(player);
+        if (player.hasDied()) { return; }
         room.burn(player);                              // Before the tick, so only fire the player could see hurts them
         if (!player.hasDied()) {
             room.tick_and_move_enemies();
+            dungeon.rooms_the_player_left_take_a_turn();
         }
     }
 
@@ -294,8 +297,10 @@ public class Darklighter  implements java.io.Serializable{
         } else if (player.is_encounter()) {
             create_encounter();
         } else if (player.at_previous_door()) {
+            player.getCurrent_room().print_news();      // They may not see this map again
             IO.at_previous_door();
         } else if (player.at_next_door()) {
+            player.getCurrent_room().print_news();
             IO.at_next_door();
         }
     }
@@ -350,7 +355,7 @@ public class Darklighter  implements java.io.Serializable{
     }
 
     /**
-     * The player gets the credit however the enemy died, as only they start fires
+     * The player gets the credit however the enemy died, as only they start fires and throw potions
      */
     static void enemy_defeated(Enemy enemy) {
         enemies_killed += 1;
@@ -405,6 +410,7 @@ public class Darklighter  implements java.io.Serializable{
         room.burn(player);
         if (!player.hasDied()) {
             room.tick();
+            dungeon.rooms_the_player_left_take_a_turn();
         }
         room.print_news();
     }

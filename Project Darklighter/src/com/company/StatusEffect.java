@@ -6,22 +6,22 @@ package com.company;
  */
 public class StatusEffect implements java.io.Serializable {
 
-    private String name;     // Minus, plus, static - What kind of logic happens to the stat affected
+    private String name;
     private Stat stat_affected;
-    private int amount_per_turn;
-    private int num_of_turns_exists;
+    private int amount;      // What this means depends on the type, see StatusEffectType
+    private int duration_in_turns;
     private StatusEffectType type;
 
-    public StatusEffect(String name, StatusEffectType type, Stat stat_affected, int amount_per_turn, int num_of_turns_exists) {
+    public StatusEffect(String name, StatusEffectType type, Stat stat_affected, int amount, int duration_in_turns) {
         this.name=name;
         this.type=type;
         this.stat_affected=stat_affected;
-        this.amount_per_turn=amount_per_turn;
-        this.num_of_turns_exists=num_of_turns_exists;
+        this.amount=amount;
+        this.duration_in_turns=duration_in_turns;
     }
 
-    public int getNum_of_turns_exists() {
-        return num_of_turns_exists;
+    public int getDuration_in_turns() {
+        return duration_in_turns;
     }
 
     public Stat getStat_affected() {
@@ -32,8 +32,8 @@ public class StatusEffect implements java.io.Serializable {
         return name;
     }
 
-    public int getAmount_per_turn() {
-        return amount_per_turn;
+    public int getAmount() {
+        return amount;
     }
 
     public StatusEffectType getType() {

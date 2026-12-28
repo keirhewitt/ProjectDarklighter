@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Character is the base class for all sentient entities
@@ -97,35 +98,93 @@ public class Character implements Combat, java.io.Serializable  {
     static final int TURNS_ON_FIRE_IN_OIL = 4;
     private boolean covered_in_oil = false;             // Burns for longer
     private int turns_left_on_fire = 0;
+    static final double FRACTION_OF_POISON_DAMAGE_EASED_BY_FAITH = 0.25;     // How much less a turn of poison does
+    static final double CHANCE_TO_EASE_POISON_PER_FAITH_POINT = 0.04;     // Rolled every turn
+    static final double HIGHEST_CHANCE_TO_EASE_POISON = 0.5;
+
     private boolean died = false;
+
+    // ---- How strong each status effect is, and how many turns it lasts
+    //      FLAT_DAMAGE_PER_TURN and PERCENT_OF_MAX_HEALTH_PER_TURN take health every turn
+    //      FLAT_..._REDUCTION and FLAT_..._INCREASE change a stat once, and it's put back when the effect ends
+
+    // Harmful
+    static final int BLEED_FLAT_DAMAGE_PER_TURN = 1;
+    static final int BLEED_DURATION_IN_TURNS = 3;
+    static final int CONFUSE_FLAT_INTELLIGENCE_REDUCTION = 5;
+    static final int CONFUSE_DURATION_IN_TURNS = 3;
+    static final int SMITE_FLAT_FAITH_REDUCTION = 0;     // It only disables faith, instead of lowering it
+    static final int SMITE_DURATION_IN_TURNS = 4;
+    static final int CRIPPLE_FLAT_DEXTERITY_REDUCTION = 5;
+    static final int CRIPPLE_DURATION_IN_TURNS = 2;
+    static final int SINGE_FLAT_DAMAGE_PER_TURN = 1;
+    static final int SINGE_DURATION_IN_TURNS = 2;
+    static final int FREEZE_FLAT_DAMAGE_PER_TURN = 1;
+    static final int FREEZE_DURATION_IN_TURNS = 2;
+    static final int CONTAMINATE_FLAT_DAMAGE_PER_TURN = 1;
+    static final int CONTAMINATE_DURATION_IN_TURNS = 2;
+
+    // From abilities
+    static final int SHIELD_BASH_FLAT_DEFENCE_REDUCTION = 3;
+    static final int SHIELD_BASH_DURATION_IN_TURNS = 2;
+    static final int SPINNING_KICK_FLAT_DEFENCE_REDUCTION = 2;
+    static final int SPINNING_KICK_DURATION_IN_TURNS = 2;
+    static final int HAYMAKER_FLAT_DEFENCE_REDUCTION = 4;
+    static final int HAYMAKER_DURATION_IN_TURNS = 2;
+
+    // Poisons, which take a percentage of full health each turn, see poison_damage_per_turn
+    static final int MENIAL_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN = 10;
+    static final int MENIAL_POISON_DURATION_IN_TURNS = 3;
+    static final int VIGOROUS_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN = 15;
+    static final int VIGOROUS_POISON_DURATION_IN_TURNS = 4;
+
+    // Potions that weaken
+    static final int WEED_BRAIN_FLAT_INTELLIGENCE_REDUCTION = 4;
+    static final int WEED_BRAIN_DURATION_IN_TURNS = 4;
+    static final int CLUB_FOOT_FLAT_DEXTERITY_REDUCTION = 4;
+    static final int CLUB_FOOT_DURATION_IN_TURNS = 5;
+    static final int FRAILTY_FLAT_DEFENCE_REDUCTION = 4;
+    static final int FRAILTY_DURATION_IN_TURNS = 3;
+    static final int DIMINUTIVE_SIZE_FLAT_STRENGTH_REDUCTION = 4;
+    static final int DIMINUTIVE_SIZE_DURATION_IN_TURNS = 3;
+
+    // Potions that strengthen
+    static final int DISCERNMENT_FLAT_INTELLIGENCE_INCREASE = 4;
+    static final int DISCERNMENT_DURATION_IN_TURNS = 5;
+    static final int FLEET_FOOT_FLAT_DEXTERITY_INCREASE = 5;
+    static final int FLEET_FOOT_DURATION_IN_TURNS = 5;
+    static final int THICK_SKIN_FLAT_DEFENCE_INCREASE = 3;
+    static final int THICK_SKIN_DURATION_IN_TURNS = 3;
+    static final int MIGHT_FLAT_STRENGTH_INCREASE = 4;
+    static final int MIGHT_DURATION_IN_TURNS = 3;
 
     /**
          Status Effects
                             */
     /*      Negative        */
-    public StatusEffect bleed = new StatusEffect("Bleed", StatusEffectType.MINUS_PROGRESSIVE, health, 1, 3);
-    public StatusEffect confuse = new StatusEffect("Confuse", StatusEffectType.STATIC_MINUS, intelligence, 5, 3);
-    public StatusEffect smite_effect = new StatusEffect("Smite", StatusEffectType.DISABLE, faith, 0, 4);
-    public StatusEffect cripple = new StatusEffect("Cripple", StatusEffectType.STATIC_MINUS, dexterity, 5, 2);
-    public StatusEffect singe = new StatusEffect("Singe", StatusEffectType.MINUS_PROGRESSIVE, health, 1, 2);
-    public StatusEffect freeze = new StatusEffect("Freeze", StatusEffectType.MINUS_PROGRESSIVE, health, 1, 2);
-    public StatusEffect contaminate = new StatusEffect("Contaminate", StatusEffectType.MINUS_PROGRESSIVE, health, 1, 2);
+    public StatusEffect bleed = new StatusEffect("Bleed", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, BLEED_FLAT_DAMAGE_PER_TURN, BLEED_DURATION_IN_TURNS);
+    public StatusEffect confuse = new StatusEffect("Confuse", StatusEffectType.FLAT_STAT_REDUCTION, intelligence, CONFUSE_FLAT_INTELLIGENCE_REDUCTION, CONFUSE_DURATION_IN_TURNS);
+    public StatusEffect smite_effect = new StatusEffect("Smite", StatusEffectType.DISABLE, faith, SMITE_FLAT_FAITH_REDUCTION, SMITE_DURATION_IN_TURNS);
+    public StatusEffect cripple = new StatusEffect("Cripple", StatusEffectType.FLAT_STAT_REDUCTION, dexterity, CRIPPLE_FLAT_DEXTERITY_REDUCTION, CRIPPLE_DURATION_IN_TURNS);
+    public StatusEffect singe = new StatusEffect("Singe", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, SINGE_FLAT_DAMAGE_PER_TURN, SINGE_DURATION_IN_TURNS);
+    public StatusEffect freeze = new StatusEffect("Freeze", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, FREEZE_FLAT_DAMAGE_PER_TURN, FREEZE_DURATION_IN_TURNS);
+    public StatusEffect contaminate = new StatusEffect("Contaminate", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, CONTAMINATE_FLAT_DAMAGE_PER_TURN, CONTAMINATE_DURATION_IN_TURNS);
 
     // -- From Alchemy
-    public StatusEffect menial_p = new StatusEffect("Menial Poison", StatusEffectType.MINUS_PROGRESSIVE, health, 3, 3);
-    public StatusEffect vigorous_p = new StatusEffect("Vigorous Poison",StatusEffectType.MINUS_PROGRESSIVE,health,4,5);
-    public StatusEffect weed_brain = new StatusEffect("Weed-Brain Draught",StatusEffectType.STATIC_MINUS,intelligence,4,4);
-    public StatusEffect c_foot_con = new StatusEffect("Club-Foot Concoction",StatusEffectType.STATIC_MINUS,dexterity,4,5);
-    public StatusEffect d_frailty = new StatusEffect("Draught of Frailty",StatusEffectType.STATIC_MINUS,defence,4,3);
-    public StatusEffect p_dim_size = new StatusEffect("Potion of Diminutive Size",StatusEffectType.STATIC_MINUS,strength,4,3);
+    public StatusEffect menial_p = new StatusEffect("Menial Poison", StatusEffectType.PERCENT_OF_MAX_HEALTH_PER_TURN, health, MENIAL_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN, MENIAL_POISON_DURATION_IN_TURNS);
+    public StatusEffect vigorous_p = new StatusEffect("Vigorous Poison", StatusEffectType.PERCENT_OF_MAX_HEALTH_PER_TURN, health, VIGOROUS_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN, VIGOROUS_POISON_DURATION_IN_TURNS);
+    public StatusEffect weed_brain = new StatusEffect("Weed-Brain Draught", StatusEffectType.FLAT_STAT_REDUCTION, intelligence, WEED_BRAIN_FLAT_INTELLIGENCE_REDUCTION, WEED_BRAIN_DURATION_IN_TURNS);
+    public StatusEffect c_foot_con = new StatusEffect("Club-Foot Concoction", StatusEffectType.FLAT_STAT_REDUCTION, dexterity, CLUB_FOOT_FLAT_DEXTERITY_REDUCTION, CLUB_FOOT_DURATION_IN_TURNS);
+    public StatusEffect d_frailty = new StatusEffect("Draught of Frailty", StatusEffectType.FLAT_STAT_REDUCTION, defence, FRAILTY_FLAT_DEFENCE_REDUCTION, FRAILTY_DURATION_IN_TURNS);
+    public StatusEffect p_dim_size = new StatusEffect("Potion of Diminutive Size", StatusEffectType.FLAT_STAT_REDUCTION, strength, DIMINUTIVE_SIZE_FLAT_STRENGTH_REDUCTION, DIMINUTIVE_SIZE_DURATION_IN_TURNS);
 
     /*      Positive        */
 
     // -- From Alchemy
-    public StatusEffect discernment_e = new StatusEffect("Discernment Essence",StatusEffectType.STATIC_PLUS,intelligence,4,5);
-    public StatusEffect f_foot_elixir = new StatusEffect("Fleet-Foot Elixir",StatusEffectType.STATIC_PLUS,dexterity,5,5);
-    public StatusEffect p_thick_skin = new StatusEffect("Potion of Thick Skin", StatusEffectType.STATIC_PLUS,defence,3,3);
-    public StatusEffect e_might = new StatusEffect("Elixir of Might",StatusEffectType.STATIC_PLUS,strength,4,3);
+    public StatusEffect discernment_e = new StatusEffect("Discernment Essence", StatusEffectType.FLAT_STAT_INCREASE, intelligence, DISCERNMENT_FLAT_INTELLIGENCE_INCREASE, DISCERNMENT_DURATION_IN_TURNS);
+    public StatusEffect f_foot_elixir = new StatusEffect("Fleet-Foot Elixir", StatusEffectType.FLAT_STAT_INCREASE, dexterity, FLEET_FOOT_FLAT_DEXTERITY_INCREASE, FLEET_FOOT_DURATION_IN_TURNS);
+    public StatusEffect p_thick_skin = new StatusEffect("Potion of Thick Skin", StatusEffectType.FLAT_STAT_INCREASE, defence, THICK_SKIN_FLAT_DEFENCE_INCREASE, THICK_SKIN_DURATION_IN_TURNS);
+    public StatusEffect e_might = new StatusEffect("Elixir of Might", StatusEffectType.FLAT_STAT_INCREASE, strength, MIGHT_FLAT_STRENGTH_INCREASE, MIGHT_DURATION_IN_TURNS);
 
 
 
@@ -152,16 +211,16 @@ public class Character implements Combat, java.io.Serializable  {
     Ability lunging_stab = new Ability("Lunging Stab", dexterity, 4, true, false, AttackType.STAB, null);
     // Lunging Stab - [Damage] + [dexterity roll / 3] + [3]
 
-    Ability shield_bash = new Ability("Shield Bash", defence, 5, false, true,AttackType.SHIELD, stat_debuff(defence,3, 2));
+    Ability shield_bash = new Ability("Shield Bash", defence, 5, false, true,AttackType.SHIELD, stat_debuff(defence, SHIELD_BASH_FLAT_DEFENCE_REDUCTION, SHIELD_BASH_DURATION_IN_TURNS));
     // Shield Bash - [defence roll / 2] + [3] > opponent defence -= 3 for 2 turns
 
     Ability combat_profile = new Ability("Combat Profile", intelligence, 6, false, false, AttackType.NA, null);
     // Combat Profile - not an attack, but a chance to see what the opponent is about to do. See Fight.study_enemy
 
-    Ability spinning_kick = new Ability("Spinning Kick", dexterity, 7, false, false, AttackType.NA, stat_debuff(defence,2, 2));
+    Ability spinning_kick = new Ability("Spinning Kick", dexterity, 7, false, false, AttackType.NA, stat_debuff(defence, SPINNING_KICK_FLAT_DEFENCE_REDUCTION, SPINNING_KICK_DURATION_IN_TURNS));
     // Spinning Kick - [Damage] + [dexterity roll / 3] + [6] > opponent defence -= 2 for 2 turns
 
-    Ability haymaker = new Ability("Haymaker", strength, 6, true, false, AttackType.UNARMED, stat_debuff(defence,4, 2));
+    Ability haymaker = new Ability("Haymaker", strength, 6, true, false, AttackType.UNARMED, stat_debuff(defence, HAYMAKER_FLAT_DEFENCE_REDUCTION, HAYMAKER_DURATION_IN_TURNS));
     // Haymaker - [Damage] + [strength roll / 2] + [2] > opponent defence -= 4 for 2 turns
 
     Ability smite = new Ability("Smite", strength, 7, 7, true, false, AttackType.CRUSH, this.smite_effect, Alignment.GOD, null);
@@ -291,7 +350,7 @@ public class Character implements Combat, java.io.Serializable  {
             stat.increaseStatLevel(levels * STAT_PER_LEVEL);
         }
         maxHealth.increaseStatLevel(levels * HEALTH_PER_LEVEL);
-        health.setStat_level(maxHealth.getStat_level());
+        restore_to_full_health();
     }
 
     public int calculate_level() {
@@ -352,12 +411,31 @@ public class Character implements Combat, java.io.Serializable  {
         return StyleHelper.style(getName(), this instanceof Player ? StyleHelper.GREEN : StyleHelper.RED);
     }
 
-    public void loseHealth(int amount) {
-        this.health.decreaseStatLevel(amount);
-        if (this.health.getStat_level() <= 0) {
-            this.health.setStat_level(0);
-            this.died = true;
-            Message.RESULT.show(shown_name() + " has died!");
+    public void loseHealth(int amount) { loseHealth(amount, Message.RESULT::show); }
+
+    /**
+     * @param tell - how to tell the player, if it kills them
+     */
+    void loseHealth(int amount, Consumer<String> tell) {
+        health.decreaseStatLevel(amount);
+        if (has_no_health_left()) { kill_character(tell); }
+    }
+
+    private boolean has_no_health_left() { return health.getStat_level() <= 0; }
+
+    private void kill_character(Consumer<String> tell) {
+        health.setStat_level(0);
+        died = true;
+        tell.accept(shown_name() + StyleHelper.style(" has died!", StyleHelper.BOLD));
+    }
+
+    /**
+     * Some status effects take health each turn, which can kill
+     */
+    void die_if_out_of_health(Consumer<String> tell) {
+        if (has_no_health_left() && !hasDied()) {
+            kill_character(tell);
+            Darklighter.event_log.record(getName() + " died of their wounds");
         }
     }
 
@@ -370,11 +448,13 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     public void gainHealth(int amount) {
-        this.health.increaseStatLevel(amount);
-        if (this.health.getStat_level() > this.getMaxHealth().getStat_level()) {
-            this.health.setStat_level(this.maxHealth.getStat_level());
-        }
+        health.increaseStatLevel(amount);
+        if (has_more_than_full_health()) { restore_to_full_health(); }
     }
+
+    private boolean has_more_than_full_health() { return health.getStat_level() > maxHealth.getStat_level(); }
+
+    private void restore_to_full_health() { health.setStat_level(maxHealth.getStat_level()); }
 
     /**
      * Consume a Formula as long as it is not an Item Formula
@@ -388,15 +468,54 @@ public class Character implements Combat, java.io.Serializable  {
             Message.PLAYER_ACTION.show(shown_name() + " throws their head back and hastily ingests the " +
                     formula.shown_name() +
                     ", grimacing at the taste.");
-            StatusEffect effect = get_effect_from_alchemy(formula);
-            if (effect != null) {
-                add_status_effect(effect);
-            } else if ("health".equals(formula.getStat_affected())) {       // Health potions heal straight away
-                gainHealth(formula.getAmount_affected());
-                Message.RESULT.show(shown_name() + " healed for " + formula.getAmount_affected() + " hp!");
-            }
+            feel_effects_of(formula, Message.RESULT::show);
             inventory.replace_with(formula.getContainer(), formula);
         }
+    }
+
+    /**
+     * Potions do the same to whoever they touch, whether they drink it or are hit by it
+     * @param tell - how to tell the player what happens
+     */
+    private void feel_effects_of(Formula potion, Consumer<String> tell) {
+        StatusEffect effect = get_effect_from_alchemy(potion);
+        if (effect != null) {
+            add_status_effect(effect, tell);
+        } else if ("health".equals(potion.getStat_affected())) {            // Health potions heal straight away
+            gainHealth(potion.getAmount_affected());
+            tell.accept(shown_name() + " healed for " + potion.getAmount_affected() + " hp!");
+        }
+    }
+
+    /**
+     * What something thrown does to whoever it hits, besides knocking them off balance. It's the same from any distance
+     * @param tell - how to tell the player what happens
+     */
+    void get_hit_by(Item thrown, Character thrower, Consumer<String> tell) {
+        if (thrown.is_oil()) {
+            get_splashed_with_oil(tell);
+        } else if (thrown.shatters()) {
+            get_splashed_with_potion((Formula) thrown, thrower, tell);
+        }
+        if (thrown.alight) { catch_fire_from(thrower, tell); }
+    }
+
+    private void get_splashed_with_oil(Consumer<String> tell) {
+        tell.accept("The flask shatters, and covers " + shown_name() + " in oil!");
+        cover_in_oil();
+        if (is_on_fire()) { tell.accept("The flames on them flare up!"); }
+    }
+
+    private void get_splashed_with_potion(Formula potion, Character thrower, Consumer<String> tell) {
+        tell.accept(potion.shown_name() + " shatters, and splashes all over " + shown_name() + "!");
+        Darklighter.event_log.record(thrower.getName() + " threw " + potion.getName() + " at " + getName());
+        feel_effects_of(potion, tell);
+    }
+
+    private void catch_fire_from(Character thrower, Consumer<String> tell) {
+        set_on_fire();
+        tell.accept(shown_name() + " catches fire!");
+        Darklighter.event_log.record(thrower.getName() + " set " + getName() + " on fire");
     }
 
     /**
@@ -470,23 +589,25 @@ public class Character implements Combat, java.io.Serializable  {
      * If they already have it, it only starts its turns again. The stat isn't changed twice, as it's only put back once
      * @param statusEffect
      */
-    public void add_status_effect(StatusEffect statusEffect) {
-        boolean already_affected = active_status_effects.put(statusEffect, statusEffect.getNum_of_turns_exists()) != null;
+    public void add_status_effect(StatusEffect statusEffect) { add_status_effect(statusEffect, Message.RESULT::show); }
+
+    private void add_status_effect(StatusEffect statusEffect, Consumer<String> tell) {
+        boolean already_affected = active_status_effects.put(statusEffect, statusEffect.getDuration_in_turns()) != null;
         if (already_affected) {
-            Message.RESULT.show(shown_name() + "'s " + statusEffect.getName() + " will last longer.");
+            tell.accept(shown_name() + "'s " + statusEffect.getName() + " will last longer.");
             return;
         }
 
-        if (statusEffect.getType() == StatusEffectType.STATIC_PLUS) {               // Set level to this for x turns
+        if (statusEffect.getType() == StatusEffectType.FLAT_STAT_INCREASE) {
             process_static_status_effects(statusEffect);
-            Message.RESULT.show(shown_name() + " has increased their "+ statusEffect.getStat_affected().getName() + " by "
-                    + statusEffect.getAmount_per_turn()
+            tell.accept(shown_name() + " has increased their "+ statusEffect.getStat_affected().getName() + " by "
+                    + statusEffect.getAmount()
                     + " points due to " +StyleHelper.PURPLE + statusEffect.getName() +StyleHelper.RESET + "."
             );
-        } else if (statusEffect.getType() == StatusEffectType.STATIC_MINUS) {       // Set level to this for x turns
+        } else if (statusEffect.getType() == StatusEffectType.FLAT_STAT_REDUCTION) {
             process_static_status_effects(statusEffect);
-            Message.RESULT.show(shown_name() + " has had their "+ statusEffect.getStat_affected().getName() + " reduced by "
-                    + statusEffect.getAmount_per_turn()
+            tell.accept(shown_name() + " has had their "+ statusEffect.getStat_affected().getName() + " reduced by "
+                    + statusEffect.getAmount()
                     + " points due to " +StyleHelper.RED + statusEffect.getName() +StyleHelper.RESET + "."
             );
         }
@@ -496,20 +617,22 @@ public class Character implements Combat, java.io.Serializable  {
      * Decreases all active status effects values by 1
      * If value == 0, remove the status effects
      *
-     * This is called every combat loop to decrease each effect as combat progresses
+     * This is called every round of a fight, and every turn outside of one
      */
-    public void decrease_active_status_effects() {
+    public void decrease_active_status_effects() { decrease_active_status_effects(Message.WORLD::show); }
+
+    void decrease_active_status_effects(Consumer<String> tell) {
         if (!active_status_effects.isEmpty()) {
             // Loop over a copy, since expired effects are removed as we go
             for (Map.Entry<StatusEffect, Integer> set : new ArrayList<>(active_status_effects.entrySet())) {
-                process_status_effects(set.getKey());                                    // Process the status effect, unless it's static
+                process_status_effects(set.getKey(), tell);                                    // Process the status effect, unless it's static
                 set.setValue(set.getValue() - 1);                                        // Reduce the num of turns by 1
                 if (set.getValue() == 0) {                                               // If the num of turns = 0, remove status effect
-                    if (set.getKey().getType() == StatusEffectType.STATIC_MINUS
-                     || set.getKey().getType() == StatusEffectType.STATIC_PLUS) {        // Process static status effects
+                    if (set.getKey().getType() == StatusEffectType.FLAT_STAT_REDUCTION
+                     || set.getKey().getType() == StatusEffectType.FLAT_STAT_INCREASE) {        // Process static status effects
                         reset_stat_static_effect(set.getKey());                          // Reset affected stat
                     }
-                    Message.WORLD.show(shown_name() + "'s " + StyleHelper.style(set.getKey().getName(), StyleHelper.RED) + " has expired.");
+                    tell.accept(shown_name() + "'s " + StyleHelper.style(set.getKey().getName(), StyleHelper.RED) + " has expired.");
                     active_status_effects.remove(set.getKey(), set.getValue());          // Remove progressive effects
 
                 }
@@ -522,23 +645,23 @@ public class Character implements Combat, java.io.Serializable  {
      * This is called during 'add_status_effect' so that the value is only added ONCE.
      */
     public void process_static_status_effects(StatusEffect statusEffect) {
-        change_affected_stat(statusEffect, statusEffect.getType() != StatusEffectType.STATIC_MINUS);
+        change_affected_stat(statusEffect, statusEffect.getType() != StatusEffectType.FLAT_STAT_REDUCTION);
     }
 
     /**
      * After STATIC StatusEffect expires, do the opposite to reset the stat to the original value
      */
     public void reset_stat_static_effect(StatusEffect statusEffect) {
-        change_affected_stat(statusEffect, statusEffect.getType() == StatusEffectType.STATIC_MINUS);
+        change_affected_stat(statusEffect, statusEffect.getType() == StatusEffectType.FLAT_STAT_REDUCTION);
     }
 
     private void change_affected_stat(StatusEffect statusEffect, boolean increase) {
         for (Stat s: this.stats) {
             if (s.getName().equalsIgnoreCase(statusEffect.getStat_affected().getName())) {
                 if (increase) {
-                    s.increaseStatLevel(statusEffect.getAmount_per_turn());
+                    s.increaseStatLevel(statusEffect.getAmount());
                 } else {
-                    s.decreaseStatLevel(statusEffect.getAmount_per_turn());
+                    s.decreaseStatLevel(statusEffect.getAmount());
                 }
             }
         }
@@ -549,29 +672,64 @@ public class Character implements Combat, java.io.Serializable  {
      *
      * @param statusEffect
      */
-    public void process_status_effects(StatusEffect statusEffect) {
+    public void process_status_effects(StatusEffect statusEffect) { process_status_effects(statusEffect, Message.WORLD::show); }
+
+    private void process_status_effects(StatusEffect statusEffect, Consumer<String> tell) {
         for (Stat s: this.stats) {
             if (s.getName().
                     equalsIgnoreCase(statusEffect.getStat_affected()
                             .getName())) {
 
-                if (statusEffect.getType() == StatusEffectType.MINUS_PROGRESSIVE) {
-                    s.decreaseStatLevel(statusEffect.getAmount_per_turn());                    // Minus [amount] each turn
-                    Message.WORLD.show(shown_name() + " takes "
-                            + StyleHelper.damage(statusEffect.getAmount_per_turn())
+                if (statusEffect.getType() == StatusEffectType.FLAT_DAMAGE_PER_TURN) {
+                    s.decreaseStatLevel(statusEffect.getAmount());
+                    tell.accept(shown_name() + " takes "
+                            + StyleHelper.damage(statusEffect.getAmount())
                             + " damage due to " + statusEffect.getName() + "."
                     );
 
-                } else if (statusEffect.getType() == StatusEffectType.PLUS_PROGRESSIVE) {
-                    s.increaseStatLevel(statusEffect.getAmount_per_turn());                    // Add [amount] each turn
-                    Message.WORLD.show(shown_name() + " increases " + statusEffect.getStat_affected().getName() + " by "
-                            + statusEffect.getAmount_per_turn()
+                } else if (statusEffect.getType() == StatusEffectType.PERCENT_OF_MAX_HEALTH_PER_TURN) {
+                    suffer_from_poison(statusEffect, tell);
+
+                } else if (statusEffect.getType() == StatusEffectType.FLAT_GAIN_PER_TURN) {
+                    s.increaseStatLevel(statusEffect.getAmount());
+                    tell.accept(shown_name() + " increases " + statusEffect.getStat_affected().getName() + " by "
+                            + statusEffect.getAmount()
                             + " due to " + statusEffect.getName() +"."
                     );
                 }
 
             }
         }
+    }
+
+    private void suffer_from_poison(StatusEffect poison, Consumer<String> tell) {
+        int damage = poison_damage_per_turn(poison);
+        int eased_damage = eased_by_faith(damage);
+        boolean eased = eased_damage < damage && d1.happens(Gamble.FAITH_EASES_POISON, faith_eases_poison_chance());
+        if (eased) { damage = eased_damage; }
+
+        health.decreaseStatLevel(damage);
+        tell.accept(shown_name() + " takes " + StyleHelper.damage(damage) + " damage due to " + poison.getName()
+                + (eased ? ", eased by their faith." : "."));
+    }
+
+    /**
+     * A share of their full health, so poison is as dangerous to the strong as to the weak. Always at least 1
+     */
+    int poison_damage_per_turn(StatusEffect poison) {
+        return Math.max(1, (int) Math.round(maxHealth.getStat_level() * poison.getAmount() / 100.0));
+    }
+
+    /**
+     * Takes at least 1 off the damage, but always leaves at least 1
+     */
+    private static int eased_by_faith(int damage) {
+        int amount_eased = Math.max(1, (int) Math.round(damage * FRACTION_OF_POISON_DAMAGE_EASED_BY_FAITH));
+        return Math.max(1, damage - amount_eased);
+    }
+
+    double faith_eases_poison_chance() {
+        return Math.min(HIGHEST_CHANCE_TO_EASE_POISON, faith.getStat_level() * CHANCE_TO_EASE_POISON_PER_FAITH_POINT);
     }
 
     /**
@@ -582,7 +740,7 @@ public class Character implements Combat, java.io.Serializable  {
      * @return StatusEffect
      */
     public StatusEffect stat_debuff(Stat stat, int amount, int num_turns) {
-        return new StatusEffect(stat.getName() + " Debuff", StatusEffectType.STATIC_MINUS, stat, amount, num_turns);
+        return new StatusEffect(stat.getName() + " Debuff", StatusEffectType.FLAT_STAT_REDUCTION, stat, amount, num_turns);
     }
 
     /**
@@ -593,7 +751,7 @@ public class Character implements Combat, java.io.Serializable  {
      * @return StatusEffect
      */
     public StatusEffect stat_buff(Stat stat, int amount, int num_turns) {
-        return new StatusEffect(stat.getName() + " Buff", StatusEffectType.STATIC_PLUS, stat, amount, num_turns);
+        return new StatusEffect(stat.getName() + " Buff", StatusEffectType.FLAT_STAT_INCREASE, stat, amount, num_turns);
     }
 
     /**
@@ -838,22 +996,23 @@ public class Character implements Combat, java.io.Serializable  {
      * @param defender
      */
     public void attack_status_effects_processing(StatusEffect statusEffect, Character attacker, Character defender) {
-        if (statusEffect.getType().equals(StatusEffectType.STATIC_MINUS) || statusEffect.getType().equals(StatusEffectType.MINUS_PROGRESSIVE)) {
+        if (statusEffect.getType().equals(StatusEffectType.FLAT_STAT_REDUCTION) || statusEffect.getType().equals(StatusEffectType.FLAT_DAMAGE_PER_TURN)
+                || statusEffect.getType().equals(StatusEffectType.PERCENT_OF_MAX_HEALTH_PER_TURN)) {
             Message.RESULT.show(attacker.shown_name()
                     +" inflicts "
                     + statusEffect.getName()
                     + " on "
                     + defender.shown_name()
                     +" for "
-                    + statusEffect.getNum_of_turns_exists()
+                    + statusEffect.getDuration_in_turns()
                     + " turns.");
             defender.add_status_effect(statusEffect);
-        } else if (statusEffect.getType().equals(StatusEffectType.STATIC_PLUS) || statusEffect.getType().equals(StatusEffectType.PLUS_PROGRESSIVE)) {
+        } else if (statusEffect.getType().equals(StatusEffectType.FLAT_STAT_INCREASE) || statusEffect.getType().equals(StatusEffectType.FLAT_GAIN_PER_TURN)) {
             Message.RESULT.show(attacker.shown_name()
                     + " increases their "
                     + statusEffect.getStat_affected().getName()
                     + " for "
-                    + statusEffect.getNum_of_turns_exists()
+                    + statusEffect.getDuration_in_turns()
                     + " turns.");
             attacker.add_status_effect(statusEffect);
         }

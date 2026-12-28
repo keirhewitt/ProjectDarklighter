@@ -35,6 +35,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Fire spreads to anything flammable on the floor, and burns things up
 - [x] Fire hurts the player when they step in it, and both sides when they fight in it
 - [x] Anything soaked in oil burns, even if it normally wouldn't
+- [x] Rooms the player has left keep taking turns, so poison and fire carry on. The player finds out who died when they come back
 - [ ] Burning things in the inventory burn up
 - [ ] Wet things dry out (`Item.dry()` exists, but nothing uses it)
 - [ ] Soak or light one item at a time, not the whole stack
@@ -54,8 +55,10 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Special abilities can be used once per fight, with a standard attack that never runs out
 - [x] Every attack can miss: Attack is accuracy, and Dexterity avoids it
 - [x] Use the room in a fight: throw oil, torches and other items
-- [ ] Thrown potions affect who they hit, now they only land on the ground
-- [ ] Oil and fire thrown from a distance only affect the ground, not the enemy they hit
+- [x] Thrown potions affect who they hit, good or bad, the same as drinking them. They break and are wasted if they miss
+- [x] Poison takes a percentage of full health each turn, and faith can ease it slightly
+- [x] Potions, oil and fire thrown from a distance do the same to the enemy they hit as in a fight, and can miss
+- [ ] Enemies hit from further away than they can notice the player should come looking for them
 - [x] Traits (race, size, weapon, armour) change how enemies fight, without ever being explained
 - [x] Every weapon rolls its own dice for damage, plus modifiers, and players see the range
 - [ ] Better-made weapons with their own modifier, like a +1 sword
@@ -72,6 +75,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] An enemy that sees through a feint could act first, like one that lands a feint does
 - [ ] Check how fast enemies level up per room, as ones 4 levels above the player usually win
 - [ ] Personalities the player can't see: greedy, cowardly, devout...
+- [ ] Enemies follow the player into the next room, so leaving isn't always safe
 - [ ] Enemies flee to another room, and come back later with a grudge, still wounded
 
 ## 5. Event log
@@ -137,12 +141,12 @@ The player should be able to follow every event as it happens, and tell what kin
 - [x] Truer Strike Oil did nothing for almost every weapon
 - [x] Bleeding never did any damage
 - [x] Getting the same stat effect twice changed the stat forever
-- [ ] Smite's effect does nothing, as nothing in a fight uses faith
+- [ ] Smite's effect does nothing. It is meant to paralyse faith, which now eases poison
 - [x] Weed-Brain Draught did nothing to enemies. Now it makes them slower to learn
 - [ ] Nothing ever causes Confuse, Singe, Freeze or Contaminate
-- [ ] Status effects stand still between fights, so poison waits for the next one
+- [x] Status effects stood still between fights, so poison waited for the next one
 - [x] Tests couldn't choose what the dice rolled, so they could only count how often something happened
 - [ ] Some enemy names have a stray space, as in "Fox , Knight of Solace Harbor", and "throws a punch !" does too
 - [ ] The boss room isn't built yet, and the player can't move in it
 - [ ] The Sphinx encounter isn't built yet, and the bridge gives a new encounter every time
-- [ ] Debug text still shows: the lines after crafting (the "Healing items" list is gone)
+- [x] Debug text still showed after crafting

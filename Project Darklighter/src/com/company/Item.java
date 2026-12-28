@@ -123,6 +123,16 @@ public class Item implements java.io.Serializable, Cloneable {
         }
     }
 
+    /**
+     * Does it break when it hits somebody, so there is nothing left of it?
+     */
+    public boolean shatters() { return is_oil(); }
+
+    /**
+     * Does it break when it is thrown and misses, so it is wasted? A flask of oil survives, so it can still burn there
+     */
+    public boolean breaks_on_the_ground() { return false; }
+
     public boolean is_oil() { return name.equalsIgnoreCase("oil"); }
 
     /**

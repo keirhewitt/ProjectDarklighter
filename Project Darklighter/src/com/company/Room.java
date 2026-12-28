@@ -36,6 +36,7 @@ public class Room implements java.io.Serializable  {
     private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
     private final Map<Integer, Enemy> enemies = new HashMap<>();            // Who is standing on each tile
     private final List<String> news = new ArrayList<>();                    // What happened since the player last looked
+    private final List<Enemy> died_while_player_was_away = new ArrayList<>();
 
     /**
 
@@ -75,6 +76,7 @@ public class Room implements java.io.Serializable  {
         player.archive_current_room();
         player.set_current_room(this);
         news.clear();
+        player_finds_who_died();
         if (!has_visited()) {               // If player hasn't visited before
             visit_room();                   // Set visit = true
             return false;                   // Return false (no xp gain)
@@ -183,9 +185,15 @@ public class Room implements java.io.Serializable  {
      * @return - false if the item was lost instead (i.e. fell in a river)
      */
     public boolean place_item(Item item, int x, int y) {
+        if (sweeps_away_items_at(x, y)) { return false; }
         items_at(x, y).add(item);
         return true;
     }
+
+    /**
+     * Is anything that lands here lost?
+     */
+    protected boolean sweeps_away_items_at(int x, int y) { return false; }
 
     /**
      * Can something be thrown through this tile? Anything else is a wall
@@ -246,39 +254,82 @@ public class Room implements java.io.Serializable  {
 
     private void burn(Character character, String what_happens) {
         news.add(what_happens + " for " + StyleHelper.damage(FIRE_DAMAGE) + " damage!");
-        if (character.getHealth().getStat_level() <= FIRE_DAMAGE) {
-            print_news();                               // Say what killed them first
-        }
-        character.loseHealth(FIRE_DAMAGE);
+        character.loseHealth(FIRE_DAMAGE, news::add);
         if (character.hasDied()) {
             Darklighter.event_log.record(character.getName() + " burned to death");
         }
+        tell_if_player_died();
     }
 
     /**
-     * Enemies who are on fire, or standing in one, are hurt by it. They drop what they carry if it kills them
+     * Status effects like poison last for a number of turns, in or out of a fight
      */
-    private void burn_enemies() {
+    public void status_effects_wear_off(Character character) {
+        character.decrease_active_status_effects(news::add);
+        character.die_if_out_of_health(news::add);
+        tell_if_player_died();
+    }
+
+    /**
+     * News is usually shown under the map, but there won't be another map once the player has died
+     */
+    private void tell_if_player_died() {
+        if (player.hasDied()) { print_news(); }
+    }
+
+    /**
+     * Enemies are hurt by poison, being on fire or standing in one. They drop what they carry if it kills them
+     */
+    private void hurt_enemies() {
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
                 Enemy enemy = enemy_at(x, y);
                 if (enemy == null) { continue; }
 
-                burn(enemy, x, y);
-                if (enemy.hasDied()) {
-                    remove_enemy(x, y);
-                    drop_loot(enemy, x, y);
-                    Darklighter.enemy_defeated(enemy);
-                }
+                status_effects_wear_off(enemy);
+                if (!enemy.hasDied()) { burn(enemy, x, y); }
+                if (enemy.hasDied()) { enemy_dies_on_map(enemy, x, y); }
             }
         }
+    }
+
+    private void enemy_dies_on_map(Enemy enemy, int x, int y) {
+        remove_enemy(x, y);
+        drop_loot(enemy, x, y);
+        if (player_is_here()) {
+            Darklighter.enemy_defeated(enemy);
+        } else {
+            died_while_player_was_away.add(enemy);
+        }
+    }
+
+    private boolean player_is_here() { return player.getCurrent_room() == this; }
+
+    /**
+     * Enemies who died while the player was away only count once the player comes back and finds out
+     */
+    private void player_finds_who_died() {
+        for (Enemy enemy : died_while_player_was_away) {
+            news.add(enemy.shown_name() + " died here while " + player.shown_name() + " was away!");
+            Darklighter.enemy_defeated(enemy);
+        }
+        died_while_player_was_away.clear();
+    }
+
+    /**
+     * Effects and fire carry on after the player leaves, but enemies stay where they are, as there's nobody to hunt.
+     * The player only finds out about deaths, not every flame in between
+     */
+    void take_turn_without_player() {
+        tick();
+        news.clear();
     }
 
     /**
      * A turn passes in this room after a round of a fight. Nobody else moves, so they can't interrupt it
      */
     public void tick() {
-        burn_enemies();                                 // Before the fire spreads, the same as for the player
+        hurt_enemies();                                 // Before the fire spreads, the same as for the player
         spread_fire();
     }
 
@@ -286,7 +337,7 @@ public class Room implements java.io.Serializable  {
      * A turn passes in this room after the player moves, waits or throws something
      */
     public void tick_and_move_enemies() {
-        burn_enemies();
+        hurt_enemies();
         move_enemies();                                 // After they burn, so a fire always hurts them before they escape it
         spread_fire();
     }

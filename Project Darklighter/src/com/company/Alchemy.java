@@ -2,6 +2,8 @@ package com.company;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 public class Alchemy implements java.io.Serializable {
 
@@ -52,52 +54,52 @@ public class Alchemy implements java.io.Serializable {
     public Formula menial_poison =
             new Formula(mini_poison, "Menial Poison", 32,
                     "Applies sickly disposition to targeted creature.", Consistency.LIQUID,
-                     "health",3,3,"-",null);   // Lesser poison
+                     "health", Character.MENIAL_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN, Character.MENIAL_POISON_DURATION_IN_TURNS, "-",null);   // Lesser poison, percent of full health
 
     public Formula vigorous_poison =
             new Formula(potent_poison, "Vigorous Poison", 75,
                     "Potent poisonous concoction, inducing convulsions and extreme nausea.", Consistency.LIQUID,
-                     "health",5,4,"-",null);   // More potent poison
+                     "health", Character.VIGOROUS_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN, Character.VIGOROUS_POISON_DURATION_IN_TURNS, "-",null);   // More potent poison, percent of full health
 
     public Formula discernment_essence =
             new Formula(mini_intelligence_plus, "Discernment Essence", 38,
                     "Sanctions more astute observations, temporarily.", Consistency.POWDER,
-                    "intelligence", 4,5,"+",null);   // Increased intelligence
+                    "intelligence", Character.DISCERNMENT_FLAT_INTELLIGENCE_INCREASE, Character.DISCERNMENT_DURATION_IN_TURNS, "+",null);   // Increased intelligence
 
     public Formula weed_brain =
             new Formula(mini_intelligence_minus, "Weed-Brain Draught", 43,
                     "When the grass grows around the brain.", Consistency.POWDER,
-                    "intelligence", 4,4,"-",null);   // Decreased intelligence
+                    "intelligence", Character.WEED_BRAIN_FLAT_INTELLIGENCE_REDUCTION, Character.WEED_BRAIN_DURATION_IN_TURNS, "-",null);   // Decreased intelligence
 
     public Formula fleet_foot_elixir =
             new Formula(mini_dexterity_plus, "Fleet-Foot Elixir", 30,
                     "Elixir that quickens movement, ensures nimbleness.", Consistency.LIQUID,
-                    "dexterity", 5,5,"+",null);   // Increase dexterity
+                    "dexterity", Character.FLEET_FOOT_FLAT_DEXTERITY_INCREASE, Character.FLEET_FOOT_DURATION_IN_TURNS, "+",null);   // Increase dexterity
 
     public Formula club_foot_concoction =
             new Formula(mini_dexterity_minus, "Club-Foot Concoction", 36,
                     "Ensure your foe remains grounded and sluggish.", Consistency.LIQUID,
-                    "dexterity", 4,5,"-",null);   // Decreased dexterity
+                    "dexterity", Character.CLUB_FOOT_FLAT_DEXTERITY_REDUCTION, Character.CLUB_FOOT_DURATION_IN_TURNS, "-",null);   // Decreased dexterity
 
     public Formula potion_of_thick_skin =
             new Formula(mini_defence_plus, "Potion of Thick-Skin", 43,
                     "Improves one's defensive capabilities.", Consistency.LIQUID,
-                    "defence", 3,3,"+",null);   // Increased defense
+                    "defence", Character.THICK_SKIN_FLAT_DEFENCE_INCREASE, Character.THICK_SKIN_DURATION_IN_TURNS, "+",null);   // Increased defense
 
     public Formula draught_of_frailty =
             new Formula(mini_defence_minus, "Draught of Frailty", 52,
                     "Spicy ale mixture which lessens the hardiness of your target.", Consistency.LIQUID,
-                    "defence", 4,3,"-",null);   // Decreased defence
+                    "defence", Character.FRAILTY_FLAT_DEFENCE_REDUCTION, Character.FRAILTY_DURATION_IN_TURNS, "-",null);   // Decreased defence
 
     public Formula elixir_of_might =
             new Formula(mini_strength_plus, "Elixir of Might", 58,
                     "Makes the consumer a more powerful force.", Consistency.LIQUID,
-                    "strength", 4,3,"+",null);   // Increased strength
+                    "strength", Character.MIGHT_FLAT_STRENGTH_INCREASE, Character.MIGHT_DURATION_IN_TURNS, "+",null);   // Increased strength
 
     public Formula potion_of_diminutive_size =
             new Formula(mini_strength_minus, "Potion of Diminutive Size", 64,
                     "Decrease your foe's power.", Consistency.LIQUID,
-                    "strength", 4,3,"-",null);   // Decreased strength
+                    "strength", Character.DIMINUTIVE_SIZE_FLAT_STRENGTH_REDUCTION, Character.DIMINUTIVE_SIZE_DURATION_IN_TURNS, "-",null);   // Decreased strength
 
 
 
@@ -187,6 +189,8 @@ public class Alchemy implements java.io.Serializable {
         unknown_recipes.add(club_foot_concoction);
 
     }
+
+    List<Formula> every_recipe() { return Collections.unmodifiableList(unknown_recipes); }
 
     public void discover_formula(Formula formula) {
         known_recipes.add(formula);

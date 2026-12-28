@@ -4,7 +4,7 @@ package com.company;
  * Everything that either happens or doesn't, depending on a roll (see Dice.happens)
  */
 public enum Gamble {
-    MISS,                       // Any attack, by either side
+    MISS,                       // Any attack or throw, by either side
     CRITICAL_HIT,               // On somebody off balance
     GUARD_HOLDS,                // When the player blocks a heavy attack
     ENEMY_FALLS_FOR_FEINT,
@@ -16,6 +16,7 @@ public enum Gamble {
     RECOGNISE_SIZE,
     READ_ENEMY,                 // With Combat Profile
     STATUS_EFFECT,              // From a special ability that has one
+    FAITH_EASES_POISON,         // Each turn somebody is poisoned
     ENEMY_HEALS,
     ENEMY_RUNS_AWAY,
     ENEMY_WANDERS               // Around the room, when it hasn't noticed the player

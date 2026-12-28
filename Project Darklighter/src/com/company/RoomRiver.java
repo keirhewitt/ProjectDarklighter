@@ -116,12 +116,7 @@ public class RoomRiver extends Room {
      * Anything landing in the river is swept away, unless it lands on the bridge
      */
     @Override
-    public boolean place_item(Item item, int x, int y) {
-        if (x == 3 && y != 3) {
-            return false;
-        }
-        return super.place_item(item, x, y);
-    }
+    protected boolean sweeps_away_items_at(int x, int y) { return x == 3 && y != 3; }
 
     @Override
     protected String controls_line() {

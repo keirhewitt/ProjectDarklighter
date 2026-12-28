@@ -24,7 +24,8 @@ public class Sandbox {
     static final Scenario MOVING_ENEMIES = new Scenario("Moving enemies", Sandbox::moving_enemies);
     static final Scenario THROWING_IN_A_FIGHT = new Scenario("Throwing in a fight", Sandbox::throwing_in_a_fight);
     static final Scenario EVERY_KIND_OF_ITEM = new Scenario("Every kind of item", Sandbox::every_kind_of_item);
-    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM);
+    static final Scenario THROWING_POTIONS = new Scenario("Throwing potions, oil and fire", Sandbox::throwing_potions);
+    private static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM, THROWING_POTIONS);
 
     static final String RESTART = "r";
     static final int MIDDLE = Room.SIZE / 2;
@@ -131,6 +132,26 @@ public class Sandbox {
         Ingredient[] recipe = player.get_alchemy().menial_poison.getRecipe();
         for (Ingredient ingredient : recipe) { player.add_to_inventory(new Ingredient(ingredient)); }
         player.add_to_inventory(brew(recipe, new Item(DB_.NORMAL_ITEM.get("Vial"))));
+    }
+
+    /**
+     * An enemy that stands still within reach to the north ('w'), and every potion to throw at it. They can be drunk too
+     */
+    private static void throwing_potions() {
+        Player player = Darklighter.player;
+        Room room = enter_open_room(THROWING_POTIONS, false);
+        Enemy rat = enemy("Rat");
+        rat.getMaxHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+        rat.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+        room.place_enemy(rat, MIDDLE, player.getCurrent_pos_y());
+
+        for (Formula formula : player.get_alchemy().every_recipe()) {
+            if (formula.shatters()) { player.add_to_inventory(brew(formula.getRecipe(), new Item(DB_.NORMAL_ITEM.get("Vial")))); }
+        }
+        Item lit_torch = new Item(DB_.NORMAL_ITEM.get("Torch"));
+        lit_torch.set_alight();
+        carry_plenty_of(lit_torch);
+        carry_plenty_of(new Item(DB_.NORMAL_ITEM.get("Oil")));
     }
 
     private static Formula brew(Ingredient[] recipe, Item container) {

@@ -100,7 +100,7 @@ class SaveGameTest extends GameTest {
         int damage_per_turn = 2;
         int turns_left = 3;
         StatusEffect bleeding = new StatusEffect(
-                "Bleeding", StatusEffectType.MINUS_PROGRESSIVE, player.getHealth(), damage_per_turn, turns_left);
+                "Bleeding", StatusEffectType.FLAT_DAMAGE_PER_TURN, player.getHealth(), damage_per_turn, turns_left);
         player.getActive_status_effects().put(bleeding, turns_left);
         int health_before = health_of(player);
 

@@ -110,6 +110,9 @@ public class RoomRiver extends Room {
         alt_tiles[6][3] = "2";
     }
 
+    @Override
+    protected boolean can_walk_on(int x, int y) { return x != 3 && super.can_walk_on(x, y); }
+
     /**
      * Anything landing in the river is swept away, unless it lands on the bridge
      */

@@ -28,6 +28,10 @@ public class Room implements java.io.Serializable  {
     public static final int FIRE_DAMAGE = 2;
     public static final double ENEMY_CHANCE = 1.0 / 7;                      // That an encounter is an enemy
 
+    static final int NOTICE_DISTANCE = 2;                                   // How close enemies notice the player, even diagonally
+    static final double WANDER_CHANCE = 0.3;                                // Each turn, for enemies who haven't noticed the player
+    private static final int[][] STEPS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};    // North, south, west, east
+
     public static final int SIZE = 7;                                       // Rooms are SIZE x SIZE tiles
     private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
     private final Map<Integer, Enemy> enemies = new HashMap<>();            // Who is standing on each tile
@@ -252,12 +256,94 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * A turn passes in this room, called each time the player moves and after each round of a fight
-     * Things that catch fire this turn start to spread it and burn away from the next one
+     * A turn passes in this room after a round of a fight. Nobody else moves, so they can't interrupt it
      */
     public void tick() {
         burn_enemies();                                 // Before the fire spreads, the same as for the player
+        spread_fire();
+    }
 
+    /**
+     * A turn passes in this room after the player moves, waits or throws something
+     */
+    public void tick_and_move_enemies() {
+        burn_enemies();
+        move_enemies();                                 // After they burn, so a fire always hurts them before they escape it
+        spread_fire();
+    }
+
+    /**
+     * Enemies move one tile out of a fire, or towards the player if they are close. If they aren't, they sometimes wander
+     * An enemy the player has walked into stays where it is, to fight them
+     */
+    private void move_enemies() {
+        for (int tile : new TreeSet<>(enemies.keySet())) {
+            int x = tile / SIZE;
+            int y = tile % SIZE;
+            if (distance_to_player(x, y) == 0) { continue; }
+
+            boolean hunting = has_noticed_player(x, y);
+            boolean moves = is_dangerous(x, y) || hunting || d1.happens(Gamble.ENEMY_WANDERS, WANDER_CHANCE);
+            List<int[]> steps = steps_from(x, y);
+            if (hunting && !is_dangerous(x, y)) {
+                steps.removeIf(step -> distance_to_player(step[0], step[1]) >= distance_to_player(x, y));
+            }
+            if (moves && !steps.isEmpty()) {
+                int[] step = steps.get(d1.manualDiceRoll(steps.size()) - 1);
+                Enemy enemy = enemy_at(x, y);
+                remove_enemy(x, y);
+                place_enemy(enemy, step[0], step[1]);
+            }
+        }
+    }
+
+    private boolean has_noticed_player(int x, int y) {
+        return Math.abs(player.getCurrent_pos_x() - x) <= NOTICE_DISTANCE
+                && Math.abs(player.getCurrent_pos_y() - y) <= NOTICE_DISTANCE;
+    }
+
+    /**
+     * How many steps away the player is
+     */
+    private int distance_to_player(int x, int y) {
+        return Math.abs(player.getCurrent_pos_x() - x) + Math.abs(player.getCurrent_pos_y() - y);
+    }
+
+    /**
+     * The tiles next to this one that an enemy would step onto. They stay out of dangerous fires
+     */
+    private List<int[]> steps_from(int x, int y) {
+        List<int[]> steps = new ArrayList<>();
+        for (int[] step : STEPS) {
+            int next_x = x + step[0];
+            int next_y = y + step[1];
+            if (can_walk_on(next_x, next_y) && enemy_at(next_x, next_y) == null && !is_dangerous(next_x, next_y)) {
+                steps.add(new int[]{next_x, next_y});
+            }
+        }
+        return steps;
+    }
+
+    /**
+     * Enemies keep off doors and encounters, so they never get in the way of what is there
+     */
+    protected boolean can_walk_on(int x, int y) { return is_open(x, y) && check_tile(x, y) == 0; }
+
+    /**
+     * The player runs back to where they came from. If another enemy has taken that tile, they run to a free one instead
+     */
+    void player_runs_back() {
+        List<int[]> other_ways = steps_from(player.getCurrent_pos_x(), player.getCurrent_pos_y());
+        player.step_back();
+        if (enemy_at(player.getCurrent_pos_x(), player.getCurrent_pos_y()) != null && !other_ways.isEmpty()) {
+            player.set_current_position(other_ways.get(0)[0], other_ways.get(0)[1]);
+        }
+    }
+
+    /**
+     * Things that catch fire this turn start to spread it and burn away from the next one
+     */
+    private void spread_fire() {
         List<Item> catching = new ArrayList<>();
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
@@ -370,7 +456,7 @@ public class Room implements java.io.Serializable  {
         System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  |  p → PICK UP          |");
+        System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  | p → PICK UP  z → WAIT |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news();

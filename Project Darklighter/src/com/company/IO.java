@@ -417,6 +417,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
         System.out.println("Inventory:");
         System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
+        System.out.println("Wait for a turn:");
+        System.out.println(StyleHelper.YELLOW+"    'z'"+StyleHelper.RESET);
         System.out.println("Pick up:");
         System.out.println(StyleHelper.YELLOW+"    'p'"+StyleHelper.RESET);
         System.out.println("Alchemy:");

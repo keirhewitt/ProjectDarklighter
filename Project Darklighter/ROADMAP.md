@@ -97,16 +97,20 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 The player should be able to follow every event as it happens, and tell what kind of message it is at a glance.
 
 - [ ] **Group messages by type, each with its own consistent style.** Most text is printed directly wherever it happens, so this comes first: spacing and pauses can then be decided once for each type
-  - [ ] *Start with:* one place that prints every message, given its type, and move fights over to it
-  - [ ] Things that happen in the world (fire spreading, items landing)
-  - [ ] What an enemy is about to do in a fight
-  - [ ] What the player does in a fight
-  - [ ] What an enemy does in a fight
+  - [x] *Start with:* one place that prints every message, given its type, and move fights over to it (`Message`)
+  - [x] Things that happen in the world (fire spreading, items landing)
+  - [x] What an enemy is about to do in a fight
+  - [x] What the player does in a fight
+  - [x] What an enemy does in a fight
   - [ ] Examining items
   - [ ] Dialogue
   - [ ] Anything else that turns up, like prompts, mistakes and rewards
-- [ ] **Stagger messages** so they flow naturally, and the player can follow each event without missing any. Fights already pause between some actions, but news from the room (like fire burning both sides) appears all at once
-- [ ] **Space between groups of text**, so they aren't jumbled together. For example, there is no gap between the last event of a round and the player's next options
+- [ ] **Stagger messages** so they flow naturally, and the player can follow each event without missing any
+  - [x] In fights
+  - [ ] Everywhere else, like finding items, altars and doors
+- [ ] **Space between groups of text**, so they aren't jumbled together
+  - [x] In fights
+  - [ ] Everywhere else, like finding items, altars and doors
 - [ ] **Every menu can be cancelled, always with the same key.** The inventory uses `x`, but alchemy and throwing use `e`. Choosing an attack, a weapon or a healing item in a fight can't be cancelled at all, and cancelling shouldn't cost a turn
 - [ ] **Colour items by type** in inventory menus (weapons, armour, healing, ingredients...), and use the same colours wherever items are named
 

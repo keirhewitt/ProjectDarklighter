@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Fights pause between actions, so the player can follow what happens:
  *  1. Between the player's action and the enemy's
  *  2. Between an attack and its result, for suspense
- *  3. Before the player chooses, after status effects and before fire
+ *  3. Before the player chooses, after status effects, and before each thing fire does
  *  4. But not when there is nothing to wait for, and never for long
  *
  * These tests don't really wait. Every pause is printed instead, so they can check where it comes
@@ -34,6 +34,8 @@ class PacingTest extends GameTest {
         set_full_health(rat, PLENTY_OF_HEALTH);
         rat.setStrength(UNBEATABLE_STRENGTH);           // So its attacks always hurt
         set_full_health(player, PLENTY_OF_HEALTH);
+        player.unequip_chest_armour();                  // As armour that deflects damage adds a message, and a pause
+        player.equipHeadArmour(null);
         fight = new Fight(player, rat);
     }
 
@@ -43,7 +45,7 @@ class PacingTest extends GameTest {
     void there_is_a_pause_between_the_players_action_and_the_enemys() {
         String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.FEINT);
 
-        assertPauseBetween("You raise your guard.", "It was a feint!", round);
+        assertPauseBetween("Bob raises their guard.", "was only feinting!", round);
     }
 
     @Test
@@ -51,7 +53,7 @@ class PacingTest extends GameTest {
         make_happen(Gamble.LASH_OUT);
         String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
 
-        assertPauseBetween("You raise your guard.", "suddenly lashes out!", round);
+        assertPauseBetween("Bob raises their guard.", "suddenly lashes out!", round);
     }
 
     // ---------------------------------------------------------------- 2. Suspense
@@ -69,7 +71,7 @@ class PacingTest extends GameTest {
         make_happen(Gamble.GUARD_HOLDS);
         String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.HEAVY_ATTACK);
 
-        assertPauseBetween("damage to Bob", "Your guard holds", round);
+        assertPauseBetween("damage to Bob", "Bob's guard holds", round);
     }
 
     @Test
@@ -77,7 +79,7 @@ class PacingTest extends GameTest {
         make_happen(Gamble.ESCAPE);
         String round = shown_during_round(PlayerMove.FLEE, EnemyMove.GUARD);
 
-        assertPauseBetween("You make a run for it..", "You get away", round);
+        assertPauseBetween("Bob makes a run for it..", "Bob gets away", round);
     }
 
     @Test
@@ -89,7 +91,7 @@ class PacingTest extends GameTest {
 
         fight.choose_player_move();
 
-        String after_studying = printed().substring(printed().indexOf("You study"));
+        String after_studying = printed().substring(printed().indexOf("Bob studies"));
         assertPauseBetween("closely..", "it's a feint!", after_studying);
     }
 
@@ -119,7 +121,16 @@ class PacingTest extends GameTest {
 
         String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.FEINT);
 
-        assertPauseBetween("It was a feint!", "The fire burns", round);
+        assertPauseBetween("was only feinting!", "The fire burns", round);
+    }
+
+    @Test
+    void there_is_a_pause_between_the_fire_burning_each_fighter() {
+        drop_burning_cloth_under_player();
+
+        String round = shown_during_round(PlayerMove.BLOCK, EnemyMove.FEINT);
+
+        assertPauseBetween("The fire burns Rat", "The fire burns Bob", round);
     }
 
     // ---------------------------------------------------------------- 4. Not too slow

@@ -26,11 +26,6 @@ public class Fight {
 
     public enum PlayerMove { ATTACK, BLOCK, FEINT, HEAL, CHANGE_WEAPON, THROW, FLEE }
 
-    // How long to wait, in milliseconds. Turn these up or down to change the pace of a fight
-    public static final int SUSPENSE = 700;                     // Between an action and its result
-    private static final int BETWEEN_ACTIONS = 1000;
-    private static final int BETWEEN_ROUNDS = 1200;
-
     // How hard attacks hit, compared to a normal one
     public static final double BLOCKED = 0.25;
     public static final double HEAVY = 2.0;
@@ -118,14 +113,12 @@ public class Fight {
      */
     public void run() throws IOException, InterruptedException {
         recognise_enemy();
-        Darklighter.pause(BETWEEN_ACTIONS);
 
         if (enemy_goes_first()) {
-            System.out.println(StyleHelper.style(enemy.getName() + " is quicker, and moves first!", StyleHelper.RED));
+            Message.NOTICE.show(enemy.shown_name() + " is quicker, and moves first!");
             enemy_opens();
         } else {
-            System.out.println(StyleHelper.style("You are quicker, and move first!", StyleHelper.GREEN));
-            Darklighter.pause(BETWEEN_ACTIONS);
+            Message.NOTICE.show(player.shown_name() + " is quicker, and moves first!");
             enemy_move = choose_enemy_move();
         }
 
@@ -134,16 +127,15 @@ public class Fight {
             if (!is_over()) { status_effects_wear_off(enemy); }
             if (is_over()) { break; }
 
-            System.out.println();
+            Message.start_section();
             IO.show_combat_information(player, enemy);
             if (enemy_exposed) {
-                System.out.println(enemy.getName() + " is " + ENEMY_OFF_BALANCE + ", attack now!");
+                Message.NOTICE.show(enemy.shown_name() + " is " + ENEMY_OFF_BALANCE + ", attack now!");
             }
             if (player_exposed) {
-                System.out.println("You are " + PLAYER_OFF_BALANCE + ", you can't block this turn!");
+                Message.NOTICE.show(player.shown_name() + " is " + PLAYER_OFF_BALANCE + ", and can't block this turn!");
             }
-            System.out.println(warning(enemy_move));
-            Darklighter.pause(SUSPENSE);
+            Message.INTENT.show(warning(enemy_move));
 
             play_round(choose_player_move(), enemy_move);
             start_next_round();
@@ -160,14 +152,11 @@ public class Fight {
      */
     void start_next_round() {
         enemy_move = next_enemy_move();
-        Darklighter.pause(BETWEEN_ROUNDS);
 
         if (enemy_feint_landed && !is_over()) {
-            System.out.println();
-            System.out.println("You are " + PLAYER_OFF_BALANCE + ", and " + enemy.getName() + " moves first!");
+            Message.NOTICE.show(player.shown_name() + " is " + PLAYER_OFF_BALANCE + ", and " + enemy.shown_name() + " moves first!");
             enemy_acts(null);
             enemy_move = next_enemy_move();
-            Darklighter.pause(BETWEEN_ROUNDS);
         }
         enemy_feint_landed = false;
     }
@@ -185,7 +174,6 @@ public class Fight {
         enemy_acts(null);
         fire_burns();
         enemy_move = next_enemy_move();
-        Darklighter.pause(BETWEEN_ROUNDS);
     }
 
     public boolean is_over() { return player.hasDied() || enemy.hasDied() || player_fled || enemy_fled; }
@@ -204,9 +192,9 @@ public class Fight {
         if (dice.happens(Gamble.RECOGNISE_RACE, chance)) { enemy.reveal_race(); }
         if (dice.happens(Gamble.RECOGNISE_SIZE, chance)) { enemy.reveal_size(); }
 
-        System.out.println(enemy.is_race_known() || enemy.is_size_known()
-                ? "You size up " + enemy.getName() + ": " + enemy.looks() + "."
-                : "You can't make out what " + enemy.getName() + " is.");
+        Message.NOTICE.show(enemy.is_race_known() || enemy.is_size_known()
+                ? player.shown_name() + " sizes up " + enemy.shown_name() + ": " + enemy.looks() + "."
+                : player.shown_name() + " can't make out what " + enemy.shown_name() + " is.");
     }
 
     static double recognise_chance(int intelligence) {
@@ -228,14 +216,13 @@ public class Fight {
      */
     private void study_enemy() {
         has_studied = true;
-        System.out.println("You study " + enemy.getName() + " closely..");
-        Darklighter.pause(SUSPENSE);
+        Message.PLAYER_ACTION.show(player.shown_name() + " studies " + enemy.shown_name() + " closely..");
         if (!dice.happens(Gamble.READ_ENEMY, study_chance())) {
-            System.out.println("But you can't read them.");
+            Message.RESULT.show("But " + player.shown_name() + " can't read them.");
         } else if (enemy_move == EnemyMove.FEINT || enemy_move == EnemyMove.FAKE_HEAVY_ATTACK) {
-            System.out.println(StyleHelper.style("Their weight is on the back foot: it's a feint!", StyleHelper.GREEN));
+            Message.RESULT.show("Their weight is on the back foot: it's a feint!");
         } else {
-            System.out.println(StyleHelper.style("Their eyes are fixed on you: the strike is real!", StyleHelper.RED));
+            Message.RESULT.show("Their eyes are fixed on " + player.shown_name() + ": the strike is real!");
         }
     }
 
@@ -249,19 +236,19 @@ public class Fight {
      * What the player can see the enemy is about to do
      */
     String warning(EnemyMove move) {
-        String name = enemy.getName();
+        String name = enemy.shown_name();
         String weapon = enemy.getEquipped_weapon().getName();
         switch (move) {
             case QUICK_ATTACK:
-            case FEINT:        return StyleHelper.style(name + " draws back their " + weapon + ", ready to strike.", StyleHelper.YELLOW);
-            case WIND_UP:      return StyleHelper.style(name + " slowly raises their " + weapon + " high, building up to something..", StyleHelper.CYAN);
+            case FEINT:        return name + " draws back their " + weapon + ", ready to strike.";
+            case WIND_UP:      return name + " slowly raises their " + weapon + " high, building up to something..";
             case HEAVY_ATTACK:
             case FAKE_HEAVY_ATTACK:
-                               return StyleHelper.style(name + " is about to bring their " + weapon + " down with all their strength!", StyleHelper.RED);
-            case GUARD:        return StyleHelper.style(name + " raises their guard.", StyleHelper.CYAN);
-            case HEAL:         return StyleHelper.style(name + " reaches for something to heal with.", StyleHelper.CYAN);
-            case FLEE:         return StyleHelper.style(name + " is looking for a way out.", StyleHelper.CYAN);
-            default:           return StyleHelper.style(name + " can't do anything this turn.", StyleHelper.GREEN);
+                               return name + " is about to bring their " + weapon + " down with all their strength!";
+            case GUARD:        return name + " raises their guard.";
+            case HEAL:         return name + " reaches for something to heal with.";
+            case FLEE:         return name + " is looking for a way out.";
+            default:           return name + " can't do anything this turn.";
         }
     }
 
@@ -276,19 +263,19 @@ public class Fight {
                 continue;
             }
             if (choice < 1 || choice > PlayerMove.values().length) {
-                System.out.println("Please enter a number from the list!");
+                Message.MISTAKE.show("Please enter a number from the list!");
                 continue;
             }
 
             PlayerMove move = PlayerMove.values()[choice - 1];
             if (move == PlayerMove.BLOCK && player_exposed) {
-                System.out.println("You are " + PLAYER_OFF_BALANCE + ", you can't block this turn!");
+                Message.MISTAKE.show(player.shown_name() + " is " + PLAYER_OFF_BALANCE + ", and can't block this turn!");
             } else if (move == PlayerMove.HEAL && !player.has_healing_items()) {
-                System.out.println("You don't have any healing items!");
+                Message.MISTAKE.show(player.shown_name() + " doesn't have any healing items!");
             } else if (move == PlayerMove.CHANGE_WEAPON && !player.has_weapons()) {
-                System.out.println("You don't have any other weapons!");
+                Message.MISTAKE.show(player.shown_name() + " doesn't have any other weapons!");
             } else if (move == PlayerMove.THROW && player.getInventory().return_inventory().isEmpty()) {
-                System.out.println("You don't have anything to throw!");
+                Message.MISTAKE.show(player.shown_name() + " doesn't have anything to throw!");
             } else if (move == PlayerMove.THROW) {
                 to_throw = IO.choose_item_to_throw();
                 if (to_throw != null) { return move; }
@@ -352,7 +339,7 @@ public class Fight {
         if (!remembers_any) { return; }
 
         recent_moves.replaceAll(past -> is_attack_except_kick(past) ? new PastMove(past.move(), null) : past);
-        System.out.println(StyleHelper.style(enemy.getName() + " stumbles, and loses track of your attacks!", StyleHelper.GREEN));
+        Message.RESULT.show(enemy.shown_name() + " stumbles, and loses track of " + player.shown_name() + "'s attacks!");
     }
 
     private boolean is_attack_except_kick(PastMove past) { return past.attack() != null && past.attack() != player.kick; }
@@ -398,7 +385,7 @@ public class Fight {
             case CHANGE_WEAPON: player.show_player_weapons(); break;
             case THROW:         player_throws(IO.take_one(to_throw)); break;
             case FLEE:          player_flees(); break;
-            case BLOCK:         System.out.println("You raise your guard."); break;
+            case BLOCK:         Message.PLAYER_ACTION.show(player.shown_name() + " raises their guard."); break;
         }
 
         if (!is_over()) {
@@ -410,9 +397,6 @@ public class Fight {
 
     private void fire_burns() {
         if (is_over()) { return; }
-        if (enemy.is_on_fire() || player.getCurrent_room().is_dangerous(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
-            Darklighter.pause(BETWEEN_ACTIONS);
-        }
         Darklighter.fire_burns_fighters(player, enemy);
     }
 
@@ -442,50 +426,50 @@ public class Fight {
     private void player_feints() {
         boolean guarding = enemy_move == EnemyMove.GUARD;
         boolean can_react = enemy_move != EnemyMove.OFF_BALANCE;
+        Message.PLAYER_ACTION.show(player.shown_name() + " feints..");
         if (can_react && dice.happens(Gamble.ENEMY_FALLS_FOR_FEINT, feint_chance(guarding ? FEINT_AT_GUARD_CHANCE : PLAYER_FEINT_CHANCE))) {
-            System.out.println(StyleHelper.style("You feint, and " + enemy.getName() + " blocks a strike that never comes! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
+            Message.RESULT.show(enemy.shown_name() + " blocks a strike that never comes! They are " + ENEMY_OFF_BALANCE);
             enemy_exposed = true;
             enemy_move = EnemyMove.OFF_BALANCE;                 // They blocked instead of what they were going to do
         } else if (guarding) {
-            String reaction = times_seen(PlayerMove.FEINT) > 0 ? " has seen that before! You are " : " was waiting for it! You are ";
-            System.out.println(StyleHelper.style("You feint, but " + enemy.getName() + reaction, StyleHelper.RED) + PLAYER_OFF_BALANCE);
+            String reaction = times_seen(PlayerMove.FEINT) > 0 ? " has seen that before! " : " was waiting for it! ";
+            Message.RESULT.show(enemy.shown_name() + reaction + player.shown_name() + " is " + PLAYER_OFF_BALANCE);
             feint_seen_through = true;
         } else {
-            System.out.println("You feint, but " + enemy.getName() + " doesn't fall for it.");
+            Message.RESULT.show(enemy.shown_name() + " doesn't fall for it.");
         }
     }
 
     private void player_throws(Item item) {
-        System.out.println("You throw " + IO.item_label(item) + " at " + enemy.getName() + "..");
-        Darklighter.pause(SUSPENSE);
+        Message.PLAYER_ACTION.show(player.shown_name() + " throws " + IO.item_label(item) + " at " + enemy.shown_name() + "..");
 
         if (dice.happens(Gamble.MISS, miss_chance(player, enemy, false))) {
-            System.out.println(StyleHelper.attack_miss_message("It misses, and lands on the ground."));
+            Message.RESULT.show("It misses, and lands on the ground.");
             land(item);
             return;
         }
 
         if (item.is_oil()) {
-            System.out.println(StyleHelper.style("The flask shatters, and covers " + enemy.getName() + " in oil!", StyleHelper.GREEN));
+            Message.RESULT.show("The flask shatters, and covers " + enemy.shown_name() + " in oil!");
             boolean was_on_fire = enemy.is_on_fire();
             enemy.cover_in_oil();
-            if (was_on_fire) { System.out.println(StyleHelper.style("The flames on them flare up!", StyleHelper.RED)); }
+            if (was_on_fire) { Message.RESULT.show("The flames on them flare up!"); }
         }
         if (item.alight) {
             enemy.set_on_fire();
-            System.out.println(StyleHelper.style(enemy.getName() + " catches fire!", StyleHelper.RED));
+            Message.RESULT.show(enemy.shown_name() + " catches fire!");
             Darklighter.event_log.record(player.getName() + " set " + enemy.getName() + " on fire");
         }
         if (item.is_oil()) { return; }                          // Nothing is left of it
 
         if (enemy_move == EnemyMove.GUARD) {
-            System.out.println("It bounces off their guard, and lands on the ground.");
+            Message.RESULT.show("It bounces off their guard, and lands on the ground.");
         } else if (enemy_move != EnemyMove.OFF_BALANCE && dice.happens(Gamble.THROW_UNBALANCES, unbalance_chance(item))) {
-            System.out.println(StyleHelper.style("It hits them hard! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
+            Message.RESULT.show("It hits them hard! They are " + ENEMY_OFF_BALANCE);
             enemy_exposed = true;
             enemy_move = EnemyMove.OFF_BALANCE;                 // Instead of what they were going to do
         } else {
-            System.out.println("It hits them, and falls to the ground.");
+            Message.RESULT.show("It hits them, and falls to the ground.");
         }
         land(item);
     }
@@ -503,15 +487,14 @@ public class Fight {
     }
 
     private void player_flees() {
-        System.out.println("You make a run for it..");
-        Darklighter.pause(SUSPENSE);
+        Message.PLAYER_ACTION.show(player.shown_name() + " makes a run for it..");
         boolean about_to_attack = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT || looks_like_a_heavy_attack();
         if (dice.happens(Gamble.ESCAPE, about_to_attack ? RISKY_FLEE_CHANCE : SAFE_FLEE_CHANCE)) {
             player_fled = true;
-            System.out.println("You get away from " + enemy.getName() + "!");
+            Message.RESULT.show(player.shown_name() + " gets away from " + enemy.shown_name() + "!");
             Darklighter.event_log.record(player.getName() + " fled from " + enemy.getName());
         } else {
-            System.out.println(enemy.getName() + " cuts off your escape!");
+            Message.RESULT.show(enemy.shown_name() + " cuts off " + player.shown_name() + "'s escape!");
         }
     }
 
@@ -528,15 +511,10 @@ public class Fight {
 
         boolean seems_safe = enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.GUARD;
         boolean lashes_out = seems_safe && !player_exposed && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0 + expected_heal);
-        boolean does_nothing = enemy_move == EnemyMove.OFF_BALANCE || seems_safe && !lashes_out;
-        if (!does_nothing) {
-            Darklighter.pause(BETWEEN_ACTIONS);
-        }
         if (lashes_out) {
-            System.out.println(StyleHelper.style(enemy.getName() + (expected_heal > 0
-                    ? " was waiting for you to heal, and lashes out!"
-                    : " suddenly lashes out!"), StyleHelper.RED));
-            Darklighter.pause(SUSPENSE);
+            Message.ENEMY_ACTION.show(enemy.shown_name() + (expected_heal > 0
+                    ? " was waiting for " + player.shown_name() + " to heal, and lashes out!"
+                    : " suddenly lashes out!"));
             enemy_move = EnemyMove.QUICK_ATTACK;
         }
 
@@ -550,32 +528,30 @@ public class Fight {
                 // Even a broken guard takes the extra force out of it
                 boolean hit = enemy_attacks(stopped ? HEAVY * BLOCKED : blocking ? 1 : HEAVY, false);
                 if (!hit || player.hasDied()) { break; }
-                if (blocking) { Darklighter.pause(SUSPENSE); }
 
                 if (stopped) {
-                    System.out.println(StyleHelper.style("Your guard holds, and " + enemy.getName() + " stumbles back! They are ", StyleHelper.GREEN) + ENEMY_OFF_BALANCE);
+                    Message.RESULT.show(player.shown_name() + "'s guard holds, and " + enemy.shown_name() + " stumbles back! They are " + ENEMY_OFF_BALANCE);
                     enemy_exposed = true;
                 } else if (blocking) {
-                    System.out.println(StyleHelper.style(times_seen(PlayerMove.BLOCK) > 0
-                            ? enemy.getName() + " knew you would block, and breaks through your guard!"
-                            : "The blow broke through your guard!", StyleHelper.RED));
+                    Message.RESULT.show(times_seen(PlayerMove.BLOCK) > 0
+                            ? enemy.shown_name() + " knew " + player.shown_name() + " would block, and breaks through their guard!"
+                            : "The blow breaks through " + player.shown_name() + "'s guard!");
                 }
                 break;
             case FEINT:
             case FAKE_HEAVY_ATTACK:
+                Message.ENEMY_ACTION.show(enemy.shown_name() + " was only feinting!");
                 if (blocking) {
-                    System.out.println(StyleHelper.style("It was a feint! You blocked nothing, and now you are ", StyleHelper.RED) + PLAYER_OFF_BALANCE);
+                    Message.RESULT.show(player.shown_name() + " blocked nothing, and is now " + PLAYER_OFF_BALANCE);
                     player_exposed = true;
                     enemy_feint_landed = true;
-                } else {
-                    System.out.println(enemy.getName() + " was only feinting.");
                 }
                 break;
             case HEAL:
                 enemy.check_healing();
                 break;
             case FLEE:
-                System.out.println(enemy.getName() + " manages to flee!");
+                Message.ENEMY_ACTION.show(enemy.shown_name() + " manages to flee!");
                 Darklighter.event_log.record(enemy.getName() + " fled from " + player.getName());
                 enemy_fled = true;
                 break;
@@ -617,9 +593,9 @@ public class Fight {
         if (!dice.happens(Gamble.MISS, chance)) { return false; }
 
         attacker.use_up(ability);
-        System.out.println(StyleHelper.attack_miss_message(
-                attacker.getName() + " tries to hit " + defender.getName() + " with " + ability.getName()
-                        + (learned_to_dodge > 0 && !critical ? ", but they have seen that before, and dodge it!" : ", but misses!")));
+        Message.action_by(attacker).show(
+                attacker.shown_name() + " tries to hit " + defender.shown_name() + " with " + ability.getName()
+                        + (learned_to_dodge > 0 && !critical ? ", but they have seen that before, and dodge it!" : ", but misses!"));
         return true;
     }
 
@@ -633,10 +609,9 @@ public class Fight {
 
     private boolean lands_critical(Character attacker, Character defender) {
         boolean critical = dice.happens(Gamble.CRITICAL_HIT, CRITICAL_CHANCE);
-        System.out.println(StyleHelper.style(critical
-                ? attacker.getName() + " takes advantage of the opening!"
-                : defender.getName() + " recovers just in time!", StyleHelper.BOLD));
-        Darklighter.pause(SUSPENSE);
+        Message.action_by(attacker).show(critical
+                ? attacker.shown_name() + " takes advantage of the opening!"
+                : defender.shown_name() + " recovers just in time!");
         return critical;
     }
 
@@ -644,11 +619,7 @@ public class Fight {
      * Some effects take health each turn, which can kill
      */
     private static void status_effects_wear_off(Character character) {
-        boolean affected = !character.getActive_status_effects().isEmpty();
         character.decrease_active_status_effects();
-        if (affected) {
-            Darklighter.pause(SUSPENSE);
-        }
         if (character.getHealth().getStat_level() <= 0 && !character.hasDied()) {
             character.loseHealth(0);
             Darklighter.event_log.record(character.getName() + " died of their wounds");

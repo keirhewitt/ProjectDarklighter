@@ -69,7 +69,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
      */
     public void add_xp(int amount) {
         this.current_xp += amount;
-        System.out.println("You have gained " + StyleHelper.BLUE + amount + StyleHelper.RESET + " xp");
+        Message.REWARD.show(shown_name() + " gains " + amount + " xp");
         getPlayerLevel();
     }
 
@@ -215,7 +215,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             if (i.equals(item)) {
                 healing_item = i;
                 int healing_amount = i.getHealingAmount();
-                System.out.println(getName() + " healed for " + StyleHelper.style(healing_amount, StyleHelper.GREEN) + " hp!");
+                Message.RESULT.show(shown_name() + " healed for " + healing_amount + " hp!");
                 this.gainHealth(healing_amount);
             }
         }
@@ -274,20 +274,22 @@ public class Player extends Character implements InventoryManagement, java.io.Se
 
     public void show_player_weapons() {
         if (!has_weapons()) {
-            System.out.println("You don't have any other weapons!");
+            Message.MISTAKE.show(shown_name() + " doesn't have any other weapons!");
         } else {
+            Message.before_menu();
             getInventory().show_all_weapons();
             System.out.println();
 
             setEquipped_weapon(choose_from_table("Select a weapon > ", getInventory()::choose_weapon));
-            System.out.println("You equip your " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
+            Message.PLAYER_ACTION.show(shown_name() + " equips their " + StyleHelper.style(getEquipped_weapon().getName(), StyleHelper.BLUE));
         }
     }
 
     public void show_player_healing_items() {
         if (!has_healing_items()) {
-            System.out.println("You don't have any healing items!");
+            Message.MISTAKE.show(shown_name() + " doesn't have any healing items!");
         } else {
+            Message.before_menu();
             getInventory().show_healing_items();             // Calls the Inventory method via Player
             System.out.println();
 
@@ -309,7 +311,7 @@ public class Player extends Character implements InventoryManagement, java.io.Se
             } catch (NumberFormatException e) {
                 // Not a number, so ask again below
             }
-            System.out.println("Please enter a number from the list!");
+            Message.MISTAKE.show("Please enter a number from the list!");
         }
     }
 

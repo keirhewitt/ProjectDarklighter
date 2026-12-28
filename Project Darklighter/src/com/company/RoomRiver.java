@@ -66,8 +66,7 @@ public class RoomRiver extends Room {
      */
     private boolean river_blocks(int next_x) {
         if (next_x == 3 && player.getCurrent_pos_y() != 3) {
-            System.out.println();
-            System.out.println("A river flows through the middle of this area, you cannot cross it!");
+            Message.MISTAKE.show(player.shown_name() + " cannot cross the river, except at the bridge!");
             return true;
         }
         return false;
@@ -76,18 +75,18 @@ public class RoomRiver extends Room {
     @Override
     public boolean check_east() {
         return can_leave_bridge()
-                && can_move(player.getCurrent_pos_y() <= 5, "You cannot move any further East.");
+                && can_move(player.getCurrent_pos_y() <= 5, "cannot move any further East.");
     }
 
     @Override
     public boolean check_west() {
         return can_leave_bridge()
-                && can_move(player.getCurrent_pos_y() >= 1, "You cannot move any further West.");
+                && can_move(player.getCurrent_pos_y() >= 1, "cannot move any further West.");
     }
 
     private boolean can_leave_bridge() {
         boolean on_bridge = player.getCurrent_pos_x() == 3 && player.getCurrent_pos_y() == 3;
-        return can_move(!on_bridge, "There is a flowing river either side of this bridge!");
+        return can_move(!on_bridge, "is on a bridge, with a flowing river on either side!");
     }
 
     /**

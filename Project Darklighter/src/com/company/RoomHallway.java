@@ -89,17 +89,17 @@ public class RoomHallway extends Room {
 
     @Override
     public boolean check_north() {
-        return can_move(player.getCurrent_pos_x() >= 1, "You need to go through the door to move North!");
+        return can_move(player.getCurrent_pos_x() >= 1, "needs to go through the door to move North!");
     }
 
     @Override
     public boolean check_south() {
-        return can_move(player.getCurrent_pos_x() <= 5, "You need to go through the door to move South!");
+        return can_move(player.getCurrent_pos_x() <= 5, "needs to go through the door to move South!");
     }
 
     @Override
     public boolean check_east() {
-        return can_move(false, "You are in a narrow brick hallway, you can neither move East nor West.");
+        return can_move(false, "is in a narrow brick hallway, and can move neither East nor West.");
     }
 
     @Override

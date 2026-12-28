@@ -24,7 +24,7 @@ class IntelligenceTest extends GameTest {
 
     private static final String FEINT_REVEALED = "it's a feint!";
     private static final String STRIKE_REVEALED = "the strike is real!";
-    private static final String STUDY_FAILED = "you can't read them";
+    private static final String STUDY_FAILED = "Bob can't read them";
 
     private Enemy goblin;
     private Fight fight;
@@ -200,7 +200,7 @@ class IntelligenceTest extends GameTest {
         fight.choose_player_move();
 
         assertFalse(printed().contains("Combat Profile"));
-        assertFalse(printed().contains("You study"));
+        assertFalse(printed().contains("Bob studies"));
         assertTrue(printed().contains("Please enter a number from the list!"));
     }
 

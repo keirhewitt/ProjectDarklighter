@@ -86,7 +86,7 @@ class EnemyMovementTest extends GameTest {
 
         step_north();
 
-        assertTrue(printed().contains("Rat catches you!"));
+        assertTrue(printed().contains("Rat catches Bob!"));
         assertTrue(rat.hasDied());
     }
 
@@ -97,7 +97,7 @@ class EnemyMovementTest extends GameTest {
 
         step_north();
 
-        assertTrue(printed().contains("Rat stands in your way!"));
+        assertTrue(printed().contains("Rat stands in Bob's way!"));
         assertTrue(rat.hasDied());
     }
 

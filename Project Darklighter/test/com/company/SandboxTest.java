@@ -67,7 +67,7 @@ class SandboxTest extends GameTest {
 
         room.print_grid();
 
-        assertFalse(printed().contains(hidden_tile));
+        assertFalse(printed_in_colour().contains(hidden_tile));
     }
 
     @Test

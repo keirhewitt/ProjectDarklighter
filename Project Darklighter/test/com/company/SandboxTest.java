@@ -50,13 +50,13 @@ class SandboxTest extends GameTest {
     }
 
     @Test
-    void starting_again_gives_the_same_rolls() {
-        int any_number = 1_000_000;
-        int roll_before = new Dice().manualDiceRoll(any_number);
+    void restarting_a_scenario_makes_the_dice_roll_the_same_numbers_again() {
+        int enough_sides_to_never_match_by_luck = 1_000_000;
+        int roll_before = new Dice().manualDiceRoll(enough_sides_to_never_match_by_luck);
 
         start_again();
 
-        assertEquals(roll_before, new Dice().manualDiceRoll(any_number));
+        assertEquals(roll_before, new Dice().manualDiceRoll(enough_sides_to_never_match_by_luck));
     }
 
     // ---------------------------------------------------------------- 2. The room

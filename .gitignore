@@ -13,3 +13,4 @@ ProjectDarklighter/ProjectInfo.md
 .idea
 save_game/
 target/
+*.iml

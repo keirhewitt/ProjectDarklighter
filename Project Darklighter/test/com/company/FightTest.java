@@ -22,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *  6. Choosing something impossible doesn't cost the player their turn
  *  7. Whoever has the better initiative roll goes first, but nobody starts off balance. An enemy that goes first
  *     attacks straight away, and only then shows its next move and lets the player choose
- *  8. Special abilities can be used once per fight, and the standard attack as often as they like
+ *  8. Special abilities can be used once per fight, and the standard attack as often as they like.
+ *     Players can also always kick, for 1-2 damage whatever weapon they have. Defence only takes off half as much
+ *     from a kick. Enemies can't kick
  *  9. Every attack can miss. Attack makes that less likely, and the other side's Dexterity makes it likelier
  * 10. Nothing else happens to somebody who has died
  *
@@ -609,6 +611,64 @@ class FightTest extends GameTest {
         assertTrue(rat.getActive_status_effects().containsKey(player.haymaker.getStatusEffect()));
     }
 
+    @Test
+    void a_player_can_kick_as_often_as_they_like() {
+        use(player, player.kick);
+
+        assertCanUse(player, player.kick);
+    }
+
+    @Test
+    void a_kick_does_kick_damage_whatever_weapon_the_player_has() {
+        roll_lowest_numbers();
+        use(player, player.kick);
+        assertDamageTaken(player.kick.getOwn_damage().lowest(), rat);
+
+        heal_both_sides();
+        roll_highest_numbers();
+        use(player, player.kick);
+        assertDamageTaken(player.kick.getOwn_damage().highest(), rat);
+    }
+
+    @Test
+    void a_kick_is_only_reduced_by_half_of_the_defence_roll() {
+        int full_defence_roll = 2;
+        int half_defence_roll = 1;
+        int kick_damage_rolled = player.kick.getOwn_damage().highest();
+        rat.setDefence(4);                                  // Rolls up to half of this, and always its highest here
+
+        use(player, player.standard_attack());
+        assertDamageTaken(DAMAGE_ROLLED - full_defence_roll, rat);
+
+        heal_both_sides();
+        use(player, player.kick);
+        assertDamageTaken(kick_damage_rolled - half_defence_roll, rat);
+    }
+
+    @Test
+    void a_kick_does_not_use_up_the_oil_on_a_weapon() {
+        Formula oil = new Alchemy().truer_strike_oil;
+        player.getEquipped_weapon().add_effect(oil);
+
+        use(player, player.kick);
+
+        assertEquals(oil, player.get_weapon_formula());
+    }
+
+    @Test
+    void an_enemy_killed_by_a_kick_is_not_finished_with_a_weapon() {
+        set_full_health(rat, 1);
+
+        use(player, player.kick);
+
+        assertTrue(printed().contains("Bob finishes Rat with a kick!"));
+    }
+
+    @Test
+    void enemies_cannot_kick() {
+        assertEquals(List.of(rat.standard_attack()), rat.list_of_possible_attacks());
+    }
+
     // ---------------------------------------------------------------- 9. Missing
 
     @Test
@@ -770,7 +830,11 @@ class FightTest extends GameTest {
         assertThrows(NoSuchElementException.class, () -> new Fight(player, rat).run());
     }
 
+    /**
+     * In a new fight, because enemies learn to dodge an attack they have seen before (see LearningTest)
+     */
     private double chance_player_misses() {
+        fight = new Fight(player, rat);
         player_attacks_during(EnemyMove.WIND_UP);
         return last_chance_of(Gamble.MISS);
     }

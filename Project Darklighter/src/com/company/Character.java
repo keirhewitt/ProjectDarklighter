@@ -617,7 +617,7 @@ public class Character implements Combat, java.io.Serializable  {
 
     /**
      * Checks all Abilities against Character Stats and returns those that the Character can use right now
-     * The standard attack is always first, then any abilities they haven't used in this fight
+     * The standard attack is always first, then anything else that never runs out, then abilities they haven't used in this fight
      * Returned in HashMap format <Int, Ability>
      *     This is so that it can be displayed in a combat menu as:
      *     (int)1. (ability)Pirouette Strike
@@ -628,9 +628,11 @@ public class Character implements Combat, java.io.Serializable  {
     public HashMap<Integer, Ability> compile_active_abilities_and_return() {
 
         active_abilities.clear();
-        active_abilities.put(1, standard_attack());
-
-        int i = 2;
+        int i = 1;
+        for (Ability attack : unlimited_attacks()) {
+            active_abilities.put(i, attack);
+            i++;
+        }
         for (Ability ability : special_abilities()) {
             if (!used_abilities.contains(ability)) {
                 active_abilities.put(i, ability);
@@ -651,6 +653,11 @@ public class Character implements Combat, java.io.Serializable  {
             default:    return punch;
         }
     }
+
+    /**
+     * Attacks that can be used as often as they like, starting with the standard one
+     */
+    protected List<Ability> unlimited_attacks() { return List.of(standard_attack()); }
 
     private boolean is_standard_attack(Ability ability) {
         return ability == slash || ability == stab || ability == crush || ability == punch;
@@ -675,7 +682,7 @@ public class Character implements Combat, java.io.Serializable  {
      * Special abilities are gone until the next fight, whether they hit or miss
      */
     public void use_up(Ability ability) {
-        if (!is_standard_attack(ability)) {
+        if (!unlimited_attacks().contains(ability)) {
             used_abilities.add(ability);
         }
     }
@@ -697,7 +704,8 @@ public class Character implements Combat, java.io.Serializable  {
         compile_active_abilities_and_return();
         for (Map.Entry<Integer, Ability> set : active_abilities.entrySet()) {
             System.out.println("    ["+set.getKey() + "] " + set.getValue().getName()
-                    + (is_standard_attack(set.getValue()) ? " (standard attack)" : " (once per fight)"));
+                    + (is_standard_attack(set.getValue()) ? " (standard attack)"
+                    : unlimited_attacks().contains(set.getValue()) ? " (weak, but never runs out)" : " (once per fight)"));
         }
         for (Ability ability : special_abilities()) {
             if (used_abilities.contains(ability)) {
@@ -864,7 +872,7 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     /**
-     * Attacks with the equipped weapon
+     * Attacks with the equipped weapon, unless the ability has its own damage
      * @param power - multiplies the damage, i.e. 2 for twice as much
      * @param ignores_defence - when the defender is off balance
      */
@@ -874,9 +882,9 @@ public class Character implements Combat, java.io.Serializable  {
         Weapon weapon = equipped_weapon;
         StatusEffect statusEffect = null;
 
-        int damage = weapon.roll_damage()
+        int damage = (attack_type.uses_weapon() ? weapon.roll_damage() : attack_type.getOwn_damage().roll(d1))
                 + attacker.strength_modifier()
-                - (ignores_defence ? 0 : defender.roll_stat(defender.getDefence().getStat_level()/2));
+                - (ignores_defence ? 0 : roll_defence(defender, attack_type));
 
         System.out.println(StyleHelper.attack_message(attacker.getName() + attack_text(attack_type, attacker, defender)));
         Darklighter.pause(Fight.SUSPENSE);
@@ -897,7 +905,7 @@ public class Character implements Combat, java.io.Serializable  {
             damage = return_damage_after_armour_defense(damage, defender);
         }
 
-        deal_damage(attacker, defender, damage);
+        deal_damage(attacker, defender, damage, attack_type.uses_weapon() ? weapon.getName() : "a " + attack_type.getName().toLowerCase());
         if (defender.hasDied()) {
             return;                         // Nothing else can affect them, so a weapon keeps its coating too
         }
@@ -907,7 +915,7 @@ public class Character implements Combat, java.io.Serializable  {
         }
 
         // If weapon has Formula applied, apply it to defender and remove it from the Weapon
-        Formula formula = get_weapon_formula();
+        Formula formula = attack_type.uses_weapon() ? get_weapon_formula() : null;
         if (formula != null) {
             StatusEffect formula_effect = get_effect_from_alchemy(formula);
             if (formula_effect != null) {                   // Weapon oils only affect damage
@@ -919,11 +927,19 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     /**
+     * Attacks without a weapon are hard to defend against, so only half of the roll counts. Otherwise most would do nothing
+     */
+    private static int roll_defence(Character defender, Ability attack) {
+        int roll = defender.roll_stat(defender.getDefence().getStat_level() / 2);
+        return attack.uses_weapon() ? roll : roll / 2;
+    }
+
+    /**
      * Added to the damage of every attack. One more for every 4 points of strength
      */
     int strength_modifier() { return (getStrength().getStat_level() + 2) / 4; }
 
-    private void deal_damage(Character attacker, Character defender, int damage) {
+    private void deal_damage(Character attacker, Character defender, int damage, String hit_with) {
         if (damage <= 0) {
             System.out.println(StyleHelper.attack_miss_message(
                     attacker.getName() + " does no damage to " + defender.getName()));
@@ -934,7 +950,7 @@ public class Character implements Combat, java.io.Serializable  {
         if (damage > health) {
             System.out.println(StyleHelper.damage_message(
                     attacker.getName() + " finishes " + defender.getName()
-                            + " with " + attacker.getEquipped_weapon().getName() + "!"));
+                            + " with " + hit_with + "!"));
         } else {
             System.out.println(StyleHelper.damage_message(
                     attacker.getName() + " deals " + damage + " damage to " + defender.getName() + "!"));
@@ -951,6 +967,7 @@ public class Character implements Combat, java.io.Serializable  {
 
         switch (ability.getName()) {
             case "Punch":            return " throws a punch !";
+            case "Kick":             return " kicks " + target + "!";
             case "Slash":            return " slashes their blade towards " + target + "!";
             case "Stab":             return " stabs at " + target + "!";
             case "Crush":            return " attempts to crush " + target + "!";

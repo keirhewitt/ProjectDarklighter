@@ -47,7 +47,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 ## 4. Enemies who live in the world
 - [x] *Start with:* creating the enemy when the room is made, and dropping its inventory when it dies
 - [x] Enemies are shown on the map (`E`), and fire hurts them where they stand
-- [ ] Thrown items stop at an enemy instead of flying past
+- [x] Thrown items stop at an enemy instead of flying past
 - [ ] Enemies move around the room
 - [x] Enemies show their next move in a fight, so the player can block, feint, heal or flee at the right time
 - [x] Special abilities can be used once per fight, with a standard attack that never runs out

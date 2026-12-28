@@ -64,7 +64,7 @@ public class RoomHallway extends Room {
         if (player_here) {
             System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");
         } else if (y == 3) {
-            System.out.print("| " + tile_symbol(x, y, tiles[x][y]) + " | ");
+            System.out.print("| " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "| ");
         } else {
             System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
         }

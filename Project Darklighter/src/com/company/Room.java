@@ -188,12 +188,13 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * How many tiles something travels from (x,y) before it runs out of distance or hits a wall
+     * How many tiles something travels from (x,y) before it runs out of distance, hits a wall or reaches an enemy
      */
     public int throw_distance(int x, int y, int move_x, int move_y, int max) {
         int travelled = 0;
         while (travelled < max && is_open(x + move_x * (travelled + 1), y + move_y * (travelled + 1))) {
             travelled++;
+            if (enemy_at(x + move_x * travelled, y + move_y * travelled) != null) { break; }
         }
         return travelled;
     }
@@ -322,6 +323,14 @@ public class Room implements java.io.Serializable  {
         return tile.toString();
     }
 
+    /**
+     * Drawn right after the tile's symbol, in the space before its edge, if that symbol hides items lying there
+     */
+    protected String item_mark(int x, int y, Object tile) {
+        boolean hides_items = enemy_at(x, y) != null || !tile.toString().equals("0");
+        return hides_items && !items_at(x, y).isEmpty() ? StyleHelper.GREEN + "*" + StyleHelper.RESET : " ";
+    }
+
     private void print_items_here() {
         List<String> names = new ArrayList<>();
         for (Item item : items_at(player.getCurrent_pos_x(), player.getCurrent_pos_y())) {
@@ -368,6 +377,13 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
+     * Something the player will be told under the map, the next time they see it
+     */
+    public void add_news(String what) { news.add(what); }
+
+    public boolean has_news() { return !news.isEmpty(); }
+
+    /**
      * Tells the player what has happened in the room since they were last told
      */
     public void print_news() {
@@ -398,7 +414,7 @@ public class Room implements java.io.Serializable  {
         if (player_here) {
             System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");
         } else if (visible) {
-            System.out.print("[ " + tile_symbol(x, y, tiles[x][y]) + " ] ");
+            System.out.print("[ " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "] ");
         } else {
             System.out.print("[ "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " ] ");
         }

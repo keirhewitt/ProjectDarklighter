@@ -23,7 +23,7 @@ class TurnTest extends GameTest {
     private static final String OPEN_INVENTORY = "i";
     private static final String CLOSE_INVENTORY = "x";
     private static final String FIRST_ITEM = "1";
-    private static final String THROW = "4";                // In the menu for an ordinary item
+    private static final String THROW_FROM_INVENTORY = "4";                // In the menu for an ordinary item
     private static final String NORTH = "w";
 
     private Room room;
@@ -86,7 +86,7 @@ class TurnTest extends GameTest {
         place(rat, CENTRE_TILE.north().north());
         player.add_to_inventory(item("Cheese"));
 
-        play(OPEN_INVENTORY, FIRST_ITEM, THROW, NORTH);
+        play(OPEN_INVENTORY, FIRST_ITEM, THROW_FROM_INVENTORY, NORTH);
 
         assertIsOn(CENTRE_TILE.north(), rat);
     }
@@ -118,7 +118,7 @@ class TurnTest extends GameTest {
         place(rat, CENTRE_TILE.north());
         player.add_to_inventory(item("Cheese"));
 
-        play(OPEN_INVENTORY, FIRST_ITEM, THROW, NORTH);
+        play(OPEN_INVENTORY, FIRST_ITEM, THROW_FROM_INVENTORY, NORTH);
 
         int throw_result = printed().indexOf("hits Rat and falls at their feet.");
         assertTrue(throw_result >= 0);

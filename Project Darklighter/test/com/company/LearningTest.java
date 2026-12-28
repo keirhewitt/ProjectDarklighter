@@ -199,8 +199,7 @@ class LearningTest extends GameTest {
         block(EnemyMove.GUARD, 1);
         fight.enemy_move = EnemyMove.FAKE_HEAVY_ATTACK;
 
-        String study = "7";
-        type(study, BLOCK);
+        type(COMBAT_PROFILE, BLOCK);
         fight.choose_player_move();
 
         assertTrue(printed().contains("it's a feint!"));

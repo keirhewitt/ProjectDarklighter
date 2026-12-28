@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ThrowTest extends GameTest {
 
-    private static final String THROW = "4";                // In the menu for an ordinary item
+    private static final String THROW_FROM_INVENTORY = "4";                // In the menu for an ordinary item
     private static final String NORTH = "w";
 
     private Room room;
@@ -104,7 +104,7 @@ class ThrowTest extends GameTest {
     void after_a_throw_the_player_goes_back_to_the_map_instead_of_the_inventory() throws Exception {
         Item cheese = item("Cheese");
         player.add_to_inventory(cheese);
-        type(THROW, NORTH);
+        type(THROW_FROM_INVENTORY, NORTH);
 
         IO.item_options(cheese, player);
 
@@ -117,7 +117,7 @@ class ThrowTest extends GameTest {
         String leave_inventory = "x";
         Item cheese = item("Cheese");
         player.add_to_inventory(cheese);
-        type(THROW, keep_it, leave_inventory);
+        type(THROW_FROM_INVENTORY, keep_it, leave_inventory);
 
         IO.item_options(cheese, player);
 
@@ -148,7 +148,7 @@ class ThrowTest extends GameTest {
 
     private void throw_north(Item item) throws Exception {
         player.add_to_inventory(item);
-        type(THROW, NORTH);
+        type(THROW_FROM_INVENTORY, NORTH);
         IO.use_general_item(item);
     }
 

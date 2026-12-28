@@ -486,7 +486,7 @@ class FightTest extends GameTest {
 
     @Test
     void a_number_that_is_not_on_the_list_lets_the_player_choose_again() throws Exception {
-        String not_on_the_list = "7";
+        String not_on_the_list = String.valueOf(PlayerMove.values().length + 1);
         type(not_on_the_list, FEINT);
 
         assertEquals(PlayerMove.FEINT, fight.choose_player_move());

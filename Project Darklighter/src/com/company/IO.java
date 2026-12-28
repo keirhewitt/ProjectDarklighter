@@ -935,11 +935,17 @@ public final class IO  implements java.io.Serializable{
     private static void print_active_effects(Character character) {
         List<String> effects = new ArrayList<>();
         character.getActive_status_effects().forEach((effect, turns) -> effects.add(
-                StyleHelper.style(effect.getName(), StyleHelper.RED) + " (" + turns + (turns == 1 ? " turn" : " turns") + " left)"));
+                StyleHelper.style(effect.getName(), StyleHelper.RED) + turns_left(turns)));
+        if (character.is_on_fire()) {
+            effects.add(StyleHelper.style("On fire", StyleHelper.RED) + turns_left(character.getTurns_left_on_fire()));
+        }
+        if (character.is_covered_in_oil()) { effects.add(StyleHelper.style("Covered in oil", StyleHelper.YELLOW)); }
         if (!effects.isEmpty()) {
             System.out.println("    Status effects: " + String.join(", ", effects));
         }
     }
+
+    private static String turns_left(int turns) { return " (" + turns + (turns == 1 ? " turn" : " turns") + " left)"; }
 
     private static void print_health_bar(Character character, String name, String name_colour) {
         int health = character.getHealth().getStat_level();
@@ -978,9 +984,10 @@ public final class IO  implements java.io.Serializable{
         System.out.println("3. Feint");
         System.out.println("4. Heal");
         System.out.println("5. Change Weapon");
-        System.out.println("6. Flee");
+        System.out.println("6. Throw");
+        System.out.println("7. Flee");
         if (can_study) {
-            System.out.println("7. Combat Profile (once per fight, and you can still act)");
+            System.out.println("8. Combat Profile (once per fight, and you can still act)");
         }
         System.out.print(message);
         try {
@@ -1108,13 +1115,7 @@ public final class IO  implements java.io.Serializable{
         int move_x = direction.equals("w") ? -1 : direction.equals("s") ? 1 : 0;
         int move_y = direction.equals("a") ? -1 : direction.equals("d") ? 1 : 0;
 
-        Item thrown = item;
-        if (item.getQuantity() > 1) {
-            thrown = item.split_one();
-        } else {
-            let_go(item);
-        }
-
+        Item thrown = take_one(item);
         int distance = room.throw_distance(player.getCurrent_pos_x(), player.getCurrent_pos_y(), move_x, move_y, throw_range(item));
         int landed_x = player.getCurrent_pos_x() + move_x * distance;
         int landed_y = player.getCurrent_pos_y() + move_y * distance;
@@ -1130,6 +1131,31 @@ public final class IO  implements java.io.Serializable{
         } else {
             room.add_news(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
         }
+    }
+
+    /**
+     * Takes one of the item off the player, to be thrown
+     */
+    static Item take_one(Item item) {
+        if (item.getQuantity() > 1) { return item.split_one(); }
+        let_go(item);
+        return item;
+    }
+
+    /**
+     * @return - what the player wants to throw in a fight, or null if they change their mind
+     */
+    static Item choose_item_to_throw() {
+        Player player = Darklighter.player;
+        List<Item> items = player.getInventory().return_inventory();
+        List<String> options = new ArrayList<>();
+        for (Item item : items) { options.add(item_label(item) + (player.isEquipped(item) ? " (equipped)" : "")); }
+        options.add("Nothing");
+
+        System.out.println("What would you like to throw?");
+        print_menu(options.toArray(new String[0]));
+        int choice = read_choice(options.size());
+        return choice == options.size() ? null : items.get(choice - 1);
     }
 
     /**

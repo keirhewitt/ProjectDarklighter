@@ -215,18 +215,34 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Hurts a character on the player's tile if it's on fire (the player, or who they are fighting)
+     * Hurts a character on the player's tile (the player, or who they are fighting) if it or they are on fire
      */
     public void burn(Character character) {
         burn(character, player.getCurrent_pos_x(), player.getCurrent_pos_y());
     }
 
+    /**
+     * A fire on the ground and being on fire both hurt, so somebody can be burnt twice
+     */
     private void burn(Character character, int x, int y) {
-        if (!is_dangerous(x, y)) {
-            return;
+        if (is_dangerous(x, y)) {
+            if (character.is_covered_in_oil()) {
+                news.add("The oil on " + character.getName() + " catches fire!");
+                character.set_on_fire();
+            }
+            burn(character, "The fire burns " + character.getName());
         }
-        news.add("The fire burns " + character.getName() + " for "
-                + StyleHelper.style(FIRE_DAMAGE, StyleHelper.RED) + " damage!");
+        if (character.is_on_fire() && !character.hasDied()) {
+            character.burn_for_a_turn();
+            burn(character, character.getName() + " is on fire, and burns");
+            if (!character.is_on_fire() && !character.hasDied()) {
+                news.add("The flames on " + character.getName() + " go out.");
+            }
+        }
+    }
+
+    private void burn(Character character, String what_happens) {
+        news.add(what_happens + " for " + StyleHelper.style(FIRE_DAMAGE, StyleHelper.RED) + " damage!");
         if (character.getHealth().getStat_level() <= FIRE_DAMAGE) {
             print_news();                               // Say what killed them first
         }
@@ -237,7 +253,7 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Enemies standing in a fire are hurt by it, and drop what they carry if it kills them
+     * Enemies who are on fire, or standing in one, are hurt by it. They drop what they carry if it kills them
      */
     private void burn_enemies() {
         for (int x = 0; x < SIZE; x++) {
@@ -397,7 +413,7 @@ public class Room implements java.io.Serializable  {
      */
     protected String tile_symbol(int x, int y, Object tile) {
         if (enemy_at(x, y) != null) {
-            return (is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.PURPLE) + "E" + StyleHelper.RESET;
+            return (is_dangerous(x, y) || enemy_at(x, y).is_on_fire() ? StyleHelper.RED : StyleHelper.PURPLE) + "E" + StyleHelper.RESET;
         }
         if (is_burning(x, y)) {
             String colour = is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.YELLOW;

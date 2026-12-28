@@ -53,7 +53,9 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Enemies show their next move in a fight, so the player can block, feint, heal or flee at the right time
 - [x] Special abilities can be used once per fight, with a standard attack that never runs out
 - [x] Every attack can miss: Attack is accuracy, and Dexterity avoids it
-- [ ] Use the room in a fight: throw oil, torches and other items
+- [x] Use the room in a fight: throw oil, torches and other items
+- [ ] Thrown potions affect who they hit, now they only land on the ground
+- [ ] Oil and fire thrown from a distance only affect the ground, not the enemy they hit
 - [x] Traits (race, size, weapon, armour) change how enemies fight, without ever being explained
 - [x] Every weapon rolls its own dice for damage, plus modifiers, and players see the range
 - [ ] Better-made weapons with their own modifier, like a +1 sword
@@ -88,6 +90,25 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] **A seed for each run:** same seed, same world. Also makes bugs easy to reproduce (every roll now comes from the one `Random` in `Dice`, so that is what needs the seed)
 - [ ] **Pressure:** hunger, light or a growing threat, so players can't safely try everything
 - [ ] **Choices over random rewards:** let players see or smell what's ahead, and decide whether to risk it
+
+---
+# Presentation
+
+The player should be able to follow every event as it happens, and tell what kind of message it is at a glance.
+
+- [ ] **Group messages by type, each with its own consistent style.** Most text is printed directly wherever it happens, so this comes first: spacing and pauses can then be decided once for each type
+  - [ ] *Start with:* one place that prints every message, given its type, and move fights over to it
+  - [ ] Things that happen in the world (fire spreading, items landing)
+  - [ ] What an enemy is about to do in a fight
+  - [ ] What the player does in a fight
+  - [ ] What an enemy does in a fight
+  - [ ] Examining items
+  - [ ] Dialogue
+  - [ ] Anything else that turns up, like prompts, mistakes and rewards
+- [ ] **Stagger messages** so they flow naturally, and the player can follow each event without missing any. Fights already pause between some actions, but news from the room (like fire burning both sides) appears all at once
+- [ ] **Space between groups of text**, so they aren't jumbled together. For example, there is no gap between the last event of a round and the player's next options
+- [ ] **Every menu can be cancelled, always with the same key.** The inventory uses `x`, but alchemy and throwing use `e`. Choosing an attack, a weapon or a healing item in a fight can't be cancelled at all, and cancelling shouldn't cost a turn
+- [ ] **Colour items by type** in inventory menus (weapons, armour, healing, ingredients...), and use the same colours wherever items are named
 
 ---
 # Tools for development

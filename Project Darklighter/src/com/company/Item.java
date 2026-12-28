@@ -104,7 +104,7 @@ public class Item implements java.io.Serializable, Cloneable {
             // If this has been soaked with anything
 
             // Oil makes anything FUEL, any other liquid stops it from being FUEL until it dries
-            soaked_in_oil = liquid.real_name().equalsIgnoreCase("oil");
+            soaked_in_oil = liquid.is_oil();
             if (!soaked_in_oil) {
                 extinguish();
             }
@@ -122,6 +122,8 @@ public class Item implements java.io.Serializable, Cloneable {
             this.soaked_in_oil = false;
         }
     }
+
+    public boolean is_oil() { return name.equalsIgnoreCase("oil"); }
 
     /**
      * Can this be set on fire? Not if it's already burning, or too wet

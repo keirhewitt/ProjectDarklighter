@@ -89,11 +89,19 @@ class EventLogTest extends GameTest {
     }
 
     @Test
+    void killing_an_enemy_with_a_kick_is_not_remembered_as_using_the_weapon() {
+        Darklighter.record_kill(player, rat(), player.spinning_kick);
+
+        assertStoryIncludes("Bob killed Rat with a spinning kick");
+    }
+
+    @Test
     void being_killed_by_an_enemy_is_remembered() throws Exception {
         Enemy rat = rat();
         String rats_weapon = rat.getEquipped_weapon().getName();
         set_full_health(rat, PLENTY_OF_HEALTH);
         rat.setStrength(UNBEATABLE_STRENGTH);
+        rat.setDexterity(1);                            // Too clumsy for a spinning kick, so it has to use its weapon
         set_full_health(player, 1);
         leave_nothing_to_chance();
         make_quicker(rat, player);                      // So it kills them before they can act

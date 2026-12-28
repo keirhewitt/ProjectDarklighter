@@ -35,7 +35,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Fire spreads to anything flammable on the floor, and burns things up
 - [x] Fire hurts the player when they step in it, and both sides when they fight in it
 - [x] Anything soaked in oil burns, even if it normally wouldn't
-- [x] Rooms the player has left keep taking turns, so poison and fire carry on. The player finds out who died when they come back
+- [x] Rooms the player has left keep taking turns, so poison and fire carry on. The player is rewarded for deaths there once they are free to move around
 - [ ] Burning things in the inventory burn up
 - [ ] Wet things dry out (`Item.dry()` exists, but nothing uses it)
 - [ ] Soak or light one item at a time, not the whole stack

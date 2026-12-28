@@ -1076,7 +1076,7 @@ public class Character implements Combat, java.io.Serializable  {
         Weapon weapon = equipped_weapon;
         StatusEffect statusEffect = null;
 
-        int damage = (attack_type.uses_weapon() ? weapon.roll_damage() : attack_type.getOwn_damage().roll(d1))
+        int damage = (attack_type.rolls_weapon_damage() ? weapon.roll_damage() : attack_type.getOwn_damage().roll(d1))
                 + attacker.strength_modifier()
                 - (ignores_defence ? 0 : roll_defence(defender, attack_type));
 
@@ -1098,7 +1098,7 @@ public class Character implements Combat, java.io.Serializable  {
             damage = return_damage_after_armour_defense(damage, defender);
         }
 
-        deal_damage(attacker, defender, damage, attack_type.uses_weapon() ? weapon.shown_name() : "a " + attack_type.getName().toLowerCase());
+        deal_damage(attacker, defender, damage, attack_type.what_it_hits_with(weapon.shown_name()));
         if (defender.hasDied()) {
             return;                         // Nothing else can affect them, so a weapon keeps its coating too
         }
@@ -1107,7 +1107,7 @@ public class Character implements Combat, java.io.Serializable  {
         }
 
         // If weapon has Formula applied, apply it to defender and remove it from the Weapon
-        Formula formula = attack_type.uses_weapon() ? get_weapon_formula() : null;
+        Formula formula = attack_type.rolls_weapon_damage() ? get_weapon_formula() : null;
         if (formula != null) {
             StatusEffect formula_effect = get_effect_from_alchemy(formula);
             if (formula_effect != null) {                   // Weapon oils only affect damage
@@ -1123,7 +1123,7 @@ public class Character implements Combat, java.io.Serializable  {
      */
     private static int roll_defence(Character defender, Ability attack) {
         int roll = defender.roll_stat(defender.getDefence().getStat_level() / 2);
-        return attack.uses_weapon() ? roll : roll / 2;
+        return attack.rolls_weapon_damage() ? roll : roll / 2;
     }
 
     /**

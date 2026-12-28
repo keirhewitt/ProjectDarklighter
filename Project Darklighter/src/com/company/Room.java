@@ -36,7 +36,7 @@ public class Room implements java.io.Serializable  {
     private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
     private final Map<Integer, Enemy> enemies = new HashMap<>();            // Who is standing on each tile
     private final List<String> news = new ArrayList<>();                    // What happened since the player last looked
-    private final List<Enemy> died_while_player_was_away = new ArrayList<>();
+    private final List<Enemy> died_while_player_was_away = new ArrayList<>();     // Until the player is rewarded
 
     /**
 
@@ -76,7 +76,6 @@ public class Room implements java.io.Serializable  {
         player.archive_current_room();
         player.set_current_room(this);
         news.clear();
-        player_finds_who_died();
         if (!has_visited()) {               // If player hasn't visited before
             visit_room();                   // Set visit = true
             return false;                   // Return false (no xp gain)
@@ -306,19 +305,17 @@ public class Room implements java.io.Serializable  {
     private boolean player_is_here() { return player.getCurrent_room() == this; }
 
     /**
-     * Enemies who died while the player was away only count once the player comes back and finds out
+     * @return - everybody who died while the player was away, but only the first time it is asked
      */
-    private void player_finds_who_died() {
-        for (Enemy enemy : died_while_player_was_away) {
-            news.add(enemy.shown_name() + " died here while " + player.shown_name() + " was away!");
-            Darklighter.enemy_defeated(enemy);
-        }
+    List<Enemy> take_unrewarded_deaths() {
+        List<Enemy> deaths = new ArrayList<>(died_while_player_was_away);
         died_while_player_was_away.clear();
+        return deaths;
     }
 
     /**
      * Effects and fire carry on after the player leaves, but enemies stay where they are, as there's nobody to hunt.
-     * The player only finds out about deaths, not every flame in between
+     * The player only hears about deaths, not every flame in between
      */
     void take_turn_without_player() {
         tick();

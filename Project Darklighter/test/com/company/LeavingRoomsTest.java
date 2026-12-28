@@ -9,9 +9,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * The rules for rooms the player has left:
  *  1. Status effects and fire carry on there every turn, whether the player is exploring or fighting
  *  2. Enemies there stay where they are. Rooms the player hasn't been to yet don't change at all
- *  3. If an enemy dies there, it drops what it carried. The player finds out, and gets the credit, when they come back
+ *  3. If an enemy dies there, it drops what it carried. The player is told and rewarded the next time they see the map,
+ *     so never in the middle of a fight or an event
  */
 class LeavingRoomsTest extends GameTest {
+
+    private static final int FIRST_ROOM_NUMBER = 1;
 
     private Room first_room;
     private Enemy rat;
@@ -89,37 +92,46 @@ class LeavingRoomsTest extends GameTest {
         assertEquals(PLENTY_OF_HEALTH, health_of(rat));
     }
 
-    // ---------------------------------------------------------------- 3. Coming back
+    // ---------------------------------------------------------------- 3. Deaths
 
     @Test
-    void the_player_finds_out_who_died_and_gets_the_credit_when_they_come_back() throws Exception {
-        int kills_before = Darklighter.enemies_killed;
+    void the_player_is_rewarded_for_a_death_in_another_room_the_next_time_they_see_the_map() throws Exception {
         poison_rat_enough_to_kill_it_next_turn();
         leave_for_the_next_room();
 
-        Darklighter.wait_a_turn();
-        assertTrue(rat.hasDied());
-        assertEquals(kills_before, Darklighter.enemies_killed);
-        assertFalse(printed().contains("Rat died"));
+        String wait = "z";
+        play(wait);
 
-        Darklighter.previous_room();
-        first_room.print_grid();
-        assertEquals(kills_before + 1, Darklighter.enemies_killed);
-        assertTrue(printed().contains("Rat died here while " + PLAYER_NAME + " was away!"));
+        assertRewardedForRat();
+        assertTrue(printed().contains("Rat died in room " + FIRST_ROOM_NUMBER + "!"));
     }
 
     @Test
-    void an_enemy_only_counts_once_however_often_the_player_comes_back() throws Exception {
-        int kills_before = Darklighter.enemies_killed;
+    void a_death_in_another_room_during_a_fight_is_not_rewarded_until_the_player_is_back_on_the_map() {
+        poison_rat_enough_to_kill_it_next_turn();
+        leave_for_the_next_room();
+
+        Darklighter.fire_burns_fighters(player, rat());         // The end of every round
+        assertTrue(rat.hasDied());
+        assertEquals(0, Darklighter.enemies_killed);
+        assertFalse(printed().contains("Rat died"));
+
+        Darklighter.show_map();
+        assertRewardedForRat();
+    }
+
+    @Test
+    void a_death_in_another_room_is_only_rewarded_once() throws Exception {
         poison_rat_enough_to_kill_it_next_turn();
         leave_for_the_next_room();
         Darklighter.wait_a_turn();
 
+        Darklighter.show_map();
+        Darklighter.show_map();
         Darklighter.previous_room();
-        leave_for_the_next_room();
-        Darklighter.previous_room();
+        Darklighter.show_map();
 
-        assertEquals(kills_before + 1, Darklighter.enemies_killed);
+        assertEquals(1, Darklighter.enemies_killed);
     }
 
     @Test
@@ -136,6 +148,11 @@ class LeavingRoomsTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    private void assertRewardedForRat() {
+        assertEquals(1, Darklighter.enemies_killed);
+        assertTrue(printed().contains(PLAYER_NAME + " gains " + rat.getXpReward() + " xp"));
+    }
 
     private void leave_for_the_next_room() {
         Darklighter.next_room();

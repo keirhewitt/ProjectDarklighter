@@ -430,7 +430,7 @@ public class Fight {
             if (ability == player.kick && enemy_move != EnemyMove.GUARD && !enemy.hasDied()) { forget_attacks_except_kicks(); }
         }
         if (enemy.hasDied()) {
-            Darklighter.record_kill(player, enemy);
+            Darklighter.record_kill(player, enemy, ability);
         }
         return ability;
     }
@@ -602,7 +602,7 @@ public class Fight {
 
         enemy.attack(player, ability, power, critical);
         if (player.hasDied()) {
-            Darklighter.record_kill(enemy, player);
+            Darklighter.record_kill(enemy, player, ability);
         }
         return true;
     }

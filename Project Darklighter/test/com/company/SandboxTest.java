@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -97,10 +96,10 @@ class SandboxTest extends GameTest {
         Enemy enemy_before = enemy_in_the_middle();
         String west = "a";
 
-        play(west);
+        play_and_find_player(west);
         assertNotEquals(start, players_tile());
 
-        play(Sandbox.RESTART);
+        play_and_find_player(Sandbox.RESTART);
         assertEquals(start, players_tile());
         assertNotSame(enemy_before, enemy_in_the_middle());
         assertEquals(enemy_before.toString(), enemy_in_the_middle().toString());
@@ -135,12 +134,8 @@ class SandboxTest extends GameTest {
         find_player();
     }
 
-    /**
-     * Enters one command, and stops when the game asks for another
-     */
-    private void play(String command) {
-        type(command);
-        assertThrows(NoSuchElementException.class, Darklighter::take_turns_until_death);
+    private void play_and_find_player(String command) {
+        play(command);
         find_player();
     }
 

@@ -171,7 +171,7 @@ public class Darklighter  implements java.io.Serializable{
     static void take_turns_until_death() throws InterruptedException, IOException {
         while (!player.hasDied()) {
 
-            player.print_room_grid();
+            show_map();
 
             String choice = IO.standard_turn();
 
@@ -229,6 +229,14 @@ public class Darklighter  implements java.io.Serializable{
                     break;
             }
         }
+    }
+
+    /**
+     * The player is free to move around again, so any fight or event is over and can't be interrupted by a reward
+     */
+    static void show_map() {
+        dungeon.reward_deaths_in_rooms_the_player_left();
+        player.print_room_grid();
     }
 
     /**
@@ -415,9 +423,9 @@ public class Darklighter  implements java.io.Serializable{
         room.print_news();
     }
 
-    static void record_kill(Character killer, Character killed) {
+    static void record_kill(Character killer, Character killed, Ability final_attack) {
         event_log.record(killer.getName() + " killed " + killed.getName()
-                + " with " + killer.getEquipped_weapon().getName());
+                + " with " + final_attack.what_it_hits_with(killer.getEquipped_weapon().getName()));
     }
 
     /**

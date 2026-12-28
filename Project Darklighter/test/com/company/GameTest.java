@@ -9,6 +9,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -202,6 +203,14 @@ abstract class GameTest {
         StringBuilder typed = new StringBuilder();
         for (String line : lines) { typed.append(line).append("\n"); }
         Darklighter.INPUT = new Scanner(typed.toString());
+    }
+
+    /**
+     * Enters these commands on the map, and stops when the game asks for another
+     */
+    protected static void play(String... commands) {
+        type(commands);
+        assertThrows(NoSuchElementException.class, Darklighter::take_turns_until_death);
     }
 
     protected String number_of_ability(String name) {

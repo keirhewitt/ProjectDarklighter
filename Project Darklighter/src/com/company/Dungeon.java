@@ -97,6 +97,18 @@ public class Dungeon implements Serializable {
         }
     }
 
+    /**
+     * Tells the player who died in rooms they have left, and rewards them for it
+     */
+    void reward_deaths_in_rooms_the_player_left() {
+        for (int room_number = 1; room_number <= dungeon.size(); room_number++) {
+            for (Enemy enemy : get_room(room_number).take_unrewarded_deaths()) {
+                player.getCurrent_room().add_news(enemy.shown_name() + " died in room " + room_number + "!");
+                Darklighter.enemy_defeated(enemy);
+            }
+        }
+    }
+
     public Room get_room(int room_num) {
         return dungeon.get(room_num-1);
     }

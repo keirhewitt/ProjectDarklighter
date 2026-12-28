@@ -665,6 +665,33 @@ class FightTest extends GameTest {
     }
 
     @Test
+    void an_enemy_killed_by_a_spinning_kick_is_not_finished_with_a_weapon() {
+        set_full_health(rat, 1);
+
+        use(player, player.spinning_kick);
+
+        assertTrue(printed().contains("Bob finishes Rat with a spinning kick!"));
+    }
+
+    @Test
+    void an_enemy_killed_by_a_shield_bash_is_not_finished_with_a_weapon() {
+        set_full_health(rat, 1);
+
+        use(player, player.shield_bash);
+
+        assertTrue(printed().contains("Bob finishes Rat with a shield bash!"));
+    }
+
+    @Test
+    void an_enemy_killed_by_a_special_attack_with_a_weapon_is_finished_with_that_weapon() {
+        set_full_health(rat, 1);
+
+        use(player, player.maul);
+
+        assertTrue(printed().contains("Bob finishes Rat with " + player.getEquipped_weapon().getName() + "!"));
+    }
+
+    @Test
     void enemies_cannot_kick() {
         assertEquals(List.of(rat.standard_attack()), rat.list_of_possible_attacks());
     }

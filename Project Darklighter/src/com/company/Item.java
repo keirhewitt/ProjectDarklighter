@@ -28,6 +28,7 @@ public class Item implements java.io.Serializable, Cloneable {
     private boolean contains_formula = false; // Check if item contains formula
     public boolean alight = false;          // Item on fire?
     private int turns_left_to_burn = TURNS_TO_BURN;
+    private boolean is_new = false;         // Picked up since the player last opened their inventory
 
 
     // This will increment by 1 for every Item created
@@ -214,6 +215,10 @@ public class Item implements java.io.Serializable, Cloneable {
      * The same, but wide enough to fill a column in a table
      */
     String shown_name(int width) { return StyleHelper.style(String.format("%-" + width + "s", getName()), colour()); }
+
+    boolean is_new() { return is_new; }
+
+    void set_new(boolean is_new) { this.is_new = is_new; }
 
     /**
      * Every kind of item has its own. Never plain green or red, as those mean the player and enemies

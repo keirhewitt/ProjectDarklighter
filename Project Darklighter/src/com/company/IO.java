@@ -420,7 +420,7 @@ public final class IO  implements java.io.Serializable{
         print_control("d", "Move east");
         print_control("z", "Wait for a turn");
         print_control("p", "Pick up items here");
-        print_control("i", "Inventory");
+        print_control("i", "Inventory (* next to anything new)");
         print_control("c", "Character (stats, equipment and what affects you)");
         print_control("m", "Map of the rooms you have explored");
         print_control("e", "Examine the room and its doors");
@@ -1041,7 +1041,7 @@ public final class IO  implements java.io.Serializable{
      */
     static Item choose_item_to_throw() {
         Player player = Darklighter.player;
-        List<Item> items = player.getInventory().return_inventory();
+        List<Item> items = player.getInventory().in_order();
         List<String> options = new ArrayList<>();
         for (Item item : items) { options.add(item_label(item) + (player.isEquipped(item) ? " (equipped)" : "")); }
 

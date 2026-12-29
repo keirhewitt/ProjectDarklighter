@@ -133,7 +133,7 @@ class ThrowTest extends GameTest {
 
     @Test
     void the_map_marks_an_enemy_with_an_item_at_their_feet() throws Exception {
-        String enemy = StyleHelper.PURPLE + "E" + StyleHelper.RESET;
+        String enemy = StyleHelper.PURPLE + rat().map_symbol() + StyleHelper.RESET;
         String item_mark = StyleHelper.GREEN + "*" + StyleHelper.RESET;
         place(rat(), tiles_north_of_player(1));
         assertFalse(map_in_colour().contains(enemy + item_mark));

@@ -64,11 +64,6 @@ public class RoomRiver extends Room {
     protected boolean sweeps_away_items_at(int x, int y) { return is_river(x, y); }
 
     @Override
-    protected String controls_line() {
-        return "|    Movement:  'w','a','s','d'   |      Inventory: 'i'          |";
-    }
-
-    @Override
     protected boolean has_fog_of_war() { return false; }
 
     @Override

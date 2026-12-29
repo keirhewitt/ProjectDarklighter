@@ -49,7 +49,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 
 ## 4. Enemies who live in the world
 - [x] *Start with:* creating the enemy when the room is made, and dropping its inventory when it dies
-- [x] Enemies are shown on the map (`E`), and fire hurts them where they stand
+- [x] Enemies are shown on the map, by the first letter of their name, and fire hurts them where they stand
 - [x] Thrown items stop at an enemy instead of flying past
 - [x] Enemies move around the room: they wander until the player is close, then hunt them, and keep out of fire
 - [x] The player can wait for a turn (`z`), and throwing something takes one, so enemies can come to them
@@ -80,6 +80,27 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] Personalities the player can't see: greedy, cowardly, devout...
 - [ ] Enemies follow the player into the next room, so leaving isn't always safe
 - [ ] Enemies flee to another room, and come back later with a grudge, still wounded
+
+**Special abilities worth saving for the right moment**
+
+Each one can be used once per fight, and nothing is gained by waiting. So the best way to fight is to use them all at the start, then repeat the standard attack with a few kicks mixed in.
+
+- [ ] *Start with:* a review of every ability: what it does, when a player would want it, and how often they should be able to use it
+- [ ] Each ability has a time when it works best, so using it straight away is often a waste
+- [ ] How often they can be used differs, within a fight and across fights: some are always close to hand, and the strongest are rare enough to save
+
+Ideas for when they work best (none decided yet):
+
+- While the enemy winds up, guards, or is off balance, which rewards reading its next move
+- When the enemy is badly wounded, or the player is
+- After something else: on an enemy that is bleeding, on fire or covered in oil, or that has just been kicked
+
+Ideas for how often they can be used (none decided yet):
+
+- Ready again after a few turns
+- Earned during the fight, by blocking, dodging or landing a kick
+- Carried from fight to fight, and only restored by a level, an altar or food
+- As often as the player likes, but at a cost each time, such as health or being easier to hit for a turn
 
 ## 5. Event log
 - [x] *Start with:* a `WorldEvent` list, printed as "the story of your run" on death ("Turn 84: Bob burned down room 3")

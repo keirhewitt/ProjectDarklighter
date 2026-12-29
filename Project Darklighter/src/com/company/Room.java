@@ -18,7 +18,12 @@ public class Room implements java.io.Serializable  {
 
     public Dice d1 = new Dice();
     static final int FREE = 0;
+    static final String PLAYER_SYMBOL = "@";
     static final String FREE_TILE_SYMBOL = "·";                             // Quiet, so everything else on the map stands out
+    static final String ENCOUNTER_SYMBOL = "?";
+    static final String DOOR_SYMBOL = "+";
+    static final String ITEM_SYMBOL = "*";
+    static final String FIRE_SYMBOL = "^";
     static final int ENCOUNTER = 1;
     static final int DOOR = 2;
     private int[][] tiles = new int[SIZE][SIZE];
@@ -597,16 +602,30 @@ public class Room implements java.io.Serializable  {
      */
     protected String tile_symbol(int x, int y, Object tile) {
         if (enemy_at(x, y) != null) {
-            return (is_dangerous(x, y) || enemy_at(x, y).is_on_fire() ? StyleHelper.RED : StyleHelper.PURPLE) + "E" + StyleHelper.RESET;
+            return (is_dangerous(x, y) || enemy_at(x, y).is_on_fire() ? StyleHelper.RED : StyleHelper.PURPLE) + enemy_at(x, y).map_symbol() + StyleHelper.RESET;
         }
         if (is_burning(x, y)) {
             String colour = is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.YELLOW;
-            return colour + (is_free(tile) ? "^" : tile) + StyleHelper.RESET;
+            return colour + (is_free(tile) ? FIRE_SYMBOL : symbol_of(tile)) + StyleHelper.RESET;
         }
         if (is_free(tile) && !items_at(x, y).isEmpty()) {
-            return StyleHelper.GREEN + "*" + StyleHelper.RESET;
+            return StyleHelper.GREEN + ITEM_SYMBOL + StyleHelper.RESET;
         }
-        return is_free(tile) ? FREE_TILE_SYMBOL : tile.toString();
+        return colour_of(tile) + symbol_of(tile) + (colour_of(tile).isEmpty() ? "" : StyleHelper.RESET);
+    }
+
+    private static String symbol_of(Object tile) {
+        if (tile.equals(FREE)) { return FREE_TILE_SYMBOL; }
+        if (tile.equals(ENCOUNTER)) { return ENCOUNTER_SYMBOL; }
+        return tile.equals(DOOR) ? DOOR_SYMBOL : tile.toString();
+    }
+
+    /**
+     * Empty for a tile that is as bright as the light it's in
+     */
+    private static String colour_of(Object tile) {
+        if (tile.equals(ENCOUNTER)) { return StyleHelper.LIGHT_BLUE; }
+        return tile.equals(DOOR) ? StyleHelper.TAN : "";
     }
 
     private static boolean is_free(Object tile) { return tile.equals(FREE); }
@@ -616,7 +635,7 @@ public class Room implements java.io.Serializable  {
      */
     protected String item_mark(int x, int y, Object tile) {
         boolean hides_items = enemy_at(x, y) != null || !is_free(tile);
-        return hides_items && !items_at(x, y).isEmpty() ? StyleHelper.GREEN + "*" + StyleHelper.RESET : " ";
+        return hides_items && !items_at(x, y).isEmpty() ? StyleHelper.GREEN + ITEM_SYMBOL + StyleHelper.RESET : " ";
     }
 
     private void print_items_here() {
@@ -655,13 +674,9 @@ public class Room implements java.io.Serializable  {
         System.out.println("|                                                                |");
         System.out.println("|                                                                |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|                                                                |");
-        System.out.println(controls_line());
+        System.out.println("|             Type 'help' to see all of the controls             |");
         System.out.println("| --------------------------------+----------------------------- |");
-        System.out.println("|   X → PLAYER  |  " + FREE_TILE_SYMBOL + " → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("|   * → ITEM    |  ^ → FIRE       |  E → ENEMY      |            |");
-        System.out.println("|   i → INVENTORY  |  c → CHARACTER  |  e → EXAMINE  |  f → BREW |");
-        System.out.println("|   p → PICK UP    |  z → WAIT       |  m → MAP      |           |");
+        print_legend();
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news_under_map();
@@ -699,8 +714,17 @@ public class Room implements java.io.Serializable  {
         return bar + "]";
     }
 
-    protected String controls_line() {
-        return "|                For info on controls type 'help'                |";
+    private static void print_legend() {
+        int columns = 4;
+        List<String> rows = Legend.in_columns(columns,
+                Legend.entry(PLAYER_SYMBOL, "PLAYER"),
+                Legend.entry(FREE_TILE_SYMBOL, "FREE TILE"),
+                Legend.entry(ENCOUNTER_SYMBOL, "ENCOUNTER"),
+                Legend.entry(DOOR_SYMBOL, "DOOR"),
+                Legend.entry(ITEM_SYMBOL, "ITEM"),
+                Legend.entry(FIRE_SYMBOL, "FIRE"),
+                Legend.entry("A-Z", "ENEMY"));
+        for (String row : rows) { System.out.println("|   " + row + "  |"); }
     }
 
     /**
@@ -758,7 +782,7 @@ public class Room implements java.io.Serializable  {
             return;
         }
         String brightness = is_lit(x, y) ? "" : StyleHelper.GREY;
-        String contents = player_here ? StyleHelper.style("X", StyleHelper.YELLOW) + " " : tile_symbol(x, y, tile) + item_mark(x, y, tile);
+        String contents = player_here ? StyleHelper.style(PLAYER_SYMBOL, StyleHelper.YELLOW) + " " : tile_symbol(x, y, tile) + item_mark(x, y, tile);
         System.out.print(brightness + left + " " + contents + brightness + right + StyleHelper.RESET + " ");
     }
 

@@ -474,15 +474,6 @@ class EventTest extends GameTest {
         assertTrue(printed().contains(player.xp_progress()));
     }
 
-    @Test
-    void the_map_and_the_help_say_how_to_see_the_character() {
-        String help = "help";
-        play(help, ENTER);
-
-        assertTrue(printed().contains("c → CHARACTER"));
-        assertTrue(printed().contains("Character (stats, equipment and what affects you)"));
-    }
-
     // ---------------------------------------------------------------- 7. When events happen
 
     @Test

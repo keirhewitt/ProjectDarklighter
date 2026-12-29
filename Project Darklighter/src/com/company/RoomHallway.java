@@ -60,9 +60,14 @@ public class RoomHallway extends Room {
     }
 
     @Override
+    protected boolean is_visible(int x, int y) { return true; }
+
+    @Override
     protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");
+        } else if (y == 3 && !is_visible(x, y)) {
+            System.out.print("| "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " | ");
         } else if (y == 3) {
             System.out.print("| " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "| ");
         } else {

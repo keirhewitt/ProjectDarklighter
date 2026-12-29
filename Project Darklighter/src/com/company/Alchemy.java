@@ -233,6 +233,13 @@ public class Alchemy implements java.io.Serializable {
             return null;
         }
 
+        return bottle(the_formula, container);
+    }
+
+    /**
+     * A new potion of this kind, ready to use
+     */
+    static Formula bottle(Formula the_formula, Item container) {
         if (the_formula.isStat_formula()) {             // Stat altering formula
             return new Formula(the_formula.getRecipe(),
                     the_formula.getName(),

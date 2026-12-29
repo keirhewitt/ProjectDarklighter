@@ -112,6 +112,17 @@ class SaveGameTest extends GameTest {
     }
 
     @Test
+    void boons_and_drawbacks_still_affect_the_player() throws Exception {
+        player.receive(Boon.FIREPROOF);
+        player.receive(Drawback.FRAIL);
+
+        restart_from_save();
+
+        assertTrue(player.has(Boon.FIREPROOF));
+        assertTrue(player.has(Drawback.FRAIL));
+    }
+
+    @Test
     void only_discovered_recipes_are_known() throws Exception {
         player.get_alchemy().discover_formula(player.get_alchemy().menial_poison);
 

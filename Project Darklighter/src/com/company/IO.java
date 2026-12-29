@@ -327,7 +327,9 @@ public final class IO  implements java.io.Serializable{
                 " |mt-2_;----.___|");
         System.out.println();
         System.out.println("You encounter a door... walk through it? (y/n) > ");
-        if (read_yes_no()) {
+        boolean walk_through = read_yes_no();
+        if (!Darklighter.doors_open) { return; }
+        if (walk_through) {
             Darklighter.next_room();
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " walks through the door.");
             System.out.println("\n\n\n\n\n\n\n");
@@ -359,7 +361,9 @@ public final class IO  implements java.io.Serializable{
                 "|_| ,'__________|_|");
         System.out.println();
         System.out.println("You walk back to the previous door, walk through it? (y/n) > ");
-        if (read_yes_no()) {
+        boolean walk_through = read_yes_no();
+        if (!Darklighter.doors_open) { return; }
+        if (walk_through) {
             Darklighter.previous_room();
             System.out.println("\n\n\n\n\n\n\n");
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " re-enters this room.");
@@ -420,6 +424,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
         System.out.println("Inventory:");
         System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
+        System.out.println("Character (stats, equipment and what affects you):");
+        System.out.println(StyleHelper.YELLOW+"    'c'"+StyleHelper.RESET);
         System.out.println("Wait for a turn:");
         System.out.println(StyleHelper.YELLOW+"    'z'"+StyleHelper.RESET);
         System.out.println("Pick up:");
@@ -789,6 +795,19 @@ public final class IO  implements java.io.Serializable{
         return String.join(" | ", equipped);
     }
 
+    /**
+     * Everything the player can know about themselves, except what they carry
+     */
+    static void show_character(Player player) {
+        System.out.println();
+        System.out.println(player);
+        System.out.println();
+        print_health_bar(player, player.getName(), StyleHelper.GREEN);
+        System.out.println("    " + player.xp_progress());
+        System.out.println("    " + equipment(player, true));
+        print_active_effects(player);
+    }
+
     private static void print_active_effects(Character character) {
         List<String> effects = new ArrayList<>();
         character.getActive_status_effects().forEach((effect, turns) -> effects.add(
@@ -800,6 +819,14 @@ public final class IO  implements java.io.Serializable{
         if (!effects.isEmpty()) {
             System.out.println("    Status effects: " + String.join(", ", effects));
         }
+        print_lasting_changes(character);
+    }
+
+    private static void print_lasting_changes(Character character) {
+        List<String> changes = new ArrayList<>();
+        for (Boon boon : character.getBoons()) { changes.add(StyleHelper.style(boon.effect, StyleHelper.GREEN)); }
+        for (Drawback drawback : character.getDrawbacks()) { changes.add(StyleHelper.style(drawback.effect, StyleHelper.RED)); }
+        if (!changes.isEmpty()) { System.out.println("    For good: " + String.join(", ", changes)); }
     }
 
     private static String turns_left(int turns) { return " (" + turns + (turns == 1 ? " turn" : " turns") + " left)"; }
@@ -1325,15 +1352,20 @@ public final class IO  implements java.io.Serializable{
 
         if (read_yes_no()) {
             System.out.println();
-            if (!Darklighter.player.add_to_inventory(item)) {
-                leave_on_ground(item);
-            }
+            take_or_leave(item);
             System.out.println();
         }
         else {
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " moves on from this item, leaving it to gather dust..");
             leave_on_ground(item);
         }
+    }
+
+    /**
+     * Leaves it on the ground if there is no room for it
+     */
+    static void take_or_leave(Item item) {
+        if (!Darklighter.player.add_to_inventory(item)) { leave_on_ground(item); }
     }
 
     private static void leave_on_ground(Item item) {

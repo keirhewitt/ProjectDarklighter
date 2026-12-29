@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,9 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The rules for the sandbox, which is for trying things out by hand:
  *  1. A scenario is exactly the same every time it starts
- *  2. The player can see the whole room, and nothing in it is random
+ *  2. The player can see the whole room, and nothing in it is random. Fog of war can be turned on and off anywhere
  *  3. The player chooses a scenario from a menu, can restart it at any time, and is always told it's a sandbox
  *  4. The throwing scenario has an enemy in the middle, and something to throw every distance
+ *  5. Each type of room has a scenario, where it is the same as in the real game except that its doors never open
  */
 class SandboxTest extends GameTest {
 
@@ -62,11 +64,38 @@ class SandboxTest extends GameTest {
 
     @Test
     void the_player_can_see_every_tile() {
-        String hidden_tile = StyleHelper.BLACK + "#";
+        for (Tile tile : every_tile()) { assertTrue(room.is_visible(tile.x(), tile.y())); }
+    }
 
-        room.print_grid();
+    @Test
+    void fog_of_war_can_be_turned_on_and_off_in_every_scenario() {
+        for (Sandbox.Scenario scenario : Sandbox.SCENARIOS) {
+            start(scenario);
+            boolean fog_at_first = is_far_side_hidden();
 
-        assertFalse(printed_in_colour().contains(hidden_tile));
+            play(Sandbox.TOGGLE_FOG);
+            assertEquals(!fog_at_first, is_far_side_hidden(), scenario.name());
+
+            play(Sandbox.TOGGLE_FOG);
+            assertEquals(fog_at_first, is_far_side_hidden(), scenario.name());
+        }
+    }
+
+    @Test
+    void only_an_ordinary_room_starts_with_fog_of_war_as_in_the_real_game() {
+        for (Sandbox.Scenario scenario : Sandbox.SCENARIOS) {
+            start(scenario);
+            assertEquals(scenario == Sandbox.ORDINARY_ROOM, is_far_side_hidden(), scenario.name());
+        }
+    }
+
+    @Test
+    void restarting_keeps_fog_of_war_the_way_the_player_left_it() {
+        play(Sandbox.TOGGLE_FOG);
+
+        play_and_find_player(Sandbox.RESTART);
+
+        assertTrue(is_far_side_hidden());
     }
 
     @Test
@@ -106,6 +135,17 @@ class SandboxTest extends GameTest {
     }
 
     @Test
+    void the_player_can_go_back_and_choose_another_scenario_without_quitting() {
+        int moving_enemies = Sandbox.SCENARIOS.indexOf(Sandbox.MOVING_ENEMIES) + 1;
+
+        play(Sandbox.CHOOSE_SCENARIO, String.valueOf(moving_enemies));
+
+        assertTrue(printed().contains("Choose a scenario"));
+        assertTrue(printed().contains("SANDBOX: " + Sandbox.MOVING_ENEMIES.name()));
+        assertFalse(printed().contains("Would you like to save"));
+    }
+
+    @Test
     void the_map_says_that_this_is_a_sandbox_and_how_to_restart() {
         room.print_grid();
 
@@ -127,7 +167,144 @@ class SandboxTest extends GameTest {
         assertEquals(Set.of(1, 2, 3), distances);
     }
 
+    // ---------------------------------------------------------------- 5. Types of room
+
+    @Test
+    void each_type_of_room_has_a_scenario() {
+        assertScenarioStartsIn(Room.class, Sandbox.ORDINARY_ROOM);
+        assertScenarioStartsIn(RoomHallway.class, Sandbox.HALLWAY);
+        assertScenarioStartsIn(RoomRiver.class, Sandbox.RIVER_ROOM);
+    }
+
+    @Test
+    void walking_through_a_door_does_nothing_whatever_the_player_answers() {
+        for (Sandbox.Scenario scenario : List.of(Sandbox.ORDINARY_ROOM, Sandbox.HALLWAY, Sandbox.RIVER_ROOM)) {
+            for (String answer : List.of(YES, NO)) {
+                start(scenario);
+                clear_the_way();
+                Tile way_back = players_tile();
+                Tile way_on = way_on();
+
+                assertDoorDoesNothing(way_back, answer);
+                assertDoorDoesNothing(way_on, answer);
+            }
+        }
+        assertFalse(printed().contains("walks through the door"));
+    }
+
+    @Test
+    void doors_open_again_in_a_real_run() {
+        start(Sandbox.HALLWAY);
+
+        Darklighter.start_run(PLAYER_NAME);
+
+        assertTrue(Darklighter.doors_open);
+    }
+
+    @Test
+    void the_player_can_ask_for_a_different_room_and_restart_that_one() {
+        start(Sandbox.ORDINARY_ROOM);
+        String first_room = layout();
+
+        play_and_find_player(Sandbox.NEW_ROOM);
+        String second_room = layout();
+        assertNotEquals(first_room, second_room);
+
+        play_and_find_player(Sandbox.RESTART);
+        assertEquals(second_room, layout());
+    }
+
+    @Test
+    void the_map_of_each_room_says_that_this_is_a_sandbox() {
+        for (Sandbox.Scenario scenario : List.of(Sandbox.ORDINARY_ROOM, Sandbox.HALLWAY, Sandbox.RIVER_ROOM)) {
+            start(scenario);
+            room.print_grid();
+
+            assertTrue(printed().contains("SANDBOX: " + scenario.name()));
+        }
+    }
+
     // ---------------------------------------------------------------- Helpers
+
+    private void start(Sandbox.Scenario scenario) {
+        Sandbox.start(scenario);
+        find_player();
+    }
+
+    private void assertScenarioStartsIn(Class<? extends Room> type, Sandbox.Scenario scenario) {
+        start(scenario);
+        assertEquals(type, room.getClass().getSuperclass());        // The sandbox only adds a label to it
+    }
+
+    /**
+     * Removes the enemies and encounters, but not the doors
+     */
+    private void clear_the_way() {
+        for (Tile tile : every_tile()) {
+            room.remove_enemy(tile.x(), tile.y());
+            if (room.is_open(tile.x(), tile.y()) && room.is_encounter(tile.x(), tile.y())) { room.encounter_completed(tile.x(), tile.y()); }
+        }
+    }
+
+    /**
+     * Whether the map hides the middle of the north side. Every type of room has one, far from where the player starts
+     */
+    private boolean is_far_side_hidden() {
+        Tile far_side = new Tile(0, Room.SIZE / 2);
+        boolean player_here = false;
+        String hidden_tile = StyleHelper.BLACK + "#";
+
+        int length_before = printed_in_colour().length();
+        room.print_tile(far_side.x(), far_side.y(), player_here);
+        return printed_in_colour().substring(length_before).contains(hidden_tile);
+    }
+
+    private Tile way_on() {
+        int door = 2;
+        Tile way_back = players_tile();
+        return every_tile().stream()
+                .filter(tile -> !tile.equals(way_back) && describe(tile).equals(String.valueOf(door)))
+                .findFirst().orElseThrow();
+    }
+
+    /**
+     * Steps off the door and back onto it, as a door only asks when the player arrives
+     */
+    private void assertDoorDoesNothing(Tile door, String answer) {
+        player.set_current_position(door.x(), door.y());
+        String[] step_off_and_back = door.x() == 0 ? new String[]{"s", "w"} : door.y() == 0 ? new String[]{"d", "a"}
+                : door.y() == Room.SIZE - 1 ? new String[]{"a", "d"} : new String[]{"w", "s"};
+
+        int times_asked_before = times_asked_about_a_door();
+        play(step_off_and_back[0], step_off_and_back[1], answer);
+
+        assertEquals(times_asked_before + 1, times_asked_about_a_door());
+
+        assertEquals(door, players_tile());
+        assertSame(room, player.getCurrent_room());
+        assertEquals(1, Darklighter.room_number);
+    }
+
+    private int times_asked_about_a_door() { return printed().split("walk through it\\?", -1).length - 1; }
+
+    private String layout() {
+        return String.join("", every_tile().stream().map(tile -> describe(tile) + room.enemy_at(tile.x(), tile.y())).toList());
+    }
+
+    /**
+     * What is on a tile, or a wall if nothing can be there
+     */
+    private String describe(Tile tile) {
+        return room.is_open(tile.x(), tile.y()) ? String.valueOf(room.check_tile(tile.x(), tile.y())) : "wall";
+    }
+
+    private static List<Tile> every_tile() {
+        List<Tile> tiles = new ArrayList<>();
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) { tiles.add(new Tile(x, y)); }
+        }
+        return tiles;
+    }
 
     private void start_again() {
         Sandbox.start(Sandbox.THROWING);

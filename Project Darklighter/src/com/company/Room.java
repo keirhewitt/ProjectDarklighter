@@ -252,8 +252,13 @@ public class Room implements java.io.Serializable  {
     }
 
     private void burn(Character character, String what_happens) {
-        news.add(what_happens + " for " + StyleHelper.damage(FIRE_DAMAGE) + " damage!");
-        character.loseHealth(FIRE_DAMAGE, news::add);
+        int damage = character.damage_from_fire(FIRE_DAMAGE);
+        if (damage == 0) {
+            news.add("The flames don't hurt " + character.shown_name() + ".");
+            return;
+        }
+        news.add(what_happens + " for " + StyleHelper.damage(damage) + " damage!");
+        character.loseHealth(damage, news::add);
         if (character.hasDied()) {
             Darklighter.event_log.record(character.getName() + " burned to death");
         }
@@ -525,6 +530,7 @@ public class Room implements java.io.Serializable  {
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
         System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  | p → PICK UP  z → WAIT |");
+        System.out.println("|   i → INVENTORY  |  c → CHARACTER  |  e → EXAMINE  |  f → BREW |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news_under_map();
@@ -566,9 +572,11 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Only the tiles next to the player are visible, or ones lit up by fire
+     * Whether the map shows what is on this tile. Some types of room have no fog of war, and show everything
      */
-    protected boolean is_visible(int x, int y) {
+    protected boolean is_visible(int x, int y) { return is_near_player_or_lit(x, y); }
+
+    protected boolean is_near_player_or_lit(int x, int y) {
         return Math.abs(player.getCurrent_pos_x() - x) <= 1
                 && Math.abs(player.getCurrent_pos_y() - y) <= 1
                 || is_burning(x, y);

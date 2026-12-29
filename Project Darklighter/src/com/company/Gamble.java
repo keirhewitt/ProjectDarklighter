@@ -19,5 +19,17 @@ public enum Gamble {
     FAITH_EASES_POISON,         // Each turn somebody is poisoned
     ENEMY_HEALS,
     ENEMY_RUNS_AWAY,
-    ENEMY_WANDERS               // Around the room, when it hasn't noticed the player
+    ENEMY_WANDERS,              // Around the room, when it hasn't noticed the player
+
+    // Events
+    EVENT_HAS_CHOICES,          // Instead of just finding something
+    JUMPS_CLEAR,                // Of a hole, without rolling an ankle
+    CLIMBS_DOWN,
+    HOLDS_ON,                   // To the edge of a hole
+    FINDS_SOMETHING_IN_THE_DARK,
+    DODGES_TRAP,
+    DISARMS_TRAP,
+    TRAP_NOTICES_SWAP,
+    OFFERING_PLEASES,
+    CURSED_FOR_ROBBERY
 }

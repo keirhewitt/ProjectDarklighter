@@ -1,11 +1,14 @@
 package com.company;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -102,6 +105,9 @@ public class Character implements Combat, java.io.Serializable  {
     static final double CHANCE_TO_EASE_POISON_PER_FAITH_POINT = 0.04;     // Rolled every turn
     static final double HIGHEST_CHANCE_TO_EASE_POISON = 0.5;
 
+    private final Set<Boon> boons = EnumSet.noneOf(Boon.class);                 // Both last for the rest of the run
+    private final Set<Drawback> drawbacks = EnumSet.noneOf(Drawback.class);
+
     private boolean died = false;
 
     // ---- How strong each status effect is, and how many turns it lasts
@@ -123,6 +129,10 @@ public class Character implements Combat, java.io.Serializable  {
     static final int FREEZE_DURATION_IN_TURNS = 2;
     static final int CONTAMINATE_FLAT_DAMAGE_PER_TURN = 1;
     static final int CONTAMINATE_DURATION_IN_TURNS = 2;
+
+    // From events
+    static final int ROLLED_ANKLE_FLAT_DEXTERITY_REDUCTION = 3;
+    static final int ROLLED_ANKLE_DURATION_IN_TURNS = 30;
 
     // From abilities
     static final int SHIELD_BASH_FLAT_DEFENCE_REDUCTION = 3;
@@ -169,6 +179,8 @@ public class Character implements Combat, java.io.Serializable  {
     public StatusEffect singe = new StatusEffect("Singe", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, SINGE_FLAT_DAMAGE_PER_TURN, SINGE_DURATION_IN_TURNS);
     public StatusEffect freeze = new StatusEffect("Freeze", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, FREEZE_FLAT_DAMAGE_PER_TURN, FREEZE_DURATION_IN_TURNS);
     public StatusEffect contaminate = new StatusEffect("Contaminate", StatusEffectType.FLAT_DAMAGE_PER_TURN, health, CONTAMINATE_FLAT_DAMAGE_PER_TURN, CONTAMINATE_DURATION_IN_TURNS);
+
+    public StatusEffect rolled_ankle = new StatusEffect("Rolled Ankle", StatusEffectType.FLAT_STAT_REDUCTION, dexterity, ROLLED_ANKLE_FLAT_DEXTERITY_REDUCTION, ROLLED_ANKLE_DURATION_IN_TURNS);
 
     // -- From Alchemy
     public StatusEffect menial_p = new StatusEffect("Menial Poison", StatusEffectType.PERCENT_OF_MAX_HEALTH_PER_TURN, health, MENIAL_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN, MENIAL_POISON_DURATION_IN_TURNS);
@@ -346,12 +358,12 @@ public class Character implements Combat, java.io.Serializable  {
      * Adds up to one level in calculate_level(), as the level itself counts too
      */
     protected void grow(int levels) {
-        for (Stat stat : List.of(attack, defence, strength, initiative, intelligence, dexterity, faith)) {
-            stat.increaseStatLevel(levels * STAT_PER_LEVEL);
-        }
+        for (Stat stat : stats_that_grow()) { stat.increaseStatLevel(levels * STAT_PER_LEVEL); }
         maxHealth.increaseStatLevel(levels * HEALTH_PER_LEVEL);
         restore_to_full_health();
     }
+
+    List<Stat> stats_that_grow() { return List.of(attack, defence, strength, initiative, intelligence, dexterity, faith); }
 
     public int calculate_level() {
         int total = 0;
@@ -404,6 +416,46 @@ public class Character implements Combat, java.io.Serializable  {
 
     public void burn_for_a_turn() { turns_left_on_fire -= 1; }
 
+    boolean has(Boon boon) { return boons.contains(boon); }
+
+    boolean has(Drawback drawback) { return drawbacks.contains(drawback); }
+
+    Set<Boon> getBoons() { return Collections.unmodifiableSet(boons); }
+
+    Set<Drawback> getDrawbacks() { return Collections.unmodifiableSet(drawbacks); }
+
+    void receive(Boon boon) { boons.add(boon); }
+
+    void receive(Drawback drawback) {
+        boolean is_new = drawbacks.add(drawback);
+        if (is_new && drawback == Drawback.FRAIL) { wither(); }
+    }
+
+    private void wither() {
+        maxHealth.decreaseStatLevel(percent_of_max_health(Drawback.FRAIL_MAX_HEALTH_REDUCTION_PERCENT));
+        if (has_more_than_full_health()) { restore_to_full_health(); }
+    }
+
+    int damage_from_fire(int usual_damage) {
+        if (has(Boon.FIREPROOF)) { return 0; }
+        return has(Drawback.BURNS_EASILY) ? usual_damage * Drawback.BURNS_EASILY_FIRE_DAMAGE_MULTIPLIER : usual_damage;
+    }
+
+    /**
+     * How much this much healing does for them. Always at least 1, unless there was none
+     */
+    int healing_received(int amount) {
+        if (!has(Drawback.SLOW_TO_HEAL) || amount <= 0) { return amount; }
+        return Math.max(1, (int) (amount * Drawback.SLOW_TO_HEAL_FRACTION_OF_HEALING));
+    }
+
+    /**
+     * Always at least 1
+     */
+    int percent_of_max_health(int percent) {
+        return Math.max(1, (int) Math.round(maxHealth.getStat_level() * percent / 100.0));
+    }
+
     /**
      * Their name in a message, coloured so it's easy to see who does something to whom
      */
@@ -448,7 +500,7 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     public void gainHealth(int amount) {
-        health.increaseStatLevel(amount);
+        health.increaseStatLevel(healing_received(amount));
         if (has_more_than_full_health()) { restore_to_full_health(); }
     }
 
@@ -483,7 +535,7 @@ public class Character implements Combat, java.io.Serializable  {
             add_status_effect(effect, tell);
         } else if ("health".equals(potion.getStat_affected())) {            // Health potions heal straight away
             gainHealth(potion.getAmount_affected());
-            tell.accept(shown_name() + " healed for " + potion.getAmount_affected() + " hp!");
+            tell.accept(shown_name() + " healed for " + healing_received(potion.getAmount_affected()) + " hp!");
         }
     }
 
@@ -592,6 +644,11 @@ public class Character implements Combat, java.io.Serializable  {
     public void add_status_effect(StatusEffect statusEffect) { add_status_effect(statusEffect, Message.RESULT::show); }
 
     private void add_status_effect(StatusEffect statusEffect, Consumer<String> tell) {
+        if (is_poison(statusEffect) && has(Boon.POISON_PROOF)) {
+            tell.accept(statusEffect.getName() + " does nothing to " + shown_name() + ".");
+            return;
+        }
+
         boolean already_affected = active_status_effects.put(statusEffect, statusEffect.getDuration_in_turns()) != null;
         if (already_affected) {
             tell.accept(shown_name() + "'s " + statusEffect.getName() + " will last longer.");
@@ -713,11 +770,13 @@ public class Character implements Combat, java.io.Serializable  {
                 + (eased ? ", eased by their faith." : "."));
     }
 
+    private static boolean is_poison(StatusEffect effect) { return effect.getType() == StatusEffectType.PERCENT_OF_MAX_HEALTH_PER_TURN; }
+
     /**
      * A share of their full health, so poison is as dangerous to the strong as to the weak. Always at least 1
      */
     int poison_damage_per_turn(StatusEffect poison) {
-        return Math.max(1, (int) Math.round(maxHealth.getStat_level() * poison.getAmount() / 100.0));
+        return percent_of_max_health(poison.getAmount());
     }
 
     /**

@@ -87,6 +87,145 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [ ] **Factions:** remember what you did to them, using the event log
 - [ ] **Economy:** start with one merchant whose prices depend on what's scarce (burn the cloth, and cloth costs more)
 
+## 7. Events and exploration
+Moving around is dull: half of what the player comes across is now an event with choices, but most of the rest only offers an item, and most items are worth avoiding, as only healing helps.
+
+**Events with choices**
+- [x] *Start with:* one way to describe any event (`Event`), and three events using it: the hole, the trapped hoard and the altar's bargain
+- [x] Every choice has a risk or a cost, and hints at it before the player decides. No choice is always the best
+- [x] Choices change the odds and hardly ever decide the outcome, and the details of an event vary, so knowing it isn't enough to beat it
+- [x] A high enough stat for the player's level adds an extra choice, which is hidden from everybody else. It can turn out well, or just differently, and isn't always better
+- [x] Low stats can add choices too, like robbing an altar
+- [x] What the player carries adds choices, like cloth to climb down into the hole, and a light finds more there
+- [x] Lasting injuries and boons, shown to the player (`c`, and in fights), like a rolled ankle or an altar's gift
+- [x] What happened is remembered in the event log
+- [ ] What happened in an event matters later in the run, like the god of a robbed altar holding a grudge
+- [x] The same event never happens twice in a row
+- [ ] More kinds of trap, boon and drawback, so events stay unpredictable
+- [x] Tests choose the event and the roll, and the sandbox has a scenario for picking any event
+
+**Ideas for events** (the first three are built)
+
+| Event | Choices | With the right stat |
+|---|---|---|
+| **A hole opens underfoot** | Jump clear, and risk rolling an ankle (less Dexterity for a while). Or drop in: take damage, but search the bottom | Dexterity: land safely and climb out with what's down there. Strength: catch the edge, unhurt |
+| **The trapped hoard:** great loot on a pressure plate | Leave it. Grab it, and be hurt. Or put something of equal value in its place | Intelligence: spot how the trap works, and turn it on the next enemy. Defence: take the blow on purpose |
+| **The altar's bargain** | Accept a boon with a drawback, like stronger attacks but healing does less. Offer an item for a smaller boon. Or refuse | Faith: ask for a different drawback. Low Faith: rob the altar, and be cursed |
+| **A wounded enemy begs for its life** | Kill it for its loot. Heal it, and use up a healing item. Or walk away | Intelligence: notice it is faking. Faith: it swears an oath, and returns to help in a later fight |
+| **A sealed door with something breathing behind it** | Leave it. Or open it, for a strong enemy guarding better loot | Strength: slam it open, and start with the enemy off balance. Initiative: slip in, take one thing and leave |
+| **A gambler with three cups** | Bet an item to win a better one. Or refuse | Dexterity: cheat, but be attacked if caught. Intelligence: see that the game is rigged |
+| **A fountain of strange water** | Drink, for a random effect. Fill a vial, to throw or use later. Or leave it | Intelligence: know what it does first. Faith: bless it, so it heals |
+| **A body holding something tight** | Take it, and risk disease. Search carefully, which takes a few turns. Or bury it | Faith: burying it earns a blessing. Low Faith: it may rise |
+
+**Weaknesses from very low stats**
+
+A stat of 2 or less comes with its own drawback, for as long as it stays that low. Stats start at 3 or more, so this only happens when something lowers them. Effects that wear off count too, like a rolled ankle or a potion, so the weakness ends when they do.
+
+- [ ] *Start with:* Strength (melee attacks get a minus to their damage roll) and Dexterity (a small chance to fail a trap instantly, before getting to choose)
+- [ ] One for every other stat. Ideas, none decided yet:
+  - [ ] Attack: a miss can leave the player off balance
+  - [ ] Defence: critical hits against them are likelier
+  - [ ] Initiative: enemies always get the first move
+  - [ ] Intelligence: they can misread what an enemy is about to do, and see the wrong move
+  - [ ] Faith: altars offer worse bargains, and poison is never eased
+- [ ] The player is told when a stat drops low enough and when it recovers, and the character screen (`c`) shows the weakness
+- [ ] Altar bargains that lower a stat for good, by an amount the player is told. The danger is what happens if that stat ever drops to 2, now or later
+- [ ] The altar warns the player if a bargain would take a stat that low straight away
+- [ ] Enemies get the same weaknesses, so potions and abilities that lower stats are worth using on them
+
+**Items worth finding**
+- [ ] Fewer items lying around, and each one has a use: healing, crafting, throwing, trading or an extra choice in an event
+- [ ] Remove or merge the items that do nothing, or give them a use
+- [ ] Valuables can be spent: offered at altars, bet, traded, or left in place of loot
+
+**Crafting**
+
+Common loot should be worth picking up because of what it can become. Potions are the only thing the player can really make now: cloth and vials can be cut into rags, strands and glass shards, but nothing uses those.
+
+- [ ] *Start with:* combining two items to make a new one, and a few recipes that use the rags, strands and glass shards there already are
+- [ ] Recipes ask for a kind of item (something sharp, cloth, wood, metal), not a name, so whatever the player finds can work. Uses the materials from step 2
+- [ ] New common items to craft with, like wood, nails, string, wire and leather. Only add one if several recipes use it
+- [ ] New items worth making: weapons, armour, light sources, traps, things to throw, and tools for events
+- [ ] What it's made from changes the result, like a better blade or cloth soaked in oil
+- [ ] Breaking down weapons, armour and other loot for their materials
+- [ ] Players find recipes by trying things, and a failed attempt gives a hint. Books in the library could teach some
+- [ ] Intelligence or Dexterity gives a chance of making something better than usual
+- [ ] A list of what the player has learned to make, and what they are missing
+
+**Ideas for things to make** (none decided yet)
+
+| Made from | Result |
+|---|---|
+| Cloth or strands, tied together | Rope, to climb with in events |
+| Wood, cloth and oil | A torch that burns for longer |
+| Vial, oil and a rag | A fire bomb to throw |
+| Glass shards and cloth | A crude knife, or shards to scatter so enemies bleed when they step on them |
+| Rags and sage | A better bandage |
+| Something sharp, wood and string | A spear, or an arrow trap for a doorway |
+| Metal and a hammer | Patches that improve armour |
+
+**Light sources**
+
+Carrying a light should be a decision: it helps the player see, but also helps things see them.
+
+- [ ] *Start with:* an equipment slot for a light source, like a torch or candlestick. Only a lit one in that slot counts, and it can be lit and put out there
+- [ ] Events use it instead of anything lit in the inventory, as searching the bottom of a hole does now, and hint that light would help
+- [ ] It lights up more of any room, so the player sees further through fog of war. Some lights could reach further than others
+- [ ] Enemies afraid of fire keep their distance
+- [ ] Other enemies notice the player from further away, and come looking
+- [ ] Traps look like any other event on the map now. Light gives a better chance to spot one and tell it apart before stepping on it
+- [ ] Lights burn out (see "Torches burn out" in step 3), so the player has to choose when to use them
+- [ ] *To decide:* whether holding a light takes up the off-hand, so it can't be used with a shield
+
+**A dungeon players can find their way around** (before the new rooms, as they all depend on it)
+
+Every door leads to the south door of the next room now, even when going back, so there is no layout to remember.
+
+- [ ] *Start with:* doors that connect. Leaving by the east door leads to the west door of the next room, and going back leads to the door the player left by
+- [ ] Each room has a place on a grid when the dungeon is made, so rooms never overlap and directions always add up
+- [ ] Any type of room can have its doors on any side. A hallway or river turns to fit, so entering a hallway from the west means walking east
+- [ ] The room says which way the player came in, and its doors are always in the same place
+- [ ] Tests walk through every door of a dungeon and back, and end up where they started
+- [ ] Rooms with more than one way on, so there is a route to choose and dead ends worth finding
+- [ ] A map that fills in as the player explores, with notes on what they left behind. Perhaps an item they have to find, or one the library reveals
+
+**Rooms worth exploring**
+
+**Every room should leave the player with something that helps them keep up** with later enemies and events: a level, better loot, a boon or knowledge. What it is, and what it costs, differs from room to room.
+
+- [ ] *Start with:* one way to describe a type of room: its layout, its own events, how likely each kind of loot and enemy is, and any rule that applies to everybody in it. Then the shrine and the crypt, as both mostly use events that already work
+- [ ] The dungeon picks from all the room types, with some rarer or only found deeper, instead of the same pattern every run
+- [ ] Check that players who explore keep up with the enemies, and that players who rush fall behind
+- [ ] Hints about what's on a tile before stepping on it, so choosing a path is a decision
+
+**Types of room**
+- [ ] **Shrine:** the only place with altars, instead of finding them anywhere. Faith decides which boons, drawbacks and scripture they offer. Joins the old altars and the altar's bargain together
+- [ ] **Crypt:** graves and sarcophagi to open, or leave alone. Each may hold loot, or raise a skeleton
+- [ ] **Library:** books that may reveal the dungeon's secrets, depending on Intelligence: what a later room holds, how a trap works, a recipe, or where a hidden wall is. Paper burns, so fire is a real danger here
+- [ ] **Flooded room:** halves everybody's Dexterity while they are in it, enemies too. Loot that can soak is soaked, so it won't burn until it dries, and fire goes out
+- [ ] **Goblin den:** a chance of several goblins at once, and a hoard worth the risk. They fight one at a time to start with, and the next joins when one falls
+- [ ] **Merchant:** buys and sells, which gives valuables a use. The first piece of the economy in step 6
+- [ ] **Arena:** a circular room with an elite enemy who attacks everybody, other enemies as well as the player
+  - [ ] Enemies can fight each other on the map, so the player can lure others to it, watch, or finish off the winner
+  - [ ] *To decide:* how the player gets involved. Ideas: slip past while it is busy, throw things from the edge, bring it a victim, or challenge it for a better reward
+- [ ] **Bosses instead of the Sphinx:** a set of known characters, each with its own mechanics, traits and behaviour, so players can learn how one fights and prepare for it in later runs. Which boss appears, and in which of certain rooms, changes each run
+
+**Crossing water**
+
+A way over a river without using the bridge, or facing whatever guards it.
+
+- [ ] *Start with:* a player with at least 8 Dexterity can try to cross the river from any tile next to it. It can still fail, and more Dexterity makes that less likely. Anybody else has to use the bridge
+- [ ] If they fail, the current carries them some way along the river and throws them out on the side they came from, slightly hurt
+- [ ] Everything they carry and wear is soaked, if it can be. Lit things go out, and so does the player if they were on fire or covered in oil
+- [ ] Each river has a current in a random direction, along the river: left or right, or up or down once rooms can turn. The player can see which way it flows
+- [ ] Things thrown into the river are carried the same way, instead of disappearing
+- [ ] Soaked things dry out (see "Wet things dry out" in step 3), and being soaked matters: wet clothes are heavier, and wet cloth or paper can't burn
+
+**Hidden walls**
+- [ ] Many types of room can have one, with loot from its own table behind it
+- [ ] Its colour is very slightly different from the other walls. The higher the player's Faith, the clearer the difference
+- [ ] Rooms need visible walls first, as only the floor tiles are drawn now. The colours need a terminal that can show close shades, and another small clue for anybody who can't tell them apart
+
 ---
 # Keeping it a roguelike
 
@@ -124,6 +263,7 @@ The player should be able to follow every event as it happens, and tell what kin
 - [ ] **A sandbox to test things by hand:** start the game in a scenario set up in code, instead of playing through random rooms to reach the thing being tested. Kept apart from the real game and its save
   - [x] *Start with:* throwing (run `Sandbox`, next to the tests). A single room with an enemy in the middle, no fog of war, and a player carrying all kinds of throwable items
   - [x] Choose a scenario from a list when starting, and restart it quickly
+  - [x] A scenario for each type of room (ordinary, hallway, river), with doors that never open. Add one for each new type
   - [x] The same thing happens every time, as it always uses the same seed (`Dice.use_seed`, which "A seed for each run" above can use too)
   - [ ] Add a scenario along with each new feature, like fire, fights and enemies that move
 
@@ -147,6 +287,8 @@ The player should be able to follow every event as it happens, and tell what kin
 - [x] Status effects stood still between fights, so poison waited for the next one
 - [x] Tests couldn't choose what the dice rolled, so they could only count how often something happened
 - [ ] Some enemy names have a stray space, as in "Fox , Knight of Solace Harbor", and "throws a punch !" does too
-- [ ] The boss room isn't built yet, and the player can't move in it
-- [ ] The Sphinx encounter isn't built yet, and the bridge gives a new encounter every time
+- [ ] The boss room isn't built yet, and the player can't move in it. They can't reach it either, as it comes one after the last room
+- [x] The south door of a river room was drawn, but didn't work, so the player couldn't go back
+- [x] The bridge gave a new encounter every time the player stepped on it, so loot and events there never ran out
+- [ ] The Sphinx was never built, and bosses will replace it (step 7)
 - [x] Debug text still showed after crafting

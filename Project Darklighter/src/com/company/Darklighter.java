@@ -16,11 +16,14 @@ public class Darklighter  implements java.io.Serializable{
     public static int enemies_killed = 0;
     public static int rooms_encountered = 0;
     public static Encounter encounter = new Encounter();
+    private static final Dice dice = new Dice();
+    static boolean doors_open = true;                             // The sandbox locks them, as there is nowhere to go
+    static final double CHANCE_THAT_EVENT_HAS_CHOICES = 0.5;       // Otherwise the player finds something
     public static int room_number = 1;
     public static Dungeon dungeon = null;
     public static EventLog event_log = new EventLog();
     public static IntConsumer pauser = Darklighter::sleep;        // Tests replace this, so they don't have to wait
-    static Map<String, Runnable> extra_commands = Map.of();       // The real game has none, see Sandbox
+    static Map<String, Runnable> extra_commands = Map.of();       // Used instead of the usual ones. The real game has none, see Sandbox
 
     /**
      * Run the main menu
@@ -87,6 +90,7 @@ public class Darklighter  implements java.io.Serializable{
      * Puts a new player in the first room of a new dungeon, nothing carries over from the last run
      */
     static void start_run(String player_name) {
+        doors_open = true;
         room_number = 1;
         enemies_killed = 0;
         rooms_encountered = 1;
@@ -174,6 +178,10 @@ public class Darklighter  implements java.io.Serializable{
             show_map();
 
             String choice = IO.standard_turn();
+            if (extra_commands.containsKey(choice)) {
+                extra_commands.get(choice).run();
+                continue;
+            }
 
             switch (choice) {
                 case "w":
@@ -207,6 +215,10 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     System.out.println("\n\n");
                     break;
+                case "c":
+                    IO.show_character(player);                              // Stats, equipment and what affects them
+                    IO.enter_continue();
+                    break;
                 case "p":
                     IO.pick_up_items();                                     // Pick up items on this tile
                     IO.enter_continue();
@@ -220,10 +232,6 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     break;
                 default:
-                    if (extra_commands.containsKey(choice)) {
-                        extra_commands.get(choice).run();
-                        break;
-                    }
                     System.out.println("Invalid command.");
                     IO.enter_continue();
                     break;
@@ -367,16 +375,26 @@ public class Darklighter  implements java.io.Serializable{
      */
     static void enemy_defeated(Enemy enemy) {
         enemies_killed += 1;
+        player.feed_on_death();
         player.add_xp(enemy.getXpReward());
     }
 
     /**
-     * Creates a random encounter. Enemies are not one of them, see Room.spawn_enemies
+     * Creates a random encounter, which is either an event with choices or something to find. Enemies are not one of them, see Room.spawn_enemies
      * @throws IOException
      * @throws InterruptedException
      */
     public static void create_encounter() throws IOException, InterruptedException {
+        if (dice.happens(Gamble.EVENT_HAS_CHOICES, CHANCE_THAT_EVENT_HAS_CHOICES)) {
+            dungeon.next_event().happen();
+        } else {
+            find_something();
+            pause(1500);
+        }
+        player.complete_encounter();
+    }
 
+    private static void find_something() throws IOException, InterruptedException {
         // What type of encounter?
             // Loot
             // Quest?
@@ -404,8 +422,6 @@ public class Darklighter  implements java.io.Serializable{
                 IO.pickup_event(encounter.generate_valuable_item());
                 break;
         }
-        player.complete_encounter();
-        pause(1500);
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.company;
 
 import java.util.Arrays;
+import java.util.List;
 
 public class Item implements java.io.Serializable, Cloneable {
 
@@ -132,6 +133,14 @@ public class Item implements java.io.Serializable, Cloneable {
      * Does it break when it is thrown and misses, so it is wasted? A flask of oil survives, so it can still burn there
      */
     public boolean breaks_on_the_ground() { return false; }
+
+    /**
+     * Soft enough to tie, and dry enough to have been burnable. Food soaks things up too, but doesn't burn
+     */
+    public boolean is_cloth() {
+        List<ItemType> types = Arrays.asList(itemType);
+        return types.contains(ItemType.ABSORBS) && types.contains(ItemType.FUEL);
+    }
 
     public boolean is_oil() { return name.equalsIgnoreCase("oil"); }
 

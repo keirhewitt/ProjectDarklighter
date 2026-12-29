@@ -627,6 +627,8 @@ public class Fight {
 
         int harder_to_hit = defender.getDexterity().getStat_level() - attacker.getAttack().getStat_level();
         double chance = USUAL_MISS_CHANCE + harder_to_hit * MISS_CHANCE_PER_POINT;
+        if (attacker.has(Boon.STEADY_HAND)) { chance -= Boon.STEADY_HAND_FLAT_MISS_CHANCE_REDUCTION; }
+        if (defender.has(Drawback.EASY_TO_HIT)) { chance -= Drawback.EASY_TO_HIT_FLAT_MISS_CHANCE_REDUCTION; }
         return Math.max(LOWEST_MISS_CHANCE, Math.min(HIGHEST_MISS_CHANCE, chance));
     }
 

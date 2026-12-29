@@ -65,7 +65,7 @@ class EnemyTest extends GameTest {
 
     @Test
     void an_enemy_next_to_the_player_is_shown_on_the_map() {
-        String enemy_symbol = StyleHelper.PURPLE + "E" + StyleHelper.RESET;
+        String enemy_symbol = StyleHelper.PURPLE + rat().map_symbol() + StyleHelper.RESET;
         place(rat(), players_tile().north());
 
         room.print_grid();
@@ -75,7 +75,7 @@ class EnemyTest extends GameTest {
 
     @Test
     void an_enemy_too_far_away_to_see_is_not_shown_on_the_map() {
-        String enemy_symbol = StyleHelper.PURPLE + "E" + StyleHelper.RESET;
+        String enemy_symbol = StyleHelper.PURPLE + rat().map_symbol() + StyleHelper.RESET;
         place(rat(), players_tile().north().north());
 
         room.print_grid();

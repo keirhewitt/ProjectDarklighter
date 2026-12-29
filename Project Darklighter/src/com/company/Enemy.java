@@ -38,6 +38,11 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
     private Integer tile_to_search = null;              // Where it thinks the player might be, see Room.search_for_player
     private ArrayList<Ability> possible_attacks=new ArrayList<>();
 
+    /**
+     * The first letter of their name, which says nothing about their race. Some names start with a quote mark
+     */
+    String map_symbol() { return getName().replaceAll("[^\\p{L}]", "").substring(0, 1).toUpperCase(); }
+
     boolean is_hunting() { return hunting; }
 
     void set_hunting(boolean hunting) { this.hunting = hunting; }

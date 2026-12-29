@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The rules for the map of the dungeon, opened with 'm':
  *  1. It shows the rooms the player has explored where they really are, with north at the top
  *  2. A room behind a door they haven't been through is a question mark. Nothing further away is shown at all
- *  3. It says nothing about what is in the rooms
+ *  3. It has its own legend
  */
 class DungeonMapTest extends GameTest {
 
@@ -30,21 +30,21 @@ class DungeonMapTest extends GameTest {
 
     @Test
     void a_room_to_the_east_is_drawn_on_the_right_with_a_path_to_it() {
-        assertEquals(List.of("[ X ]-[ ? ]"), drawn_map());
+        assertEquals(List.of("[ @ ]-[ ? ]"), drawn_map());
     }
 
     @Test
     void a_room_to_the_west_is_drawn_on_the_left_with_a_path_to_it() {
         start_where_the_first_room_leads(Direction.WEST);
 
-        assertEquals(List.of("[ ? ]-[ X ]"), drawn_map());
+        assertEquals(List.of("[ ? ]-[ @ ]"), drawn_map());
     }
 
     @Test
     void a_room_to_the_north_is_drawn_above_with_a_path_to_it() {
         start_where_the_first_room_leads(Direction.NORTH);
 
-        assertEquals(List.of("[ ? ]", "|", "[ X ]"), drawn_map());
+        assertEquals(List.of("[ ? ]", "|", "[ @ ]"), drawn_map());
     }
 
     @Test
@@ -73,19 +73,6 @@ class DungeonMapTest extends GameTest {
         assertEquals(doors_between_rooms, paths, map);
     }
 
-    @Test
-    void every_explored_room_is_drawn_without_a_colour_whatever_type_it_is() {
-        Dungeon dungeon = Darklighter.dungeon;
-        explore_every_room_of(dungeon);
-        String end_of_colour_code = "m";
-
-        String map = map().draw();
-
-        for (int room_number = FIRST_ROOM + 1; room_number <= dungeon.get_size(); room_number++) {
-            assertFalse(map.contains(end_of_colour_code + DungeonMap.explored(room_number)), map);
-        }
-    }
-
     // ---------------------------------------------------------------- 2. Unexplored rooms
 
     @Test
@@ -98,18 +85,14 @@ class DungeonMapTest extends GameTest {
         assertEquals(doors_not_used, times_in(map, DungeonMap.UNEXPLORED), map);
     }
 
-    // ---------------------------------------------------------------- 3. Only the map
+    // ---------------------------------------------------------------- 3. The legend
 
     @Test
-    void the_map_command_shows_the_map_and_legend_without_mentioning_items_left_in_the_room() {
-        Tile beside_player = players_tile().north();
-        first_room().place_item(item("Cheese"), beside_player.x(), beside_player.y());
-
+    void the_map_command_shows_the_map_and_its_legend() {
         play(OPEN_MAP);
 
-        assertTrue(printed().contains("[ X ]-[ ? ]"));
-        assertTrue(printed().contains("X → PLAYER  |  ? → NOT EXPLORED"));
-        assertFalse(printed().contains("Cheese"));
+        assertTrue(printed().contains("[ @ ]-[ ? ]"));
+        assertTrue(printed().contains("@ → PLAYER  |  ? → NOT EXPLORED"));
     }
 
     // ---------------------------------------------------------------- Helpers

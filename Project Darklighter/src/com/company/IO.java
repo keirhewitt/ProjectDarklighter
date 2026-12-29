@@ -124,7 +124,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println();
         Darklighter.pause(2500);
         IO.enter_continue();
-        System.out.println("The yellow '" +StyleHelper.YELLOW +"X"+StyleHelper.RESET +"' is YOU.");
+        System.out.println("The yellow '" +StyleHelper.YELLOW +Room.PLAYER_SYMBOL+StyleHelper.RESET +"' is YOU.");
         Darklighter.pause(2500);
         System.out.println();
         System.out.println("Each '"+StyleHelper.BLUE +Room.FREE_TILE_SYMBOL+StyleHelper.RESET +"' on the grid represents a free tile");
@@ -132,13 +132,13 @@ public final class IO  implements java.io.Serializable{
         Darklighter.pause(2500);
         IO.enter_continue();
         System.out.println();
-        System.out.println("Each '"+StyleHelper.BLUE +"1"+StyleHelper.RESET +"' on the grid represents an encounter");
+        System.out.println("Each '"+StyleHelper.BLUE +Room.ENCOUNTER_SYMBOL+StyleHelper.RESET +"' on the grid represents an encounter");
         Darklighter.pause(2500);
         System.out.println();
         System.out.println("This could be loot, an altar or a battle - you will only know once you move to the tile");
         System.out.println();
         IO.enter_continue();
-        System.out.println("Each '"+StyleHelper.BLUE +"2"+StyleHelper.RESET +"' on the grid represents a door");
+        System.out.println("Each '"+StyleHelper.BLUE +Room.DOOR_SYMBOL+StyleHelper.RESET +"' on the grid represents a door");
         System.out.println();
         Darklighter.pause(2500);
         System.out.println("This will prompt you to go into the next room, leaving this one to come back to - if you wish.");
@@ -303,7 +303,7 @@ public final class IO  implements java.io.Serializable{
     }
 
     /**
-     * This will be called when a player is on a '2' tile. They stay in this room unless they answer 'y'
+     * This will be called when a player is on a door. They stay in this room unless they answer 'y'
      */
     static void at_door(Direction door) {
         int leads_to = Darklighter.player.getCurrent_room().room_through(door);
@@ -408,32 +408,32 @@ public final class IO  implements java.io.Serializable{
      * Prints controls to player
      *
      */
+    /**
+     * The only place that lists the controls, so any new command on the map needs a line here
+     */
     public static void print_help() {
-
-        System.out.println("--Movement:");
-        System.out.println("    "+StyleHelper.YELLOW+"'w' - move North"+StyleHelper.RESET);
-        System.out.println("    "+StyleHelper.YELLOW+"'d' - move East"+StyleHelper.RESET);
-        System.out.println("    "+StyleHelper.YELLOW+"'s' - move South"+StyleHelper.RESET);
-        System.out.println("    "+StyleHelper.YELLOW+"'a' - move West"+StyleHelper.RESET);
-        System.out.println("--Quit: ");
-        System.out.println(StyleHelper.YELLOW+"    'q'"+StyleHelper.RESET);
-        System.out.println("--Examine: ");
-        System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
+        System.out.println();
+        System.out.println("Controls:");
+        print_control("w", "Move north");
+        print_control("a", "Move west");
+        print_control("s", "Move south");
+        print_control("d", "Move east");
+        print_control("z", "Wait for a turn");
+        print_control("p", "Pick up items here");
+        print_control("i", "Inventory");
+        print_control("c", "Character (stats, equipment and what affects you)");
+        print_control("m", "Map of the rooms you have explored");
+        print_control("e", "Examine the room and its doors");
+        print_control("f", "Brew (alchemy)");
+        print_control("q", "Quit, after choosing whether to save");
+        System.out.println();
         System.out.println("Light:");
         System.out.println("    Tiles in the light are bright. " + StyleHelper.style("Grey ones are in the dark, but close enough to see", StyleHelper.GREY));
-        System.out.println("Inventory:");
-        System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
-        System.out.println("Character (stats, equipment and what affects you):");
-        System.out.println(StyleHelper.YELLOW+"    'c'"+StyleHelper.RESET);
-        System.out.println("Map of the rooms you have explored:");
-        System.out.println(StyleHelper.YELLOW+"    'm'"+StyleHelper.RESET);
-        System.out.println("Wait for a turn:");
-        System.out.println(StyleHelper.YELLOW+"    'z'"+StyleHelper.RESET);
-        System.out.println("Pick up:");
-        System.out.println(StyleHelper.YELLOW+"    'p'"+StyleHelper.RESET);
-        System.out.println("Alchemy:");
-        System.out.println(StyleHelper.YELLOW+"    'f'"+StyleHelper.RESET);
+        System.out.println();
+    }
 
+    private static void print_control(String key, String what_it_does) {
+        System.out.println("    " + StyleHelper.style(key, StyleHelper.YELLOW) + " - " + what_it_does);
     }
 
     /**
@@ -798,7 +798,11 @@ public final class IO  implements java.io.Serializable{
 
     static void show_dungeon_map(Dungeon dungeon, int players_room) {
         System.out.println("\n" + new DungeonMap(dungeon, players_room).draw());
-        System.out.println("\n    X → PLAYER  |  ? → NOT EXPLORED\n");
+        int columns = 2;
+        List<String> legend = Legend.in_columns(columns,
+                Legend.entry(Room.PLAYER_SYMBOL, "PLAYER"),
+                Legend.entry(DungeonMap.UNEXPLORED_SYMBOL, "NOT EXPLORED"));
+        System.out.println("\n    " + String.join("\n    ", legend) + "\n");
     }
 
     /**

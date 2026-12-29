@@ -190,7 +190,7 @@ class LightTest extends GameTest {
         room.place_enemy(rat(), beside_player.x(), beside_player.y());
 
         assertTrue(is_grey(beside_player));
-        assertTrue(map_of(beside_player).contains(StyleHelper.PURPLE + "E"));
+        assertTrue(map_of(beside_player).contains(StyleHelper.PURPLE + rat().map_symbol()));
     }
 
     @Test

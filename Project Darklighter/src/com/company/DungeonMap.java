@@ -14,8 +14,9 @@ import java.util.stream.IntStream;
  */
 class DungeonMap {
 
-    static final String UNEXPLORED = "[ ? ]";
-    static final String PLAYER_HERE = "[ X ]";
+    static final String UNEXPLORED_SYMBOL = "?";
+    static final String UNEXPLORED = "[ " + UNEXPLORED_SYMBOL + " ]";
+    static final String PLAYER_HERE = "[ " + Room.PLAYER_SYMBOL + " ]";
     private static final String NOTHING_HERE = "     ";
     private static final String PATH_EAST = "-";                 // Short, so that even the widest dungeons fit in a terminal
     private static final String NO_PATH_EAST = " ";

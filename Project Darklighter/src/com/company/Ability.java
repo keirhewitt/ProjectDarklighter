@@ -75,7 +75,19 @@ public class Ability implements java.io.Serializable {
 
     public StatusEffect getStatusEffect() { return statusEffect; }
 
-    public boolean uses_weapon() { return own_damage == null; }
+    /**
+     * Some attacks that don't strike with the weapon still do its damage, like a spinning kick
+     */
+    public boolean rolls_weapon_damage() { return own_damage == null; }
+
+    /**
+     * @return - the weapon's name, or the attack's if the weapon isn't what hits them, like "a spinning kick"
+     */
+    public String what_it_hits_with(String weapon_name) {
+        return strikes_with_weapon() ? weapon_name : "a " + name.toLowerCase();
+    }
+
+    private boolean strikes_with_weapon() { return weapon; }
 
     public DamageDice getOwn_damage() { return own_damage; }
 

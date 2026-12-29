@@ -3,6 +3,7 @@ package com.company;
 public class RoomRiver extends Room {
 
     private String[][] alt_tiles = new String[7][7];
+    private boolean bridge_encounter_completed = false;
     /**
      * 0,0     0,1     0,2     0,3     0,4     0,5     0,6
      * < >     < >     < >     |__|    < >     < >     < >
@@ -34,9 +35,9 @@ public class RoomRiver extends Room {
     }
 
     public int check_tile(int x, int y) {
-        if (x==3 && y==3) {
-            return 3;
-        } else if (x==0 && y==3) {
+        if (is_bridge(x, y)) {
+            return bridge_encounter_completed ? 0 : 3;
+        } else if ((x==0 || x==6) && y==3) {
             return 2;
         }
         return 0;
@@ -44,12 +45,22 @@ public class RoomRiver extends Room {
 
     @Override
     public boolean is_encounter(int x, int y) {
-        if (check_tile(x, y) == 3) {
-            System.out.println("Sphinx event");
-            return true;
-        }
-        return false;
+        return check_tile(x, y) == 3;
     }
+
+    /**
+     * The only one in the room is on the bridge, and it only happens once
+     */
+    @Override
+    public void encounter_completed(int x, int y) {
+        super.encounter_completed(x, y);
+        if (is_bridge(x, y)) {
+            bridge_encounter_completed = true;
+            alt_tiles[x][y] = "0";
+        }
+    }
+
+    private static boolean is_bridge(int x, int y) { return x == 3 && y == 3; }
 
     @Override
     public boolean check_north() {
@@ -85,7 +96,7 @@ public class RoomRiver extends Room {
     }
 
     private boolean can_leave_bridge() {
-        boolean on_bridge = player.getCurrent_pos_x() == 3 && player.getCurrent_pos_y() == 3;
+        boolean on_bridge = is_bridge(player.getCurrent_pos_x(), player.getCurrent_pos_y());
         return can_move(!on_bridge, "is on a bridge, with a flowing river on either side!");
     }
 
@@ -116,12 +127,7 @@ public class RoomRiver extends Room {
      * Anything landing in the river is swept away, unless it lands on the bridge
      */
     @Override
-    public boolean place_item(Item item, int x, int y) {
-        if (x == 3 && y != 3) {
-            return false;
-        }
-        return super.place_item(item, x, y);
-    }
+    protected boolean sweeps_away_items_at(int x, int y) { return x == 3 && y != 3; }
 
     @Override
     protected String controls_line() {
@@ -129,10 +135,15 @@ public class RoomRiver extends Room {
     }
 
     @Override
+    protected boolean is_visible(int x, int y) { return true; }
+
+    @Override
     protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("< "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" > ");
-        } else if (x == 3 && y == 3) {
+        } else if (!is_visible(x, y)) {
+            System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
+        } else if (is_bridge(x, y)) {
             System.out.print("| " + tile_symbol(x, y, alt_tiles[x][y]) + item_mark(x, y, alt_tiles[x][y]) + "| ");
         } else {
             System.out.print("< " + tile_symbol(x, y, alt_tiles[x][y]) + item_mark(x, y, alt_tiles[x][y]) + "> ");

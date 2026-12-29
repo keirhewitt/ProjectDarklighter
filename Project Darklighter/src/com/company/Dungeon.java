@@ -2,6 +2,7 @@ package com.company;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Dungeon will hold all of the rooms and determine which type of Room will be generated
@@ -22,6 +23,7 @@ public class Dungeon implements Serializable {
     private Dice d1 = new Dice();
     private Player player = null;
     private int size;
+    private Class<? extends Event> last_event = null;       // So the same one never happens twice in a row
 
     public Dungeon(Player player) {
         this.player = player;
@@ -86,6 +88,38 @@ public class Dungeon implements Serializable {
 
     public void create_large_dungeon() {
         dungeon_creation(20);
+    }
+
+    /**
+     * A random event that can happen to the player now
+     */
+    Event next_event() {
+        List<Event> events = new ArrayList<>(List.of(new Hole(player), new TrappedHoard(player), new AltarsBargain(player)));
+        events.removeIf(event -> event.getClass() == last_event || !event.can_happen());
+        Event next = events.get(d1.manualDiceRoll(events.size()) - 1);
+        last_event = next.getClass();
+        return next;
+    }
+
+    /**
+     * Nothing happens in a room until the player has been there
+     */
+    void rooms_the_player_left_take_a_turn() {
+        for (Room room : dungeon) {
+            if (room.has_visited() && room != player.getCurrent_room()) { room.take_turn_without_player(); }
+        }
+    }
+
+    /**
+     * Tells the player who died in rooms they have left, and rewards them for it
+     */
+    void reward_deaths_in_rooms_the_player_left() {
+        for (int room_number = 1; room_number <= dungeon.size(); room_number++) {
+            for (Enemy enemy : get_room(room_number).take_unrewarded_deaths()) {
+                player.getCurrent_room().add_news(enemy.shown_name() + " died in room " + room_number + "!");
+                Darklighter.enemy_defeated(enemy);
+            }
+        }
     }
 
     public Room get_room(int room_num) {

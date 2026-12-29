@@ -16,11 +16,14 @@ public class Darklighter  implements java.io.Serializable{
     public static int enemies_killed = 0;
     public static int rooms_encountered = 0;
     public static Encounter encounter = new Encounter();
+    private static final Dice dice = new Dice();
+    static boolean doors_open = true;                             // The sandbox locks them, as there is nowhere to go
+    static final double CHANCE_THAT_EVENT_HAS_CHOICES = 0.5;       // Otherwise the player finds something
     public static int room_number = 1;
     public static Dungeon dungeon = null;
     public static EventLog event_log = new EventLog();
     public static IntConsumer pauser = Darklighter::sleep;        // Tests replace this, so they don't have to wait
-    static Map<String, Runnable> extra_commands = Map.of();       // The real game has none, see Sandbox
+    static Map<String, Runnable> extra_commands = Map.of();       // Used instead of the usual ones. The real game has none, see Sandbox
 
     /**
      * Run the main menu
@@ -87,6 +90,7 @@ public class Darklighter  implements java.io.Serializable{
      * Puts a new player in the first room of a new dungeon, nothing carries over from the last run
      */
     static void start_run(String player_name) {
+        doors_open = true;
         room_number = 1;
         enemies_killed = 0;
         rooms_encountered = 1;
@@ -171,9 +175,13 @@ public class Darklighter  implements java.io.Serializable{
     static void take_turns_until_death() throws InterruptedException, IOException {
         while (!player.hasDied()) {
 
-            player.print_room_grid();
+            show_map();
 
             String choice = IO.standard_turn();
+            if (extra_commands.containsKey(choice)) {
+                extra_commands.get(choice).run();
+                continue;
+            }
 
             switch (choice) {
                 case "w":
@@ -207,6 +215,10 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     System.out.println("\n\n");
                     break;
+                case "c":
+                    IO.show_character(player);                              // Stats, equipment and what affects them
+                    IO.enter_continue();
+                    break;
                 case "p":
                     IO.pick_up_items();                                     // Pick up items on this tile
                     IO.enter_continue();
@@ -220,15 +232,19 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     break;
                 default:
-                    if (extra_commands.containsKey(choice)) {
-                        extra_commands.get(choice).run();
-                        break;
-                    }
                     System.out.println("Invalid command.");
                     IO.enter_continue();
                     break;
             }
         }
+    }
+
+    /**
+     * The player is free to move around again, so any fight or event is over and can't be interrupted by a reward
+     */
+    static void show_map() {
+        dungeon.reward_deaths_in_rooms_the_player_left();
+        player.print_room_grid();
     }
 
     /**
@@ -272,9 +288,12 @@ public class Darklighter  implements java.io.Serializable{
     private static void pass_turn() {
         event_log.next_turn();
         Room room = player.getCurrent_room();
+        room.status_effects_wear_off(player);
+        if (player.hasDied()) { return; }
         room.burn(player);                              // Before the tick, so only fire the player could see hurts them
         if (!player.hasDied()) {
             room.tick_and_move_enemies();
+            dungeon.rooms_the_player_left_take_a_turn();
         }
     }
 
@@ -294,8 +313,10 @@ public class Darklighter  implements java.io.Serializable{
         } else if (player.is_encounter()) {
             create_encounter();
         } else if (player.at_previous_door()) {
+            player.getCurrent_room().print_news();      // They may not see this map again
             IO.at_previous_door();
         } else if (player.at_next_door()) {
+            player.getCurrent_room().print_news();
             IO.at_next_door();
         }
     }
@@ -350,20 +371,30 @@ public class Darklighter  implements java.io.Serializable{
     }
 
     /**
-     * The player gets the credit however the enemy died, as only they start fires
+     * The player gets the credit however the enemy died, as only they start fires and throw potions
      */
     static void enemy_defeated(Enemy enemy) {
         enemies_killed += 1;
+        player.feed_on_death();
         player.add_xp(enemy.getXpReward());
     }
 
     /**
-     * Creates a random encounter. Enemies are not one of them, see Room.spawn_enemies
+     * Creates a random encounter, which is either an event with choices or something to find. Enemies are not one of them, see Room.spawn_enemies
      * @throws IOException
      * @throws InterruptedException
      */
     public static void create_encounter() throws IOException, InterruptedException {
+        if (dice.happens(Gamble.EVENT_HAS_CHOICES, CHANCE_THAT_EVENT_HAS_CHOICES)) {
+            dungeon.next_event().happen();
+        } else {
+            find_something();
+            pause(1500);
+        }
+        player.complete_encounter();
+    }
 
+    private static void find_something() throws IOException, InterruptedException {
         // What type of encounter?
             // Loot
             // Quest?
@@ -391,8 +422,6 @@ public class Darklighter  implements java.io.Serializable{
                 IO.pickup_event(encounter.generate_valuable_item());
                 break;
         }
-        player.complete_encounter();
-        pause(1500);
     }
 
     /**
@@ -405,13 +434,14 @@ public class Darklighter  implements java.io.Serializable{
         room.burn(player);
         if (!player.hasDied()) {
             room.tick();
+            dungeon.rooms_the_player_left_take_a_turn();
         }
         room.print_news();
     }
 
-    static void record_kill(Character killer, Character killed) {
+    static void record_kill(Character killer, Character killed, Ability final_attack) {
         event_log.record(killer.getName() + " killed " + killed.getName()
-                + " with " + killer.getEquipped_weapon().getName());
+                + " with " + final_attack.what_it_hits_with(killer.getEquipped_weapon().getName()));
     }
 
     /**

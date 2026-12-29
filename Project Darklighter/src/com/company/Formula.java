@@ -111,6 +111,15 @@ public class Formula extends Item {
     protected String colour() { return StyleHelper.VIOLET; }
 
     /**
+     * Potions splash over whoever they hit. Oils for weapons only do something when they are applied
+     */
+    @Override
+    public boolean shatters() { return stat_formula; }
+
+    @Override
+    public boolean breaks_on_the_ground() { return stat_formula; }
+
+    /**
      *
      * -- Getters and Setters
      *

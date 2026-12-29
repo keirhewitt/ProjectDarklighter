@@ -5,8 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.NoSuchElementException;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -137,14 +135,6 @@ class TurnTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
-
-    /**
-     * Enters these commands, and stops when the game asks for another
-     */
-    private void play(String... commands) {
-        type(commands);
-        assertThrows(NoSuchElementException.class, Darklighter::take_turns_until_death);
-    }
 
     private void stand_on(Tile tile) { player.set_current_position(tile.x(), tile.y()); }
 

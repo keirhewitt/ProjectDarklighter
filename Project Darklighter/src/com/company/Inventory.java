@@ -215,7 +215,7 @@ public class Inventory implements java.io.Serializable {
                     + the_item.shown_name()
                     + " to heal for "
                     + StyleHelper.GREEN
-                    + the_item.getHealingAmount()
+                    + Darklighter.player.healing_received(the_item.getHealingAmount())
                     + StyleHelper.RESET
                     + " hp");
         }

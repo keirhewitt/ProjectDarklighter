@@ -100,7 +100,7 @@ class SaveGameTest extends GameTest {
         int damage_per_turn = 2;
         int turns_left = 3;
         StatusEffect bleeding = new StatusEffect(
-                "Bleeding", StatusEffectType.MINUS_PROGRESSIVE, player.getHealth(), damage_per_turn, turns_left);
+                "Bleeding", StatusEffectType.FLAT_DAMAGE_PER_TURN, player.getHealth(), damage_per_turn, turns_left);
         player.getActive_status_effects().put(bleeding, turns_left);
         int health_before = health_of(player);
 
@@ -109,6 +109,17 @@ class SaveGameTest extends GameTest {
 
         assertEquals(health_before - damage_per_turn, health_of(player));
         assertTrue(player.getActive_status_effects().containsValue(turns_left - 1));
+    }
+
+    @Test
+    void boons_and_drawbacks_still_affect_the_player() throws Exception {
+        player.receive(Boon.FIREPROOF);
+        player.receive(Drawback.FRAIL);
+
+        restart_from_save();
+
+        assertTrue(player.has(Boon.FIREPROOF));
+        assertTrue(player.has(Drawback.FRAIL));
     }
 
     @Test

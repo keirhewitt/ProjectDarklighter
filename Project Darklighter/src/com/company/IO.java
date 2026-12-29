@@ -327,7 +327,9 @@ public final class IO  implements java.io.Serializable{
                 " |mt-2_;----.___|");
         System.out.println();
         System.out.println("You encounter a door... walk through it? (y/n) > ");
-        if (read_yes_no()) {
+        boolean walk_through = read_yes_no();
+        if (!Darklighter.doors_open) { return; }
+        if (walk_through) {
             Darklighter.next_room();
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " walks through the door.");
             System.out.println("\n\n\n\n\n\n\n");
@@ -359,7 +361,9 @@ public final class IO  implements java.io.Serializable{
                 "|_| ,'__________|_|");
         System.out.println();
         System.out.println("You walk back to the previous door, walk through it? (y/n) > ");
-        if (read_yes_no()) {
+        boolean walk_through = read_yes_no();
+        if (!Darklighter.doors_open) { return; }
+        if (walk_through) {
             Darklighter.previous_room();
             System.out.println("\n\n\n\n\n\n\n");
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " re-enters this room.");
@@ -420,6 +424,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
         System.out.println("Inventory:");
         System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
+        System.out.println("Character (stats, equipment and what affects you):");
+        System.out.println(StyleHelper.YELLOW+"    'c'"+StyleHelper.RESET);
         System.out.println("Wait for a turn:");
         System.out.println(StyleHelper.YELLOW+"    'z'"+StyleHelper.RESET);
         System.out.println("Pick up:");
@@ -789,6 +795,19 @@ public final class IO  implements java.io.Serializable{
         return String.join(" | ", equipped);
     }
 
+    /**
+     * Everything the player can know about themselves, except what they carry
+     */
+    static void show_character(Player player) {
+        System.out.println();
+        System.out.println(player);
+        System.out.println();
+        print_health_bar(player, player.getName(), StyleHelper.GREEN);
+        System.out.println("    " + player.xp_progress());
+        System.out.println("    " + equipment(player, true));
+        print_active_effects(player);
+    }
+
     private static void print_active_effects(Character character) {
         List<String> effects = new ArrayList<>();
         character.getActive_status_effects().forEach((effect, turns) -> effects.add(
@@ -800,6 +819,14 @@ public final class IO  implements java.io.Serializable{
         if (!effects.isEmpty()) {
             System.out.println("    Status effects: " + String.join(", ", effects));
         }
+        print_lasting_changes(character);
+    }
+
+    private static void print_lasting_changes(Character character) {
+        List<String> changes = new ArrayList<>();
+        for (Boon boon : character.getBoons()) { changes.add(StyleHelper.style(boon.effect, StyleHelper.GREEN)); }
+        for (Drawback drawback : character.getDrawbacks()) { changes.add(StyleHelper.style(drawback.effect, StyleHelper.RED)); }
+        if (!changes.isEmpty()) { System.out.println("    For good: " + String.join(", ", changes)); }
     }
 
     private static String turns_left(int turns) { return " (" + turns + (turns == 1 ? " turn" : " turns") + " left)"; }
@@ -962,41 +989,32 @@ public final class IO  implements java.io.Serializable{
     static int throw_range(Item item) { return item.getWeight() < 1 ? 3 : item.getWeight() < 3 ? 2 : 1; }
 
     /**
-     * Throws one of the item in a direction. It falls at the feet of the first enemy in the way
-     * What happened is shown under the map, next to where it landed
+     * Throws one of the item in a direction
      * @return - false if they cancel
      */
     private static boolean throw_item(Item item) {
-        System.out.print("Throw it which way? ('w','a','s','d'), " + CANCEL_HINT + " > ");
-        String direction = read_command();
-        while (!direction.matches("[wasd" + CANCEL + "]")) {
-            System.out.print("Please enter 'w','a','s' or 'd', " + CANCEL_HINT + " > ");
-            direction = read_command();
-        }
+        String direction = ask_direction_to_throw();
         if (direction.equals(CANCEL)) { return false; }
 
-        Player player = Darklighter.player;
-        Room room = player.getCurrent_room();
-        int move_x = direction.equals("w") ? -1 : direction.equals("s") ? 1 : 0;
-        int move_y = direction.equals("a") ? -1 : direction.equals("d") ? 1 : 0;
-
-        Item thrown = take_one(item);
-        int distance = room.throw_distance(player.getCurrent_pos_x(), player.getCurrent_pos_y(), move_x, move_y, throw_range(item));
-        int landed_x = player.getCurrent_pos_x() + move_x * distance;
-        int landed_y = player.getCurrent_pos_y() + move_y * distance;
-        boolean landed = room.place_item(thrown, landed_x, landed_y);
-        Enemy enemy = room.enemy_at(landed_x, landed_y);
-
-        if (!landed) {
-            room.add_news(item_label(thrown) + " splashes into the river and is swept away.");
-        } else if (distance == 0) {
-            room.add_news(item_label(thrown) + " hits the wall and falls at " + player.shown_name() + "'s feet.");
-        } else if (enemy != null) {
-            room.add_news(item_label(thrown) + " hits " + enemy.shown_name() + " and falls at their feet.");
-        } else {
-            room.add_news(item_label(thrown) + " lands " + distance + (distance == 1 ? " step" : " steps") + " away.");
-        }
+        new DistantThrow(Darklighter.player, take_one(item), direction).resolve();
         return true;
+    }
+
+    private static String ask_direction_to_throw() {
+        System.out.print("Throw it which way? ('w','a','s','d'), " + CANCEL_HINT + " > ");
+        return read_one_of("wasd" + CANCEL, "Please enter 'w','a','s' or 'd', " + CANCEL_HINT + " > ");
+    }
+
+    /**
+     * Keeps asking until the player enters one of these letters
+     */
+    private static String read_one_of(String letters, String ask_again) {
+        String answer = read_command();
+        while (!answer.matches("[" + letters + "]")) {
+            System.out.print(ask_again);
+            answer = read_command();
+        }
+        return answer;
     }
 
     /**
@@ -1250,14 +1268,7 @@ public final class IO  implements java.io.Serializable{
      * Keeps asking until the player enters 'y' or 'n'
      */
     private static boolean read_yes_no() {
-        String answer = read_command();
-
-        while (!answer.equals("y") && !answer.equals("n")) {
-            System.out.println();
-            System.out.print("Invalid input, please enter 'y' or 'n' > ");
-            answer = read_command();
-        }
-        return answer.equals("y");
+        return read_one_of("yn", System.lineSeparator() + "Invalid input, please enter 'y' or 'n' > ").equals("y");
     }
 
     public static void altar_event(Altar altar) throws InterruptedException {
@@ -1341,15 +1352,20 @@ public final class IO  implements java.io.Serializable{
 
         if (read_yes_no()) {
             System.out.println();
-            if (!Darklighter.player.add_to_inventory(item)) {
-                leave_on_ground(item);
-            }
+            take_or_leave(item);
             System.out.println();
         }
         else {
             Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " moves on from this item, leaving it to gather dust..");
             leave_on_ground(item);
         }
+    }
+
+    /**
+     * Leaves it on the ground if there is no room for it
+     */
+    static void take_or_leave(Item item) {
+        if (!Darklighter.player.add_to_inventory(item)) { leave_on_ground(item); }
     }
 
     private static void leave_on_ground(Item item) {
@@ -1420,11 +1436,7 @@ public final class IO  implements java.io.Serializable{
     public static void player_quit() throws IOException {
         System.out.println("\n\n\n");
         System.out.print("Would you like to save your game before leaving?" + yesNo() + ", " + CANCEL_HINT + " > ");
-        String answer = read_command();
-        while (!answer.matches("[yn" + CANCEL + "]")) {
-            System.out.print("Please enter 'y' or 'n', " + CANCEL_HINT + " > ");
-            answer = read_command();
-        }
+        String answer = read_one_of("yn" + CANCEL, "Please enter 'y' or 'n', " + CANCEL_HINT + " > ");
         if (answer.equals(CANCEL)) { return; }          // Back to the game
         if (answer.equals("y")) {
             try {

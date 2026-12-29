@@ -242,9 +242,10 @@ class MessageTest extends GameTest {
 
     @Test
     void the_damage_poison_does_is_bold() {
+        prevent(Gamble.FAITH_EASES_POISON);
         player.process_status_effects(player.menial_p);
 
-        assertTrue(printed_in_colour().contains("takes " + bold(player.menial_p.getAmount_per_turn())));
+        assertTrue(printed_in_colour().contains("takes " + bold(player.poison_damage_per_turn(player.menial_p))));
     }
 
     @Test

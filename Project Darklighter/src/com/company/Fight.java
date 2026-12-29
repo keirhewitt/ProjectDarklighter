@@ -430,7 +430,7 @@ public class Fight {
             if (ability == player.kick && enemy_move != EnemyMove.GUARD && !enemy.hasDied()) { forget_attacks_except_kicks(); }
         }
         if (enemy.hasDied()) {
-            Darklighter.record_kill(player, enemy);
+            Darklighter.record_kill(player, enemy, ability);
         }
         return ability;
     }
@@ -455,28 +455,35 @@ public class Fight {
     private void player_throws(Item item) {
         Message.PLAYER_ACTION.show(player.shown_name() + " throws " + IO.item_label(item) + " at " + enemy.shown_name() + "..");
 
-        if (dice.happens(Gamble.MISS, miss_chance(player, enemy, false))) {
+        if (throw_misses(player, enemy, dice)) {
+            thrown_item_misses(item);
+        } else {
+            enemy.get_hit_by(item, player, Message.RESULT::show);
+            if (!item.shatters()) { thrown_item_strikes_enemy(item); }
+        }
+    }
+
+    /**
+     * As likely as an attack that isn't critical, from any distance
+     */
+    static boolean throw_misses(Character thrower, Character target, Dice dice) {
+        boolean critical = false;
+        return dice.happens(Gamble.MISS, miss_chance(thrower, target, critical));
+    }
+
+    private void thrown_item_misses(Item item) {
+        if (item.breaks_on_the_ground()) {
+            Message.RESULT.show("It misses, breaks on the ground and is wasted!");
+        } else {
             Message.RESULT.show("It misses, and lands on the ground.");
             land(item);
-            return;
         }
+    }
 
-        if (item.is_oil()) {
-            Message.RESULT.show("The flask shatters, and covers " + enemy.shown_name() + " in oil!");
-            boolean was_on_fire = enemy.is_on_fire();
-            enemy.cover_in_oil();
-            if (was_on_fire) { Message.RESULT.show("The flames on them flare up!"); }
-        }
-        if (item.alight) {
-            enemy.set_on_fire();
-            Message.RESULT.show(enemy.shown_name() + " catches fire!");
-            Darklighter.event_log.record(player.getName() + " set " + enemy.getName() + " on fire");
-        }
-        if (item.is_oil()) { return; }                          // Nothing is left of it
-
+    private void thrown_item_strikes_enemy(Item item) {
         if (enemy_move == EnemyMove.GUARD) {
             Message.RESULT.show("It bounces off their guard, and lands on the ground.");
-        } else if (enemy_move != EnemyMove.OFF_BALANCE && dice.happens(Gamble.THROW_UNBALANCES, unbalance_chance(item))) {
+        } else if (knocks_enemy_off_balance(item)) {
             Message.RESULT.show("It hits them hard! They are " + ENEMY_OFF_BALANCE);
             enemy_exposed = true;
             enemy_move = EnemyMove.OFF_BALANCE;                 // Instead of what they were going to do
@@ -484,6 +491,10 @@ public class Fight {
             Message.RESULT.show("It hits them, and falls to the ground.");
         }
         land(item);
+    }
+
+    private boolean knocks_enemy_off_balance(Item item) {
+        return enemy_move != EnemyMove.OFF_BALANCE && dice.happens(Gamble.THROW_UNBALANCES, unbalance_chance(item));
     }
 
     /**
@@ -591,7 +602,7 @@ public class Fight {
 
         enemy.attack(player, ability, power, critical);
         if (player.hasDied()) {
-            Darklighter.record_kill(enemy, player);
+            Darklighter.record_kill(enemy, player, ability);
         }
         return true;
     }
@@ -616,6 +627,8 @@ public class Fight {
 
         int harder_to_hit = defender.getDexterity().getStat_level() - attacker.getAttack().getStat_level();
         double chance = USUAL_MISS_CHANCE + harder_to_hit * MISS_CHANCE_PER_POINT;
+        if (attacker.has(Boon.STEADY_HAND)) { chance -= Boon.STEADY_HAND_FLAT_MISS_CHANCE_REDUCTION; }
+        if (defender.has(Drawback.EASY_TO_HIT)) { chance -= Drawback.EASY_TO_HIT_FLAT_MISS_CHANCE_REDUCTION; }
         return Math.max(LOWEST_MISS_CHANCE, Math.min(HIGHEST_MISS_CHANCE, chance));
     }
 
@@ -627,14 +640,8 @@ public class Fight {
         return critical;
     }
 
-    /**
-     * Some effects take health each turn, which can kill
-     */
     private static void status_effects_wear_off(Character character) {
         character.decrease_active_status_effects();
-        if (character.getHealth().getStat_level() <= 0 && !character.hasDied()) {
-            character.loseHealth(0);
-            Darklighter.event_log.record(character.getName() + " died of their wounds");
-        }
+        character.die_if_out_of_health(Message.RESULT::show);
     }
 }

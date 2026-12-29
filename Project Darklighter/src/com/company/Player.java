@@ -12,6 +12,10 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     // Weak, but it makes an enemy forget the other attacks it has seen, see Fight. Enemies can't, as players don't learn to dodge
     final Ability kick = new Ability("Kick", strength, 1, new DamageDice(1, 2, 0));
 
+    // Before any levels, as stats start from 3 to 10
+    static final int HIGH_STAT = 8;
+    static final int LOW_STAT = 4;
+
     private int current_xp = 1;
     private int levels_gained = 0;
     private final int[] xp_stages = {50, 100, 250, 500, 700, 950, 1150, 1400, 1700, 2100, 2550};
@@ -70,6 +74,35 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         this.current_xp += amount;
         Message.REWARD.show(shown_name() + " gains " + amount + " xp");
         getPlayerLevel();
+    }
+
+    /**
+     * Compared to somebody ordinary of the same level, so being good at something always means something
+     */
+    boolean is_high(Stat stat) { return stat.getStat_level() >= HIGH_STAT + stat_from_levels(); }
+
+    boolean is_low(Stat stat) { return stat.getStat_level() <= LOW_STAT + stat_from_levels(); }
+
+    private int stat_from_levels() { return levels_gained * STAT_PER_LEVEL; }
+
+    boolean carries_a_light() { return getInventory().return_inventory().stream().anyMatch(item -> item.alight); }
+
+    /**
+     * Some players are healed by killing
+     */
+    void feed_on_death() {
+        if (!has(Boon.BLOODTHIRST)) { return; }
+        int healing = percent_of_max_health(Boon.BLOODTHIRST_HEALING_PERCENT_OF_MAX_HEALTH_PER_KILL);
+        gainHealth(healing);
+        Message.REWARD.show(shown_name() + " feeds on the death, and heals for " + healing_received(healing) + " hp");
+    }
+
+    /**
+     * i.e. "40 / 100 xp to the next level"
+     */
+    String xp_progress() {
+        boolean highest_level = levels_gained == xp_stages.length;
+        return current_xp + (highest_level ? " xp, and can't go any higher" : " / " + xp_stages[levels_gained] + " xp to the next level");
     }
 
     // xp cannot go below 1
@@ -213,8 +246,8 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         for (Item i: getInventory().return_inventory()) {
             if (i.equals(item)) {
                 healing_item = i;
-                int healing_amount = i.getHealingAmount();
-                Message.RESULT.show(shown_name() + " healed for " + healing_amount + " hp!");
+                int healing_amount = i.getHealingAmount();                     // Before anything that makes healing worse
+                Message.RESULT.show(shown_name() + " healed for " + healing_received(healing_amount) + " hp!");
                 this.gainHealth(healing_amount);
             }
         }

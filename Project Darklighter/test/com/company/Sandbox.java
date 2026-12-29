@@ -17,7 +17,7 @@ import java.util.Map;
  * Enter 'r' to start the scenario again, or 'q' to choose another. If you die, you go back to the menu too.
  * Enter 'fog' to turn fog of war on or off. Restarting doesn't change it.
  * There is a scenario for each type of room too. Enter 'n' there for a different one. Their doors never open.
- * To walk through doors, choose the connected rooms, which are a whole dungeon with nothing else in it.
+ * To walk through doors, choose the connected rooms, which are a whole dungeon with only lights and dead ends to find.
  * To add a scenario, write a method like throwing() and add it to SCENARIOS.
  */
 public class Sandbox {
@@ -34,8 +34,9 @@ public class Sandbox {
     static final Scenario HALLWAY = new Scenario("Hallway", Sandbox::hallway);
     static final Scenario RIVER_ROOM = new Scenario("River room", Sandbox::river_room);
     static final Scenario CONNECTED_ROOMS = new Scenario("Connected rooms", Sandbox::connected_rooms);
+    static final Scenario LIGHT_SOURCES = new Scenario("Light sources and lit things to throw", Sandbox::light_sources);
     static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM, THROWING_POTIONS, EVENTS,
-            ORDINARY_ROOM, HALLWAY, RIVER_ROOM, CONNECTED_ROOMS);
+            ORDINARY_ROOM, HALLWAY, RIVER_ROOM, CONNECTED_ROOMS, LIGHT_SOURCES);
 
     static final String RESTART = "r";
     static final String NEW_ROOM = "n";
@@ -75,10 +76,10 @@ public class Sandbox {
     }
 
     /**
-     * Starts with fog of war only where the real game has it
+     * Starts with fog of war only in an ordinary room, as the real game does, and where the lights need darkness
      */
     static void start(Scenario scenario) {
-        fog_of_war = scenario == ORDINARY_ROOM;
+        fog_of_war = scenario == ORDINARY_ROOM || scenario == LIGHT_SOURCES;
         start(scenario, SEED);
     }
 
@@ -133,12 +134,7 @@ public class Sandbox {
             fighter.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
         }
 
-        for (String name : List.of("Torch", "Oil", "Cloth")) {
-            Item lit = new Item(DB_.NORMAL_ITEM.get(name));
-            lit.set_alight();
-            carry_plenty_of(lit);
-            carry_plenty_of(new Item(DB_.NORMAL_ITEM.get(name)));
-        }
+        for (String name : List.of("Torch", "Oil", "Cloth")) { carry_plenty_lit_and_unlit(name); }
         carry_plenty_of(new Item(DB_.NORMAL_ITEM.get("Hammer")));
         carry_plenty_of(new Weapon(DB_.getWeapon("Stone Cudgel")));
     }
@@ -218,6 +214,22 @@ public class Sandbox {
         for (Stat stat : Darklighter.player.stats_that_grow()) { stat.setStat_level(level); }
     }
 
+    /**
+     * A dark room with a torch in one corner and a candlestick on the other side. There is a line of cloth across the middle,
+     * and the player can throw something lit straight at it ('w' is north). The enemies move, so they show how they deal with
+     * fire, and what light gives away
+     */
+    private static void light_sources() {
+        Room room = enter_open_room(true);
+        room.place_item(Darklighter.encounter.generate_lit("Torch"), 0, 0);
+        room.place_item(Darklighter.encounter.generate_lit("Candlestick"), MIDDLE, Room.SIZE - 2);
+        for (int y = 1; y <= MIDDLE; y++) { room.place_item(new Item(DB_.NORMAL_ITEM.get("Cloth")), MIDDLE, y); }
+        room.place_enemy(enemy("Goblin"), 1, 1);                                // In the torchlight
+        room.place_enemy(enemy("Rat"), 0, Room.SIZE - 1);                       // In the dark
+
+        for (String name : List.of("Torch", "Candlestick", "Cloth", "Oil")) { carry_plenty_lit_and_unlit(name); }
+    }
+
     private static void ordinary_room() { enter_locked_room(ORDINARY_ROOM, FIRST_ROOM, RoomType.ORDINARY); }
 
     private static void hallway() { enter_locked_room(HALLWAY, SECOND_ROOM, RoomType.HALLWAY); }
@@ -225,7 +237,7 @@ public class Sandbox {
     private static void river_room() { enter_locked_room(RIVER_ROOM, SECOND_ROOM, RoomType.RIVER); }
 
     /**
-     * A whole dungeon with nothing in it but doors, to find your way around
+     * A whole dungeon without any enemies or encounters, to find your way around
      */
     private static void connected_rooms() {
         Dungeon dungeon = Darklighter.dungeon;
@@ -254,6 +266,7 @@ public class Sandbox {
         room.add_door(room.way_in, FIRST_ROOM);
         room.add_door(random_one_of(type.possible_ways_on(room.way_in)), SECOND_ROOM);
         room.spawn_enemies(room_number);
+        room.place_light_sources();
         room.enter_room();
         Darklighter.doors_open = false;
         add_command_for_another(scenario);
@@ -286,6 +299,11 @@ public class Sandbox {
         Formula formula = alchemy.craft_formula(container);
         alchemy.reset_ingredients();
         return formula;
+    }
+
+    private static void carry_plenty_lit_and_unlit(String name) {
+        carry_plenty_of(Darklighter.encounter.generate_lit(name));
+        carry_plenty_of(new Item(DB_.NORMAL_ITEM.get(name)));
     }
 
     private static void carry_plenty_of(Item item) {

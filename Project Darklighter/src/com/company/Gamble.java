@@ -21,6 +21,8 @@ public enum Gamble {
     ENEMY_RUNS_AWAY,
     ENEMY_WANDERS,              // Around the room, when it hasn't noticed the player
 
+    LIGHT_SOURCE_APPEARS,       // On a tile, when the dungeon is made
+
     // Events
     EVENT_HAS_CHOICES,          // Instead of just finding something
     JUMPS_CLEAR,                // Of a hole, without rolling an ankle

@@ -45,14 +45,10 @@ public class RoomHallway extends Room {
 
     @Override
     protected void print_tile(int x, int y, boolean player_here) {
-        if (player_here) {
-            System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");
-        } else if (!is_open(x, y)) {
-            System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
-        } else if (!can_see(x, y)) {
-            System.out.print("| "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " | ");
+        if (is_open(x, y)) {
+            print_tile_between("|", "|", x, y, player_here, check_tile(x, y));
         } else {
-            System.out.print("| " + tile_symbol(x, y, check_tile(x, y)) + item_mark(x, y, check_tile(x, y)) + "| ");
+            print_hidden_tile_between("<", ">");
         }
     }
 

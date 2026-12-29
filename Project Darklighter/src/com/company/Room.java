@@ -35,6 +35,9 @@ public class Room implements java.io.Serializable  {
     static final int MIDDLE = SIZE / 2;
     static final double CERTAIN = 1;
     private static final double ENCOUNTER_CHANCE = 0.14;                    // On each tile
+    static final double LIGHT_CHANCE_BESIDE_WALL = 0.02;                    // On each free tile
+    static final double LIGHT_CHANCE_ELSEWHERE = 0.01;
+    static final int DARK_STEPS_AROUND_LIGHT = 5;                           // Another never appears this close
 
     final Direction way_in;                                                 // The side the player first comes in from
     private Direction came_in_from;                                         // Last time
@@ -148,27 +151,69 @@ public class Room implements java.io.Serializable  {
     /**
      * Swaps some of this room's encounters for enemies, who wait there until the player comes to them
      * There is always at least one in the first room, so the player can gain experience while enemies are weakest
-     * @param room_number - enemies are stronger in higher rooms
+     * @param depth - how far into the dungeon this room is. Enemies are stronger further in
      */
-    public void spawn_enemies(int room_number) {
+    public void spawn_enemies(int depth) {
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
                 boolean encounter = is_open(x, y) && is_encounter(x, y);
                 if (encounter && d1.chance_roll() < ENEMY_CHANCE) {
                     encounter_completed(x, y);
-                    place_enemy(Darklighter.encounter.generate_enemy(player, room_number), x, y);
+                    place_enemy(Darklighter.encounter.generate_enemy(player, depth), x, y);
                 }
             }
         }
 
-        while (room_number == 1 && enemies.isEmpty()) {
+        while (depth == 1 && enemies.isEmpty()) {
             int x = d1.manualDiceRoll(SIZE) - 1;
             int y = d1.manualDiceRoll(SIZE) - 1;
             if (check_tile(x, y) != DOOR) {
                 encounter_completed(x, y);
-                place_enemy(Darklighter.encounter.generate_enemy(player, room_number), x, y);
+                place_enemy(Darklighter.encounter.generate_enemy(player, depth), x, y);
             }
         }
+    }
+
+    /**
+     * Leaves lit torches beside walls and lit candlesticks elsewhere, wherever there is nothing else. Call this last, once
+     * everything else is in the room
+     */
+    void place_light_sources() {
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                if (!has_space_for_light(x, y)) { continue; }
+                boolean beside_wall = is_beside_wall(x, y);
+                if (d1.happens(Gamble.LIGHT_SOURCE_APPEARS, beside_wall ? LIGHT_CHANCE_BESIDE_WALL : LIGHT_CHANCE_ELSEWHERE)) {
+                    place_item(Darklighter.encounter.generate_lit(beside_wall ? "Torch" : "Candlestick"), x, y);
+                }
+            }
+        }
+    }
+
+    private boolean has_space_for_light(int x, int y) {
+        boolean is_empty = can_walk_on(x, y) && enemy_at(x, y) == null && items_at(x, y).isEmpty();
+        return is_empty && !is_light_within(DARK_STEPS_AROUND_LIGHT, x, y) && !would_set_something_alight(x, y);
+    }
+
+    private boolean is_beside_wall(int x, int y) {
+        return Arrays.stream(Direction.values()).anyMatch(way -> !is_open(x + way.move_x, y + way.move_y));
+    }
+
+    private boolean is_light_within(int steps, int x, int y) {
+        for (int other_x = 0; other_x < SIZE; other_x++) {
+            for (int other_y = 0; other_y < SIZE; other_y++) {
+                if (Math.abs(other_x - x) + Math.abs(other_y - y) <= steps && is_burning(other_x, other_y)) { return true; }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Fire spreads to the tiles next to it
+     */
+    private boolean would_set_something_alight(int x, int y) {
+        return Arrays.stream(Direction.values()).anyMatch(way -> is_inside(x + way.move_x, y + way.move_y)
+                && items_at(x + way.move_x, y + way.move_y).stream().anyMatch(Item::can_catch_fire));
     }
 
     /**
@@ -599,23 +644,53 @@ public class Room implements java.io.Serializable  {
      */
     protected boolean has_fog_of_war() { return true; }
 
+    /**
+     * Whether this tile is in the light, so it can be seen from anywhere. The player can see tiles next to them without any
+     */
+    protected boolean is_lit(int x, int y) { return is_lit_by_fire(x, y); }
+
+    /**
+     * Anything burning lights up its own tile and every tile around it, even diagonally
+     */
+    private boolean is_lit_by_fire(int x, int y) {
+        for (int near_x = Math.max(x - 1, 0); near_x <= Math.min(x + 1, SIZE - 1); near_x++) {
+            for (int near_y = Math.max(y - 1, 0); near_y <= Math.min(y + 1, SIZE - 1); near_y++) {
+                if (is_burning(near_x, near_y)) { return true; }
+            }
+        }
+        return false;
+    }
+
     protected boolean is_near_player_or_lit(int x, int y) {
         return Math.abs(player.getCurrent_pos_x() - x) <= 1
                 && Math.abs(player.getCurrent_pos_y() - y) <= 1
-                || is_burning(x, y);
+                || is_lit_by_fire(x, y);
     }
 
     /**
      * Prints a single tile, if the player can see it
      */
     protected void print_tile(int x, int y, boolean player_here) {
-        if (player_here) {
-            System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");
-        } else if (can_see(x, y)) {
-            System.out.print("[ " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "] ");
-        } else {
-            System.out.print("[ "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " ] ");
+        print_tile_between("[", "]", x, y, player_here, tiles[x][y]);
+    }
+
+    /**
+     * Tiles in the light are the brightest. The ones the player can only see because they are close are grey, and hidden
+     * ones are darker still. Anything with its own colour keeps it
+     */
+    protected void print_tile_between(String left, String right, int x, int y, boolean player_here, Object tile) {
+        if (!player_here && !can_see(x, y)) {
+            print_hidden_tile_between(left, right);
+            return;
         }
+        String brightness = is_lit(x, y) ? "" : StyleHelper.GREY;
+        String contents = player_here ? StyleHelper.style("X", StyleHelper.YELLOW) + " " : tile_symbol(x, y, tile) + item_mark(x, y, tile);
+        System.out.print(brightness + left + " " + contents + brightness + right + StyleHelper.RESET + " ");
+    }
+
+    protected static void print_hidden_tile_between(String left, String right) {
+        System.out.print(StyleHelper.style(left + " ", StyleHelper.DARK_GREY) + StyleHelper.style("#", StyleHelper.BLACK)
+                + StyleHelper.style(" " + right, StyleHelper.DARK_GREY) + " ");
     }
 
     private void place_encounters() {
@@ -654,6 +729,11 @@ public class Room implements java.io.Serializable  {
     }
 
     boolean has_door(Direction side) { return doors.containsKey(side); }
+
+    /**
+     * Whether the only way out is the way the player came in. The first room never is, as it has the way into the dungeon too
+     */
+    boolean is_dead_end() { return doors.size() == 1; }
 
     int room_through(Direction door) { return doors.get(door); }
 

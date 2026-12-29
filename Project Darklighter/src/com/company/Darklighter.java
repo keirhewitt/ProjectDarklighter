@@ -22,6 +22,7 @@ public class Darklighter  implements java.io.Serializable{
     static Runnable under_map = () -> {};                   // What the sandbox prints there
     static final double CHANCE_THAT_EVENT_HAS_CHOICES = 0.5;       // Otherwise the player finds something
     public static int room_number = 1;
+    static final int XP_PER_DEPTH = 10;                     // For reaching a new room, more the further in it is
     public static Dungeon dungeon = null;
     public static EventLog event_log = new EventLog();
     public static IntConsumer pauser = Darklighter::sleep;        // Tests replace this, so they don't have to wait
@@ -333,7 +334,7 @@ public class Darklighter  implements java.io.Serializable{
         if (!been_here_before) {
             rooms_encountered += 1;
             event_log.record(player.getName() + " reached room " + room_number);
-            player.add_xp(room_number*10);
+            player.add_xp(dungeon.layout.depth_of(room_number) * XP_PER_DEPTH);
         }
     }
 

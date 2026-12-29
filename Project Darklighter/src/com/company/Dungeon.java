@@ -25,6 +25,8 @@ public class Dungeon implements Serializable {
     private static final int LARGE = 20;
     private static final int ROOMS_BETWEEN_RIVERS = 3;
     private static final double HALLWAY_CHANCE = 0.4;
+    static final int ROOMS_PER_SIDE_ROUTE = 4;              // On the way through, so longer dungeons have more of them
+    private static final double LONG_SIDE_ROUTE_CHANCE = 0.5;
 
     private ArrayList<Room> dungeon = new ArrayList<>();
     private Dice d1 = new Dice();
@@ -34,14 +36,19 @@ public class Dungeon implements Serializable {
 
     public Dungeon(Player player) {
         this.player = player;
-        List<RoomType> types = choose_room_types(choose_size());
-        layout = new Layout(types);
-        create_rooms(types);
+        List<RoomType> route = choose_route(choose_length());
+        layout = new Layout(route, choose_side_routes(route.size() / ROOMS_PER_SIDE_ROUTE));
+        create_rooms();
         connect_rooms();
         spawn_enemies();
+        reward_dead_ends();
+        dungeon.forEach(Room::place_light_sources);
     }
 
-    private int choose_size() {
+    /**
+     * How many rooms there are on the way through
+     */
+    private int choose_length() {
         if (d1.chance_roll() < 0.33) { return SMALL; }
         return d1.chance_roll() < 0.66 ? MEDIUM : LARGE;
     }
@@ -50,9 +57,9 @@ public class Dungeon implements Serializable {
      * There is a river every few rooms, and never two hallways in a row
      * The first two rooms are always ordinary, and so is the last, as the others only lead somewhere else
      */
-    private List<RoomType> choose_room_types(int size) {
+    private List<RoomType> choose_route(int length) {
         List<RoomType> types = new ArrayList<>(List.of(RoomType.ORDINARY, RoomType.ORDINARY));
-        while (types.size() < size - 1) {
+        while (types.size() < length - 1) {
             boolean after_hallway = types.get(types.size() - 1) == RoomType.HALLWAY;
             if (types.size() % ROOMS_BETWEEN_RIVERS == 0) {
                 types.add(RoomType.RIVER);
@@ -64,8 +71,19 @@ public class Dungeon implements Serializable {
         return types;
     }
 
-    private void create_rooms(List<RoomType> types) {
-        for (RoomType type : types) { dungeon.add(type.create(player, layout.way_into(dungeon.size() + 1))); }
+    private List<List<RoomType>> choose_side_routes(int how_many) {
+        List<List<RoomType>> side_routes = new ArrayList<>();
+        while (side_routes.size() < how_many) {
+            boolean is_long = d1.chance_roll() < LONG_SIDE_ROUTE_CHANCE;
+            side_routes.add(is_long ? List.of(RoomType.HALLWAY, RoomType.ORDINARY) : List.of(RoomType.ORDINARY));
+        }
+        return side_routes;
+    }
+
+    private void create_rooms() {
+        for (int room_number = 1; room_number <= layout.get_size(); room_number++) {
+            dungeon.add(layout.type_of(room_number).create(player, layout.way_into(room_number)));
+        }
     }
 
     /**
@@ -73,16 +91,28 @@ public class Dungeon implements Serializable {
      */
     private void connect_rooms() {
         get_room(1).add_door(Layout.WAY_INTO_DUNGEON, OUTSIDE);
-        for (int room_number = 1; room_number < get_size(); room_number++) {
-            Direction way_on = layout.way_on_from(room_number);
-            get_room(room_number).add_door(way_on, room_number + 1);
-            get_room(room_number + 1).add_door(way_on.opposite(), room_number);
+        for (int room_number = 2; room_number <= get_size(); room_number++) {
+            Direction way_in = layout.way_into(room_number);
+            int room_before = layout.room_before(room_number);
+            get_room(room_before).add_door(way_in.opposite(), room_number);
+            get_room(room_number).add_door(way_in, room_before);
         }
     }
 
     private void spawn_enemies() {
         for (int room_number = 1; room_number <= get_size(); room_number++) {
-            get_room(room_number).spawn_enemies(room_number);
+            get_room(room_number).spawn_enemies(layout.depth_of(room_number));
+        }
+    }
+
+    /**
+     * There is always something good in the middle of a dead end, so it is worth finding
+     */
+    private void reward_dead_ends() {
+        for (Room room : dungeon) {
+            if (room.is_dead_end()) {
+                for (Item item : Darklighter.encounter.generate_stash()) { room.place_item(item, Room.MIDDLE, Room.MIDDLE); }
+            }
         }
     }
 

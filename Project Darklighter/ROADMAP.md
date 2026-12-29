@@ -11,6 +11,8 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 
 **Guiding idea:** emergent behaviour comes from a few simple rules that affect each other. A small set of materials that always behave the same way is worth more than hundreds of hand-written items.
 
+**For every new feature, ask:** what happens when the player uses an item on it? Anything new that can be on a tile (a trap, an altar, water, a hidden wall) should react to the items it makes sense to use there. See "Using items on nearby tiles" in step 7.
+
 ---
 # Build order
 
@@ -149,7 +151,7 @@ Common loot should be worth picking up because of what it can become. Potions ar
 - [ ] What it's made from changes the result, like a better blade or cloth soaked in oil
 - [ ] Breaking down weapons, armour and other loot for their materials
 - [ ] Players find recipes by trying things, and a failed attempt gives a hint. Books in the library could teach some
-- [ ] Intelligence or Dexterity gives a chance of making something better than usual
+- [ ] Intelligence or Dexterity gives a chance of making something better than usual (see "To decide: a stat for making things")
 - [ ] A list of what the player has learned to make, and what they are missing
 
 **Ideas for things to make** (none decided yet)
@@ -164,30 +166,62 @@ Common loot should be worth picking up because of what it can become. Potions ar
 | Something sharp, wood and string | A spear, or an arrow trap for a doorway |
 | Metal and a hammer | Patches that improve armour |
 
+**To decide: a stat for making things** (provisional)
+
+Keep this in mind whenever crafting, brewing or food is expanded. Use Intelligence until it's decided, as it already sets how well the player reads an enemy.
+
+A new stat, like Survival or Crafting, is only worth adding if enough things need it that players would want to raise it. Add to this list as they come up:
+
+- How clear the hints are while food cooks
+- The quality of what the player crafts, and the chance of making something better than usual
+- Brewing potions
+- Finding food and ingredients
+- Judging how good an item is before using it
+
+**For:** a character could be built around making things. **Against:** one more stat to balance, and Intelligence would have less to do.
+
+**Using items on nearby tiles**
+
+The player can use an item on their own tile or one next to it, instead of having to pick things up first.
+
+- [ ] *Start with:* choosing an item and a direction. If there is something on that tile, the two are combined by the same rules as in the inventory. If there are several things there, the player chooses one
+- [ ] A torch on the wall can light whatever is held to it, burn it away or roast it
+- [ ] Roasting food makes it better, and leaving it too long burns it
+  - [ ] Food cooks a little each turn the player waits, and they decide when to take it off
+  - [ ] Each turn they get a hint about how it's going. A low stat gives vague ones ("It smells of something"), and a high one makes them clear ("Nearly done. One more turn, and it will burn")
+  - [ ] Uses Intelligence for now, see "To decide: a stat for making things"
+- [ ] If the tile is empty, the item is put down there. This could be its own `put` command, so the player can lay things out, like a line of cloth to burn
+- [ ] It takes a turn, like throwing does
+- [ ] Using an item on things that aren't items: soaking cloth in a river, giving something to an altar, wedging a door, disarming a trap, or feeding an enemy
+- [ ] If nothing happens, the player is told why, or given a hint
+
 **Light sources**
 
 Carrying a light should be a decision: it helps the player see, but also helps things see them.
 
 - [ ] *Start with:* an equipment slot for a light source, like a torch or candlestick. Only a lit one in that slot counts, and it can be lit and put out there
+- [x] Lit torches and candlesticks can be found in any room. Anything burning lights up the tiles around it
+- [x] The map shows which tiles are in the light, and draws the ones the player can only just see in grey
+- [ ] Enemies can't see a player in the dark from a distance, but notice one standing in the light from further away. The same goes for the player spotting them
 - [ ] Events use it instead of anything lit in the inventory, as searching the bottom of a hole does now, and hint that light would help
 - [ ] It lights up more of any room, so the player sees further through fog of war. Some lights could reach further than others
 - [ ] Enemies afraid of fire keep their distance
-- [ ] Other enemies notice the player from further away, and come looking
+- [ ] Carrying a light means always being in the light, so other enemies notice from further away and come looking
 - [ ] Traps look like any other event on the map now. Light gives a better chance to spot one and tell it apart before stepping on it
 - [ ] Lights burn out (see "Torches burn out" in step 3), so the player has to choose when to use them
 - [ ] *To decide:* whether holding a light takes up the off-hand, so it can't be used with a shield
 
 **A dungeon players can find their way around** (before the new rooms, as they all depend on it)
 
-Doors connect, so walking east always leads to the room to the east. There is only one route so far.
+Doors connect, so walking east always leads to the room to the east. Side routes fork off the way through, and end in a dead end with something good in it.
 
 - [x] *Start with:* doors that connect. Leaving by the east door leads to the west door of the next room, and going back leads to the door the player left by
 - [x] Each room has a place on a grid when the dungeon is made, so rooms never overlap and directions always add up
 - [x] Any type of room can have its doors on any side. A hallway or river turns to fit, so entering a hallway from the west means walking east
 - [x] The room says which way the player came in, and its doors are always in the same place
 - [x] Tests walk through every door of a dungeon and back, and end up where they started
-- [ ] Something at the end of the last room. It has no way on, and nothing happens there yet
-- [ ] Rooms with more than one way on, so there is a route to choose and dead ends worth finding
+- [ ] Something at the end of the way through. It's an ordinary dead end for now, so the player can't tell they have reached it
+- [x] Rooms with more than one way on, so there is a route to choose and dead ends worth finding
 - [ ] A map that fills in as the player explores, with notes on what they left behind. Perhaps an item they have to find, or one the library reveals
 
 **Rooms worth exploring**

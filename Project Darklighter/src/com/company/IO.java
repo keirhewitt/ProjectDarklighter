@@ -127,7 +127,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println("The yellow '" +StyleHelper.YELLOW +"X"+StyleHelper.RESET +"' is YOU.");
         Darklighter.pause(2500);
         System.out.println();
-        System.out.println("Each '"+StyleHelper.BLUE +"0"+StyleHelper.RESET +"' on the grid represents a free tile");
+        System.out.println("Each '"+StyleHelper.BLUE +Room.FREE_TILE_SYMBOL+StyleHelper.RESET +"' on the grid represents a free tile");
         System.out.println();
         Darklighter.pause(2500);
         IO.enter_continue();

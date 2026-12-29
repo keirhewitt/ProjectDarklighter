@@ -425,6 +425,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
         System.out.println("Character (stats, equipment and what affects you):");
         System.out.println(StyleHelper.YELLOW+"    'c'"+StyleHelper.RESET);
+        System.out.println("Map of the rooms you have explored:");
+        System.out.println(StyleHelper.YELLOW+"    'm'"+StyleHelper.RESET);
         System.out.println("Wait for a turn:");
         System.out.println(StyleHelper.YELLOW+"    'z'"+StyleHelper.RESET);
         System.out.println("Pick up:");
@@ -792,6 +794,11 @@ public final class IO  implements java.io.Serializable{
 
         if (character.getOff_hand() != null) { equipped.add("Off-Hand: " + character.getOff_hand().shown_name()); }
         return String.join(" | ", equipped);
+    }
+
+    static void show_dungeon_map(Dungeon dungeon, int players_room) {
+        System.out.println("\n" + new DungeonMap(dungeon, players_room).draw());
+        System.out.println("\n    X → PLAYER  |  ? → NOT EXPLORED\n");
     }
 
     /**

@@ -47,6 +47,7 @@ public class Sandbox {
     private static final int PLENTY = 20;                   // Of each item, so they don't run out
     private static final int FIRST_ROOM = 1;                // Enemies are weakest here, and there is always at least one
     private static final int SECOND_ROOM = 2;               // The first that can be a hallway or have a river
+    private static final String DUNGEON_MAP = "m";         // The same as in the real game
     private static boolean fog_of_war;                      // Hides everything that isn't next to the player or lit
     private static final long SEED = 1;                     // Change it to get a different player, enemy and rolls
 
@@ -89,11 +90,18 @@ public class Sandbox {
         Darklighter.start_run("Tester");
         set_fog_of_war(fog_of_war);                         // A new run forgets it
         Darklighter.under_map = () -> print_label(scenario);
-        Darklighter.extra_commands = Map.of(
+        Map<String, Runnable> commands = new HashMap<>(Map.of(
                 RESTART, () -> start(scenario, seed),
                 TOGGLE_FOG, () -> set_fog_of_war(!fog_of_war),
-                CHOOSE_SCENARIO, () -> start(choose_scenario()));
+                CHOOSE_SCENARIO, () -> start(choose_scenario())));
+        if (scenario != CONNECTED_ROOMS) { commands.put(DUNGEON_MAP, Sandbox::say_there_is_no_map); }
+        Darklighter.extra_commands = commands;
         scenario.set_up().run();
+    }
+
+    private static void say_there_is_no_map() {
+        System.out.println("This room isn't part of a dungeon, so there is no map. Try the " + CONNECTED_ROOMS.name().toLowerCase() + ".");
+        IO.enter_continue();
     }
 
     private static String label(String text) {

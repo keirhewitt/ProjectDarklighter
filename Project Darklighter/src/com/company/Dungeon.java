@@ -118,6 +118,10 @@ public class Dungeon implements Serializable {
 
     boolean has_visited(int room_number) { return room_number != OUTSIDE && get_room(room_number).has_visited(); }
 
+    List<Integer> rooms_connected_to(int room_number) {
+        return get_room(room_number).rooms_through_doors().stream().filter(room -> room != OUTSIDE).toList();
+    }
+
     String describe_way_to(int room_number) {
         if (room_number == OUTSIDE) { return "the way into the dungeon, now shut"; }
         return has_visited(room_number) ? "leads back to room " + room_number : "not explored yet";

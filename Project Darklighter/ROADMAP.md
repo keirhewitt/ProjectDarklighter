@@ -225,7 +225,8 @@ Doors connect, so walking east always leads to the room to the east. Side routes
 - [x] Tests walk through every door of a dungeon and back, and end up where they started
 - [ ] Something at the end of the way through. It's an ordinary dead end for now, so the player can't tell they have reached it
 - [x] Rooms with more than one way on, so there is a route to choose and dead ends worth finding
-- [ ] A map that fills in as the player explores, with notes on what they left behind. Perhaps an item they have to find, or one the library reveals
+- [x] A map that fills in as the player explores (`m`)
+- [ ] *To decide:* whether the player should have to find the map first, or a way to reveal more of it, such as in the library
 
 **Rooms worth exploring**
 

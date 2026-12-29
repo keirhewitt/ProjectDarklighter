@@ -255,6 +255,19 @@ class SandboxTest extends GameTest {
         assertEquals(2, Darklighter.room_number);
     }
 
+    @Test
+    void only_the_connected_rooms_scenario_has_a_dungeon_map() {
+        String open_map = "m";
+
+        start(Sandbox.CONNECTED_ROOMS);
+        play(open_map);
+        assertTrue(printed().contains("NOT EXPLORED"));
+
+        start(Sandbox.HALLWAY);
+        play(open_map);
+        assertTrue(printed().contains("there is no map"));
+    }
+
     // ---------------------------------------------------------------- 7. Light sources
 
     @Test

@@ -656,8 +656,9 @@ public class Room implements java.io.Serializable  {
         System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
         System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  | p → PICK UP  z → WAIT |");
+        System.out.println("|   * → ITEM    |  ^ → FIRE       |  E → ENEMY      |            |");
         System.out.println("|   i → INVENTORY  |  c → CHARACTER  |  e → EXAMINE  |  f → BREW |");
+        System.out.println("|   p → PICK UP    |  z → WAIT       |  m → MAP      |           |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news_under_map();
@@ -806,6 +807,8 @@ public class Room implements java.io.Serializable  {
     boolean is_dead_end() { return doors.size() == 1; }
 
     int room_through(Direction door) { return doors.get(door); }
+
+    Collection<Integer> rooms_through_doors() { return doors.values(); }
 
     /**
      * i.e. "East - leads back to room 3, where Bob came in"

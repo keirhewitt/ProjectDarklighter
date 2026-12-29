@@ -107,7 +107,7 @@ class EnemyMovementTest extends GameTest {
     void an_enemy_does_not_follow_the_player_into_a_doorway() {
         Tile doorway = new Tile(Room.SIZE - 1, Room.SIZE / 2);
         enter(new Room(player), doorway);
-        room.create_standard_grid();                        // Puts the door back
+        room.add_door(Direction.SOUTH, Dungeon.OUTSIDE);
         place(rat, doorway.north());
 
         room.tick_and_move_enemies();
@@ -133,7 +133,7 @@ class EnemyMovementTest extends GameTest {
     @Test
     void an_enemy_cannot_cross_a_river_to_reach_the_player() {
         Tile river = new Tile(Room.SIZE / 2, 0);
-        enter(new RoomRiver(player), river.south());
+        enter(new RoomRiver(player, Direction.SOUTH), river.south());
         place(rat, river.north());
 
         room.tick_and_move_enemies();
@@ -144,7 +144,7 @@ class EnemyMovementTest extends GameTest {
     @Test
     void enemies_in_a_hallway_stay_between_its_walls() {
         Tile end_of_hallway = new Tile(Room.SIZE - 1, Room.SIZE / 2);
-        enter(new RoomHallway(player), end_of_hallway);
+        enter(new RoomHallway(player, Direction.SOUTH), end_of_hallway);
         Tile far_away = tiles_north_of_player(Room.NOTICE_DISTANCE + 1);
         place(rat, far_away);
 

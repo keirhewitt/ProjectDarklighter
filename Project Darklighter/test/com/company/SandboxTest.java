@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  3. The player chooses a scenario from a menu, can restart it at any time, and is always told it's a sandbox
  *  4. The throwing scenario has an enemy in the middle, and something to throw every distance
  *  5. Each type of room has a scenario, where it is the same as in the real game except that its doors never open
+ *  6. Another scenario is a whole dungeon with nothing in it but doors, and they all work
  */
 class SandboxTest extends GameTest {
 
@@ -64,7 +65,7 @@ class SandboxTest extends GameTest {
 
     @Test
     void the_player_can_see_every_tile() {
-        for (Tile tile : every_tile()) { assertTrue(room.is_visible(tile.x(), tile.y())); }
+        for (Tile tile : every_tile()) { assertTrue(room.can_see(tile.x(), tile.y())); }
     }
 
     @Test
@@ -224,6 +225,23 @@ class SandboxTest extends GameTest {
         }
     }
 
+    // ---------------------------------------------------------------- 6. Connected rooms
+
+    @Test
+    void the_connected_rooms_have_nothing_in_them_but_doors() {
+        start(Sandbox.CONNECTED_ROOMS);
+
+        for (int room_number = 1; room_number <= Darklighter.dungeon.get_size(); room_number++) {
+            room = Darklighter.dungeon.get_room(room_number);
+            for (Tile tile : every_tile()) {
+                assertFalse(room.is_encounter(tile.x(), tile.y()));
+                assertNull(room.enemy_at(tile.x(), tile.y()));
+            }
+        }
+        go_to_the_next_room();
+        assertEquals(2, Darklighter.room_number);
+    }
+
     // ---------------------------------------------------------------- Helpers
 
     private void start(Sandbox.Scenario scenario) {
@@ -233,7 +251,7 @@ class SandboxTest extends GameTest {
 
     private void assertScenarioStartsIn(Class<? extends Room> type, Sandbox.Scenario scenario) {
         start(scenario);
-        assertEquals(type, room.getClass().getSuperclass());        // The sandbox only adds a label to it
+        assertEquals(type, room.getClass());
     }
 
     /**
@@ -247,10 +265,10 @@ class SandboxTest extends GameTest {
     }
 
     /**
-     * Whether the map hides the middle of the north side. Every type of room has one, far from where the player starts
+     * Whether the map hides the middle of the side opposite the player, which is part of every type of room
      */
     private boolean is_far_side_hidden() {
-        Tile far_side = new Tile(0, Room.SIZE / 2);
+        Tile far_side = new Tile(Room.SIZE - 1 - players_tile().x(), Room.SIZE - 1 - players_tile().y());
         boolean player_here = false;
         String hidden_tile = StyleHelper.BLACK + "#";
 

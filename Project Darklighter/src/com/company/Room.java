@@ -11,16 +11,16 @@ import java.util.*;
  *  0 - Free tile (Nothing)
  *  2 - Door
  *
- *  Doors will HAVE to be - at least 1 where you came in (bottom middle - [6][3])**
- *                        - Then one at another mid point in the room
- *                          i.e. [0][3], [3][0], [3][6]
- *
- * Player will always be facing North - 1 Door will always be [6][3]
+ *  There can be a door in the middle of each side - [0][3], [6][3], [3][0], [3][6]
+ *  One is where the player comes in, and each door knows which room it leads to
  */
 public class Room implements java.io.Serializable  {
 
     public Dice d1 = new Dice();
-    private int[][] tiles = new int[7][7];
+    static final int FREE = 0;
+    static final int ENCOUNTER = 1;
+    static final int DOOR = 2;
+    private int[][] tiles = new int[SIZE][SIZE];
     public Player player;
     private static final int MAP_TEXT_WIDTH = 63;
     public boolean visited = false;
@@ -30,9 +30,15 @@ public class Room implements java.io.Serializable  {
 
     static final int NOTICE_DISTANCE = 2;                                   // How close enemies notice the player, even diagonally
     static final double WANDER_CHANCE = 0.3;                                // Each turn, for enemies who haven't noticed the player
-    private static final int[][] STEPS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};    // North, south, west, east
 
     public static final int SIZE = 7;                                       // Rooms are SIZE x SIZE tiles
+    static final int MIDDLE = SIZE / 2;
+    static final double CERTAIN = 1;
+    private static final double ENCOUNTER_CHANCE = 0.14;                    // On each tile
+
+    final Direction way_in;                                                 // The side the player first comes in from
+    private Direction came_in_from;                                         // Last time
+    private final Map<Direction, Integer> doors = new EnumMap<>(Direction.class);     // The room number each one leads to
     private final Map<Integer, List<Item>> ground = new HashMap<>();        // Items lying on each tile
     private final Map<Integer, Enemy> enemies = new HashMap<>();            // Who is standing on each tile
     private final List<String> news = new ArrayList<>();                    // What happened since the player last looked
@@ -65,14 +71,29 @@ public class Room implements java.io.Serializable  {
     */
 
 
-    public Room(Player player) {
-        create_standard_grid();
-        set_door();
+    /**
+     * A room the player comes into from the south
+     */
+    public Room(Player player) { this(player, Direction.SOUTH); }
+
+    /**
+     * It has no doors yet, see add_door
+     */
+    public Room(Player player, Direction way_in) {
         this.player = player;
+        this.way_in = way_in;
+        place_encounters();
     }
 
-    public boolean enter_room() {
-        player.set_current_position(6, 3);
+    public boolean enter_room() { return enter_room(way_in); }
+
+    /**
+     * @param side - the player starts at the door on this side
+     * @return - whether they have been here before
+     */
+    public boolean enter_room(Direction side) {
+        came_in_from = side;
+        player.set_current_position(door_x(side), door_y(side));
         player.archive_current_room();
         player.set_current_room(this);
         news.clear();
@@ -85,24 +106,20 @@ public class Room implements java.io.Serializable  {
 
     /**
      * Check if player can move in this direction, and tell them if they can't
-     * Room types with their own rules override these
+     * Room types with their own rules override this
      * @return - true/false
      */
-    public boolean check_north() {
-        return can_move(player.getCurrent_pos_x() >= 1, "cannot move North!");
+    public boolean can_go(Direction way) {
+        return can_move(is_inside_after_moving(way), "cannot move " + way.label + "!");
     }
 
-    public boolean check_east() {
-        return can_move(player.getCurrent_pos_y() <= 5, "cannot move East!");
+    protected boolean is_inside_after_moving(Direction way) {
+        int x = player.getCurrent_pos_x() + way.move_x;
+        int y = player.getCurrent_pos_y() + way.move_y;
+        return is_inside(x, y);
     }
 
-    public boolean check_west() {
-        return can_move(player.getCurrent_pos_y() >= 1, "cannot move West!");
-    }
-
-    public boolean check_south() {
-        return can_move(player.getCurrent_pos_x() <= 5, "cannot move South!");
-    }
+    private static boolean is_inside(int x, int y) { return x >= 0 && x < SIZE && y >= 0 && y < SIZE; }
 
     /**
      * @param why_not - follows the player's name, i.e. "cannot move South!"
@@ -136,7 +153,7 @@ public class Room implements java.io.Serializable  {
     public void spawn_enemies(int room_number) {
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
-                boolean encounter = is_open(x, y) && check_tile(x, y) != 0 && check_tile(x, y) != 2;
+                boolean encounter = is_open(x, y) && is_encounter(x, y);
                 if (encounter && d1.chance_roll() < ENEMY_CHANCE) {
                     encounter_completed(x, y);
                     place_enemy(Darklighter.encounter.generate_enemy(player, room_number), x, y);
@@ -147,7 +164,7 @@ public class Room implements java.io.Serializable  {
         while (room_number == 1 && enemies.isEmpty()) {
             int x = d1.manualDiceRoll(SIZE) - 1;
             int y = d1.manualDiceRoll(SIZE) - 1;
-            if (check_tile(x, y) != 2) {
+            if (check_tile(x, y) != DOOR) {
                 encounter_completed(x, y);
                 place_enemy(Darklighter.encounter.generate_enemy(player, room_number), x, y);
             }
@@ -197,9 +214,7 @@ public class Room implements java.io.Serializable  {
     /**
      * Can something be thrown through this tile? Anything else is a wall
      */
-    protected boolean is_open(int x, int y) {
-        return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
-    }
+    protected boolean is_open(int x, int y) { return is_inside(x, y); }
 
     /**
      * How many tiles something travels from (x,y) before it runs out of distance, hits a wall or reaches an enemy
@@ -386,9 +401,9 @@ public class Room implements java.io.Serializable  {
      */
     private List<int[]> steps_from(int x, int y) {
         List<int[]> steps = new ArrayList<>();
-        for (int[] step : STEPS) {
-            int next_x = x + step[0];
-            int next_y = y + step[1];
+        for (Direction way : Direction.values()) {
+            int next_x = x + way.move_x;
+            int next_y = y + way.move_y;
             if (can_walk_on(next_x, next_y) && enemy_at(next_x, next_y) == null && !is_dangerous(next_x, next_y)) {
                 steps.add(new int[]{next_x, next_y});
             }
@@ -399,7 +414,7 @@ public class Room implements java.io.Serializable  {
     /**
      * Enemies keep off doors and encounters, so they never get in the way of what is there
      */
-    protected boolean can_walk_on(int x, int y) { return is_open(x, y) && check_tile(x, y) == 0; }
+    protected boolean can_walk_on(int x, int y) { return is_open(x, y) && check_tile(x, y) == FREE; }
 
     /**
      * The player runs back to where they came from. If another enemy has taken that tile, they run to a free one instead
@@ -534,6 +549,7 @@ public class Room implements java.io.Serializable  {
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news_under_map();
+        Darklighter.under_map.run();
     }
 
     /**
@@ -572,9 +588,16 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Whether the map shows what is on this tile. Some types of room have no fog of war, and show everything
+     * Whether the map shows what is on this tile
      */
-    protected boolean is_visible(int x, int y) { return is_near_player_or_lit(x, y); }
+    protected boolean can_see(int x, int y) {
+        return is_near_player_or_lit(x, y) || (Darklighter.fog_of_war == null ? !has_fog_of_war() : !Darklighter.fog_of_war);
+    }
+
+    /**
+     * Whether tiles are hidden until the player is near. Some types of room show everything
+     */
+    protected boolean has_fog_of_war() { return true; }
 
     protected boolean is_near_player_or_lit(int x, int y) {
         return Math.abs(player.getCurrent_pos_x() - x) <= 1
@@ -588,32 +611,63 @@ public class Room implements java.io.Serializable  {
     protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("[ "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" ] ");
-        } else if (is_visible(x, y)) {
+        } else if (can_see(x, y)) {
             System.out.print("[ " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "] ");
         } else {
             System.out.print("[ "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " ] ");
         }
     }
 
-    /**
-     * loops through tiles and sets each tile to 1 or 0 if not already a door (2)
-     */
-    public void create_standard_grid() {
-        for (int i = 0; i < tiles.length; i++) {
-            for (int j = 0; j < tiles[0].length; j++) {
-
-                // Set starting point in room to 0
-                if (i == 6 && j == 3) {
-                    tiles[i][j] = 2;
-                }
-
-                if (tiles[i][j] != 2) {
-                    tiles[i][j] = d1.tile_spawn(); // Returns 1 or 0 randomly
-                }
+    private void place_encounters() {
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                tiles[x][y] = d1.chance_roll() < encounter_chance(x, y) ? ENCOUNTER : FREE;
             }
         }
     }
 
+    /**
+     * From 0 to 1. Called before the room is finished, so it can only use way_in
+     */
+    protected double encounter_chance(int x, int y) { return ENCOUNTER_CHANCE; }
+
+    /**
+     * Puts a door in the middle of this side
+     */
+    void add_door(Direction side, int leads_to_room) {
+        doors.put(side, leads_to_room);
+        tiles[door_x(side)][door_y(side)] = DOOR;
+    }
+
+    static int door_x(Direction side) { return MIDDLE + side.move_x * MIDDLE; }
+
+    static int door_y(Direction side) { return MIDDLE + side.move_y * MIDDLE; }
+
+    /**
+     * Which side the door on this tile is on, null if there isn't one
+     */
+    Direction door_at(int x, int y) {
+        for (Direction side : doors.keySet()) {
+            if (check_tile(x, y) == DOOR && door_x(side) == x && door_y(side) == y) { return side; }
+        }
+        return null;
+    }
+
+    boolean has_door(Direction side) { return doors.containsKey(side); }
+
+    int room_through(Direction door) { return doors.get(door); }
+
+    /**
+     * i.e. "East - leads back to room 3, where Bob came in"
+     */
+    String describe_doors() {
+        String description = "Doors:";
+        for (Direction side : doors.keySet()) {
+            description += "\n    " + side.label + " - " + Darklighter.dungeon.describe_way_to(room_through(side));
+            if (side == came_in_from) { description += ", where " + player.shown_name() + " came in"; }
+        }
+        return description;
+    }
 
     /**
      * Return the number stored at the given tile
@@ -622,14 +676,14 @@ public class Room implements java.io.Serializable  {
      * @return number at tile (0,1 or 2)
      */
     public int check_tile(int x, int y) {
-        return (int)tiles[x][y];
+        return tiles[x][y];
     }
 
     /**
      * Checks if there is an encounter at the given tile
      */
     public boolean is_encounter(int x, int y) {
-        return check_tile(x, y) == 1;
+        return check_tile(x, y) == ENCOUNTER;
     }
 
     /**
@@ -638,18 +692,7 @@ public class Room implements java.io.Serializable  {
      * @param y - y co-ord
      */
     public void encounter_completed(int x, int y) {
-        tiles[x][y] = 0;
-    }
-
-    /**
-     * Choose random other door position - ({0,3}, {3,0}, {3,6}) - to create a door
-     */
-    public void set_door() {
-        int[][] doors = {{0, 3}, {3, 0}, {3, 6}};
-
-        int[] option = doors[d1.manualDiceRoll(3) - 1];
-
-        tiles[option[0]][option[1]] = 2;
+        tiles[x][y] = FREE;
     }
 
     public String toString() {

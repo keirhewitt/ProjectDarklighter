@@ -1,133 +1,67 @@
 package com.company;
 
+/**
+ * A river flows across the middle of this room, between the door the player came in by and the one opposite
+ * It can only be crossed at the bridge in the centre, where there is always an encounter
+ */
 public class RoomRiver extends Room {
 
-    private String[][] alt_tiles = new String[7][7];
-    private boolean bridge_encounter_completed = false;
     /**
+     * When the way in is from the south or north:
+     *
      * 0,0     0,1     0,2     0,3     0,4     0,5     0,6
      * < >     < >     < >     |__|    < >     < >     < >
      *
-     * 1,0     1,1     1,2     1,3     1,4     1,5     1,6
-     * < >     < >     < >     < >     < >     < >     < >
-     *
-     * 2,0     2,1     2,2     2,3     2,4     2,5     2,6
-     * < >     < >     < >     < >     < >     < >     < >
+     * ...
      *
      * 3,0     3,1     3,2     3,3     3,4     3,5     3,6
      *  #       #       #      | |      #       #       #
      *
-     * 4,0     4,1     4,2     4,3     4,4     4,5     4,6
-     * < >     < >     < >     < >     < >     < >     < >
-     *
-     * 5,0     5,1     5,2     5,3     5,4     5,5     5,6
-     * < >     < >     < >     < >     < >     < >     < >
+     * ...
      *
      * 6,0     6,1     6,2     6,3     6,4     6,5     6,6
      * < >     < >     < >     |``|    < >     < >     < >
      *
-     * @param player
+     * When it is from the west or east, the river is 0,3 to 6,3 instead
      */
-    public RoomRiver(Player player) {
-        super(player);
-        create_river_grid();
-        player.set_current_position(6, 3);
-    }
-
-    public int check_tile(int x, int y) {
-        if (is_bridge(x, y)) {
-            return bridge_encounter_completed ? 0 : 3;
-        } else if ((x==0 || x==6) && y==3) {
-            return 2;
-        }
-        return 0;
-    }
-
-    @Override
-    public boolean is_encounter(int x, int y) {
-        return check_tile(x, y) == 3;
+    public RoomRiver(Player player, Direction way_in) {
+        super(player, way_in);
     }
 
     /**
-     * The only one in the room is on the bridge, and it only happens once
+     * The only one in the room is on the bridge
      */
     @Override
-    public void encounter_completed(int x, int y) {
-        super.encounter_completed(x, y);
-        if (is_bridge(x, y)) {
-            bridge_encounter_completed = true;
-            alt_tiles[x][y] = "0";
+    protected double encounter_chance(int x, int y) { return is_bridge(x, y) ? CERTAIN : 0; }
+
+    private static boolean is_bridge(int x, int y) { return x == MIDDLE && y == MIDDLE; }
+
+    private boolean is_river(int x, int y) {
+        return (way_in.is_north_or_south() ? x : y) == MIDDLE && !is_bridge(x, y);
+    }
+
+    @Override
+    public boolean can_go(Direction way) {
+        int x = player.getCurrent_pos_x();
+        int y = player.getCurrent_pos_y();
+        if (is_river(x + way.move_x, y + way.move_y)) {
+            return can_move(false, is_bridge(x, y) ? "is on a bridge, with a flowing river on either side!"
+                    : "cannot cross the river, except at the bridge!");
         }
-    }
-
-    private static boolean is_bridge(int x, int y) { return x == 3 && y == 3; }
-
-    @Override
-    public boolean check_north() {
-        return !river_blocks(player.getCurrent_pos_x() - 1) && player.getCurrent_pos_x() >= 1;
-    }
-
-    @Override
-    public boolean check_south() {
-        return !river_blocks(player.getCurrent_pos_x() + 1) && player.getCurrent_pos_x() <= 5;
+        return super.can_go(way);
     }
 
     /**
-     * River located at x=3, it can only be crossed at the bridge (3,3)
+     * Enemies don't cross the bridge either
      */
-    private boolean river_blocks(int next_x) {
-        if (next_x == 3 && player.getCurrent_pos_y() != 3) {
-            Message.MISTAKE.show(player.shown_name() + " cannot cross the river, except at the bridge!");
-            return true;
-        }
-        return false;
-    }
-
     @Override
-    public boolean check_east() {
-        return can_leave_bridge()
-                && can_move(player.getCurrent_pos_y() <= 5, "cannot move any further East.");
-    }
-
-    @Override
-    public boolean check_west() {
-        return can_leave_bridge()
-                && can_move(player.getCurrent_pos_y() >= 1, "cannot move any further West.");
-    }
-
-    private boolean can_leave_bridge() {
-        boolean on_bridge = is_bridge(player.getCurrent_pos_x(), player.getCurrent_pos_y());
-        return can_move(!on_bridge, "is on a bridge, with a flowing river on either side!");
-    }
-
-    /**
-     * Create the room, river across the middle with bridge in the centre
-     */
-    public void create_river_grid() {
-        for (int i = 0; i < alt_tiles.length; i++) {
-            for (int j = 0; j < alt_tiles[0].length; j++) {
-                alt_tiles[i][j] = "0";
-                if (i == 3) {
-                    alt_tiles[i][j] = "░";
-                }
-                if (i==3 && j==3) {
-                    alt_tiles[i][j] = "3";
-                }
-            }
-        }
-        // Door will always be this position for these rooms
-        alt_tiles[0][3] = "2";
-        alt_tiles[6][3] = "2";
-    }
-
-    @Override
-    protected boolean can_walk_on(int x, int y) { return x != 3 && super.can_walk_on(x, y); }
+    protected boolean can_walk_on(int x, int y) { return !is_river(x, y) && !is_bridge(x, y) && super.can_walk_on(x, y); }
 
     /**
      * Anything landing in the river is swept away, unless it lands on the bridge
      */
     @Override
-    protected boolean sweeps_away_items_at(int x, int y) { return x == 3 && y != 3; }
+    protected boolean sweeps_away_items_at(int x, int y) { return is_river(x, y); }
 
     @Override
     protected String controls_line() {
@@ -135,18 +69,19 @@ public class RoomRiver extends Room {
     }
 
     @Override
-    protected boolean is_visible(int x, int y) { return true; }
+    protected boolean has_fog_of_war() { return false; }
 
     @Override
     protected void print_tile(int x, int y, boolean player_here) {
+        Object tile = is_river(x, y) ? "░" : check_tile(x, y);
         if (player_here) {
             System.out.print("< "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" > ");
-        } else if (!is_visible(x, y)) {
+        } else if (!can_see(x, y)) {
             System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
         } else if (is_bridge(x, y)) {
-            System.out.print("| " + tile_symbol(x, y, alt_tiles[x][y]) + item_mark(x, y, alt_tiles[x][y]) + "| ");
+            System.out.print("| " + tile_symbol(x, y, tile) + item_mark(x, y, tile) + "| ");
         } else {
-            System.out.print("< " + tile_symbol(x, y, alt_tiles[x][y]) + item_mark(x, y, alt_tiles[x][y]) + "> ");
+            System.out.print("< " + tile_symbol(x, y, tile) + item_mark(x, y, tile) + "> ");
         }
     }
 

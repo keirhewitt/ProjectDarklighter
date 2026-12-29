@@ -172,6 +172,30 @@ abstract class GameTest {
         return new Tile(player.getCurrent_pos_x(), player.getCurrent_pos_y());
     }
 
+    protected static void go_to_the_next_room() { go_through_door_to(Darklighter.room_number + 1); }
+
+    protected static void go_back_a_room() { go_through_door_to(Darklighter.room_number - 1); }
+
+    private static void go_through_door_to(int room_number) {
+        for (Direction side : Direction.values()) {
+            if (leads_to(side, room_number)) {
+                Darklighter.go_through(side);
+                return;
+            }
+        }
+        throw new AssertionError("There is no door to room " + room_number);
+    }
+
+    private static boolean leads_to(Direction side, int room_number) {
+        Room room = Darklighter.player.getCurrent_room();
+        return room.has_door(side) && room.room_through(side) == room_number;
+    }
+
+    /**
+     * Where the door on this side of any room is
+     */
+    protected static Tile doorway(Direction side) { return new Tile(Room.door_x(side), Room.door_y(side)); }
+
     protected static int health_of(Character character) {
         return character.getHealth().getStat_level();
     }

@@ -5,22 +5,13 @@ package com.company;
  */
 public class RoomBoss extends Room {
 
-    public RoomBoss(Player player) {
-        super(player);
+    public RoomBoss(Player player, Direction way_in) {
+        super(player, way_in);
     }
 
     @Override
     public void print_grid() { }
 
     @Override
-    public boolean check_north() { return false; }
-
-    @Override
-    public boolean check_east() { return false; }
-
-    @Override
-    public boolean check_west() { return false; }
-
-    @Override
-    public boolean check_south() { return false; }
+    public boolean can_go(Direction way) { return false; }
 }

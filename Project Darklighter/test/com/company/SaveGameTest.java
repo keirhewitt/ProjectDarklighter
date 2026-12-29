@@ -21,7 +21,7 @@ class SaveGameTest extends GameTest {
 
     @Test
     void player_is_still_in_the_same_place() throws Exception {
-        Darklighter.next_room();
+        go_to_the_next_room();
         player.set_current_position(CENTRE_TILE.x(), CENTRE_TILE.y());
 
         restart_from_save();

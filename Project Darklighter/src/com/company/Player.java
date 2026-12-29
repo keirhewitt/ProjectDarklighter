@@ -166,20 +166,16 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     /**
      * --- Movement (the room decides if the player can move, and tells them if not)
      */
-    public void move_north() {
-        if (current_room.check_north()) { current_pos_x -= 1; }
-    }
+    public void move_north() { move(Direction.NORTH); }
 
-    public void move_east() {
-        if (current_room.check_east()) { current_pos_y += 1; }
-    }
+    public void move_east() { move(Direction.EAST); }
 
-    public void move_west() {
-        if (current_room.check_west()) { current_pos_y -= 1; }
-    }
+    public void move_west() { move(Direction.WEST); }
 
-    public void move_south() {
-        if (current_room.check_south()) { current_pos_x += 1; }
+    public void move_south() { move(Direction.SOUTH); }
+
+    private void move(Direction way) {
+        if (current_room.can_go(way)) { set_current_position(current_pos_x + way.move_x, current_pos_y + way.move_y); }
     }
 
     public void archive_current_room() {
@@ -206,17 +202,9 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     }
 
     /**
-     * Checks if the Player's current tile is a door
-     * @return true if door (2) false if not (0 or 1)
+     * Which side of the room the door on the Player's current tile is on, null if there isn't one
      */
-    public boolean at_next_door() {
-        return current_room.check_tile(current_pos_x, current_pos_y) == 2;
-    }
-
-    public boolean at_previous_door() {
-        return current_room.check_tile(current_pos_x, current_pos_y) == 2
-                && this.current_pos_x == 6 && this.current_pos_y == 3;
-    }
+    Direction door_here() { return current_room.door_at(current_pos_x, current_pos_y); }
 
     /**
      * Call when encounter has been completed

@@ -296,6 +296,15 @@ The player should be able to follow every event as it happens, and tell what kin
 - [x] **Every menu can be cancelled, always with `x`,** and that never costs a turn
 - [x] **Colour items by type** in inventory menus (weapons, armour, healing, ingredients...), and use the same colours wherever items are named (`Item.shown_name`)
 
+**A better inventory**
+
+- [ ] Items are always sorted by type (the same types as their colours), and then by name from A to Z
+- [ ] Items picked up since the player last opened the inventory have an asterisk (`*`) next to their name, the next time they open it
+
+**A diagram of the player's equipment**
+
+- [ ] A figure of the character next to the room map, showing everything they have equipped: weapon, off-hand, head and chest. It should have space for more slots, such as the light source in step 7
+
 ---
 # Tools for development
 

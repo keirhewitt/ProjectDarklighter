@@ -18,6 +18,7 @@ public class Room implements java.io.Serializable  {
 
     public Dice d1 = new Dice();
     static final int FREE = 0;
+    static final String FREE_TILE_SYMBOL = "·";                             // Quiet, so everything else on the map stands out
     static final int ENCOUNTER = 1;
     static final int DOOR = 2;
     private int[][] tiles = new int[SIZE][SIZE];
@@ -600,19 +601,21 @@ public class Room implements java.io.Serializable  {
         }
         if (is_burning(x, y)) {
             String colour = is_dangerous(x, y) ? StyleHelper.RED : StyleHelper.YELLOW;
-            return colour + (tile.toString().equals("0") ? "^" : tile) + StyleHelper.RESET;
+            return colour + (is_free(tile) ? "^" : tile) + StyleHelper.RESET;
         }
-        if (tile.toString().equals("0") && !items_at(x, y).isEmpty()) {
+        if (is_free(tile) && !items_at(x, y).isEmpty()) {
             return StyleHelper.GREEN + "*" + StyleHelper.RESET;
         }
-        return tile.toString();
+        return is_free(tile) ? FREE_TILE_SYMBOL : tile.toString();
     }
+
+    private static boolean is_free(Object tile) { return tile.equals(FREE); }
 
     /**
      * Drawn right after the tile's symbol, in the space before its edge, if that symbol hides items lying there
      */
     protected String item_mark(int x, int y, Object tile) {
-        boolean hides_items = enemy_at(x, y) != null || !tile.toString().equals("0");
+        boolean hides_items = enemy_at(x, y) != null || !is_free(tile);
         return hides_items && !items_at(x, y).isEmpty() ? StyleHelper.GREEN + "*" + StyleHelper.RESET : " ";
     }
 
@@ -655,9 +658,10 @@ public class Room implements java.io.Serializable  {
         System.out.println("|                                                                |");
         System.out.println(controls_line());
         System.out.println("| --------------------------------+----------------------------- |");
-        System.out.println("|   X → PLAYER  |  0 → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
-        System.out.println("|   * → ITEM  |  ^ → FIRE  |  E → ENEMY  | p → PICK UP  z → WAIT |");
+        System.out.println("|   X → PLAYER  |  " + FREE_TILE_SYMBOL + " → FREE TILE  |  1 → ENCOUNTER  |  2 → DOOR  |");
+        System.out.println("|   * → ITEM    |  ^ → FIRE       |  E → ENEMY      |            |");
         System.out.println("|   i → INVENTORY  |  c → CHARACTER  |  e → EXAMINE  |  f → BREW |");
+        System.out.println("|   p → PICK UP    |  z → WAIT       |  m → MAP      |           |");
         System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
         print_items_here();
         print_news_under_map();
@@ -806,6 +810,8 @@ public class Room implements java.io.Serializable  {
     boolean is_dead_end() { return doors.size() == 1; }
 
     int room_through(Direction door) { return doors.get(door); }
+
+    Collection<Integer> rooms_through_doors() { return doors.values(); }
 
     /**
      * i.e. "East - leads back to room 3, where Bob came in"

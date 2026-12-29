@@ -222,6 +222,10 @@ public class Darklighter  implements java.io.Serializable{
                     IO.enter_continue();
                     System.out.println("\n\n");
                     break;
+                case "m":
+                    IO.show_dungeon_map(dungeon, room_number);              // The rooms they have explored
+                    IO.enter_continue();
+                    break;
                 case "c":
                     IO.show_character(player);                              // Stats, equipment and what affects them
                     IO.enter_continue();

@@ -225,7 +225,8 @@ Doors connect, so walking east always leads to the room to the east. Side routes
 - [x] Tests walk through every door of a dungeon and back, and end up where they started
 - [ ] Something at the end of the way through. It's an ordinary dead end for now, so the player can't tell they have reached it
 - [x] Rooms with more than one way on, so there is a route to choose and dead ends worth finding
-- [ ] A map that fills in as the player explores, with notes on what they left behind. Perhaps an item they have to find, or one the library reveals
+- [x] A map that fills in as the player explores (`m`)
+- [ ] *To decide:* whether the player should have to find the map first, or a way to reveal more of it, such as in the library
 
 **Rooms worth exploring**
 
@@ -294,6 +295,15 @@ The player should be able to follow every event as it happens, and tell what kin
   - [ ] Everywhere else, like finding items, altars and doors
 - [x] **Every menu can be cancelled, always with `x`,** and that never costs a turn
 - [x] **Colour items by type** in inventory menus (weapons, armour, healing, ingredients...), and use the same colours wherever items are named (`Item.shown_name`)
+
+**A better inventory**
+
+- [ ] Items are always sorted by type (the same types as their colours), and then by name from A to Z
+- [ ] Items picked up since the player last opened the inventory have an asterisk (`*`) next to their name, the next time they open it
+
+**A diagram of the player's equipment**
+
+- [ ] A figure of the character next to the room map, showing everything they have equipped: weapon, off-hand, head and chest. It should have space for more slots, such as the light source in step 7
 
 ---
 # Tools for development

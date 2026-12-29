@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The rules for enemies moving around a room, each time the player takes a turn (see TurnTest):
- *  1. They sometimes wander one tile, until the player is close. Then they hunt them, moving closer every turn
+ *  1. They sometimes wander one tile, until they notice the player (see NoticingTest). Then they hunt them, moving closer every turn
  *  2. An enemy that reaches the player starts a fight, but the player walking into one always comes first
  *  3. They keep off doors, encounters and each other, and can't cross a river
  *  4. They keep out of dangerous fires, but one that is caught in a fire is burnt before it gets out
@@ -47,22 +47,24 @@ class EnemyMovementTest extends GameTest {
     }
 
     @Test
-    void an_enemy_close_to_the_player_moves_towards_them() {
-        place(rat, tiles_north_of_player(Room.NOTICE_DISTANCE));
+    void an_enemy_that_has_noticed_the_player_moves_towards_them() {
+        rat.set_hunting(true);
+        place(rat, tiles_north_of_player(Room.DISTANCE_TO_KEEP_TRACK_IN_DARK));
 
         room.tick_and_move_enemies();
 
-        assertIsOn(tiles_north_of_player(Room.NOTICE_DISTANCE - 1), rat);
+        assertIsOn(tiles_north_of_player(Room.DISTANCE_TO_KEEP_TRACK_IN_DARK - 1), rat);
     }
 
     @Test
     void hunting_the_player_is_never_left_to_chance() {
-        place(rat, tiles_north_of_player(Room.NOTICE_DISTANCE));
+        rat.set_hunting(true);
+        place(rat, tiles_north_of_player(Room.DISTANCE_TO_KEEP_TRACK_IN_DARK));
         prevent(Gamble.ENEMY_WANDERS);
 
         room.tick_and_move_enemies();
 
-        assertIsOn(tiles_north_of_player(Room.NOTICE_DISTANCE - 1), rat);
+        assertIsOn(tiles_north_of_player(Room.DISTANCE_TO_KEEP_TRACK_IN_DARK - 1), rat);
     }
 
     @Test
@@ -145,7 +147,7 @@ class EnemyMovementTest extends GameTest {
     void enemies_in_a_hallway_stay_between_its_walls() {
         Tile end_of_hallway = new Tile(Room.SIZE - 1, Room.SIZE / 2);
         enter(new RoomHallway(player, Direction.SOUTH), end_of_hallway);
-        Tile far_away = tiles_north_of_player(Room.NOTICE_DISTANCE + 1);
+        Tile far_away = tiles_north_of_player(Room.DISTANCE_TO_KEEP_TRACK_IN_DARK + 1);
         place(rat, far_away);
 
         room.tick_and_move_enemies();
@@ -219,7 +221,7 @@ class EnemyMovementTest extends GameTest {
     }
 
     private Tile far_from_player() {
-        int too_far_to_notice = Room.NOTICE_DISTANCE + 1;
+        int too_far_to_notice = Room.DISTANCE_TO_KEEP_TRACK_IN_DARK + 1;
         return new Tile(players_tile().x(), players_tile().y() - too_far_to_notice);
     }
 

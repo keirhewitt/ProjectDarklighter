@@ -55,6 +55,7 @@ class DistantThrow {
             room.place_item(item, landing_x, landing_y);
         }
         enemy.get_hit_by(item, player, room::add_news);
+        if (!enemy.hasDied()) { room.search_for_player(enemy); }
     }
 
     private void fall_to_the_ground() {

@@ -34,7 +34,24 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
     private Trait size = Trait.MEDIUM;
     private boolean race_known = false;                 // By the player
     private boolean size_known = false;
+    private boolean hunting = false;                    // Knows where the player is, and is coming for them
+    private Integer tile_to_search = null;              // Where it thinks the player might be, see Room.search_for_player
     private ArrayList<Ability> possible_attacks=new ArrayList<>();
+
+    boolean is_hunting() { return hunting; }
+
+    void set_hunting(boolean hunting) { this.hunting = hunting; }
+
+    Integer getTile_to_search() { return tile_to_search; }
+
+    void set_tile_to_search(Integer tile) { this.tile_to_search = tile; }
+
+    void stop_searching() { tile_to_search = null; }
+
+    void forget_player() {
+        hunting = false;
+        stop_searching();
+    }
 
     public Enemy(String name, String type, int xp, int level) {
         super(name, type);

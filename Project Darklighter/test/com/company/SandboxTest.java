@@ -410,7 +410,7 @@ class SandboxTest extends GameTest {
 
     private Enemy enemy_in_the_middle() { return room.enemy_at(Sandbox.MIDDLE, Sandbox.MIDDLE); }
 
-    private List<Item> items() { return player.getInventory().return_inventory(); }
+    private List<Item> items() { return player.getInventory().in_order(); }
 
     private List<String> names_of_items() { return items().stream().map(Item::getName).toList(); }
 }

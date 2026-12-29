@@ -97,6 +97,7 @@ public class Sandbox {
         if (scenario != CONNECTED_ROOMS) { commands.put(DUNGEON_MAP, Sandbox::say_there_is_no_map); }
         Darklighter.extra_commands = commands;
         scenario.set_up().run();
+        Darklighter.player.getInventory().mark_everything_as_seen();
     }
 
     private static void say_there_is_no_map() {

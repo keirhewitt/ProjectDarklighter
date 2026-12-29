@@ -319,8 +319,8 @@ The player should be able to follow every event as it happens, and tell what kin
 
 **A better inventory**
 
-- [ ] Items are always sorted by type (the same types as their colours), and then by name from A to Z
-- [ ] Items picked up since the player last opened the inventory have an asterisk (`*`) next to their name, the next time they open it
+- [x] Items are always sorted by type (the same types as their colours), and then by name from A to Z. What the player may need in a fight comes first
+- [x] Items picked up since the player last opened the inventory have an asterisk (`*`) next to their name, the next time they open it
 
 **A diagram of the player's equipment**
 

@@ -8,6 +8,7 @@ public class Inventory implements java.io.Serializable {
     private DB_ db_ = new DB_();
     private ArrayList<Item> inventory_items = new ArrayList<Item>();
     private int slots;
+    static final String NEW_ITEM_MARK = " *";
 
     private final List<Item> shown_items = new ArrayList<>();       // Items in the table last shown to the player
 
@@ -38,6 +39,7 @@ public class Inventory implements java.io.Serializable {
                 && inventory_items.get(inventory_items.indexOf(to_be_replaced)).getQuantity() == 1) {
 
             inventory_items.set(inventory_items.indexOf(to_be_replaced), to_be_added);
+            to_be_added.set_new(true);
 
             return true;
 
@@ -49,6 +51,7 @@ public class Inventory implements java.io.Serializable {
             inventory_items.get(inventory_items.indexOf(to_be_replaced))
                     .decreaseQuantity(1);
             inventory_items.add(to_be_added);
+            to_be_added.set_new(true);
 
             return true;
 
@@ -67,6 +70,7 @@ public class Inventory implements java.io.Serializable {
                 add_duplicate(item);            // Add to the duplicate instead of adding a new item
             } else {                                    // If new item, add to inventory and reduce slots
                 inventory_items.add(item);
+                item.set_new(true);
             }
         } else {
             System.out.println("There is no space left in your inventory!");
@@ -103,6 +107,7 @@ public class Inventory implements java.io.Serializable {
         for (Item i: inventory_items) {
             if (can_stack(i, item)) {
                 i.increaseQuantity(i == item ? 1 : item.getQuantity());     // Adding an item to itself adds one more
+                i.set_new(true);
                 return;
             }
         }
@@ -120,8 +125,32 @@ public class Inventory implements java.io.Serializable {
                 && a.getValue() == b.getValue();
     }
 
+    /**
+     * New items are marked, but only until the player has seen them here
+     */
     public void display_inventory() {
-        print_table(ITEM_HEADER, ITEM_ROW, inventory_items);
+        print_table(ITEM_HEADER, ITEM_ROW, in_order());
+        mark_everything_as_seen();
+    }
+
+    void mark_everything_as_seen() { inventory_items.forEach(item -> item.set_new(false)); }
+
+    /**
+     * Sorted each time, as items are renamed when they are lit, soaked or discovered. It sorts the inventory itself, so
+     * the numbers in a menu always match it
+     */
+    List<Item> in_order() {
+        inventory_items.sort(ItemCategory.INVENTORY_ORDER);
+        return inventory_items;
+    }
+
+    /**
+     * The item's name, with an asterisk if it is new, and wide enough to fill its column
+     */
+    static String name_cell(Item item, int width) {
+        if (!item.is_new()) { return item.shown_name(width); }
+        String padding = " ".repeat(Math.max(0, width - item.getName().length() - NEW_ITEM_MARK.length()));
+        return item.shown_name() + StyleHelper.style(NEW_ITEM_MARK, StyleHelper.YELLOW) + padding;
     }
 
     /**
@@ -138,7 +167,7 @@ public class Inventory implements java.io.Serializable {
             Item item = items.get(i);
             System.out.format(row,
                     i + 1,
-                    item.shown_name(name_width),
+                    name_cell(item, name_width),
                     item.getType(),
                     item.getHealingAmount(),
                     item.getValue(),
@@ -155,7 +184,7 @@ public class Inventory implements java.io.Serializable {
      */
     private boolean show_items(String header, String row, Predicate<Item> filter) {
         shown_items.clear();
-        for (Item i: inventory_items) {
+        for (Item i: in_order()) {
             if (filter.test(i)) {
                 shown_items.add(i);
             }

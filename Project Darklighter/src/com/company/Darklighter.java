@@ -114,6 +114,7 @@ public class Darklighter  implements java.io.Serializable{
         for (int i = 0; i < 9; i++) {
             player.add_to_inventory(db_.generate_random_normal_item());
         }
+        player.getInventory().mark_everything_as_seen();            // They have carried it all since the start
 
         game_loop(true);
 

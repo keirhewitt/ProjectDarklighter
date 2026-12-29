@@ -209,11 +209,7 @@ class LightTest extends GameTest {
     /**
      * How the map shows this tile, including its colours
      */
-    private String map_of(Tile tile) {
-        int length_before = printed_in_colour().length();
-        room.print_tile(tile.x(), tile.y(), tile.equals(players_tile()));
-        return printed_in_colour().substring(length_before);
-    }
+    private String map_of(Tile tile) { return room.drawn_tile(tile.x(), tile.y(), tile.equals(players_tile())); }
 
     /**
      * A light appears everywhere that one can

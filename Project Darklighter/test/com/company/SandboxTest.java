@@ -341,9 +341,7 @@ class SandboxTest extends GameTest {
         boolean player_here = false;
         String hidden_tile = StyleHelper.BLACK + "#";
 
-        int length_before = printed_in_colour().length();
-        room.print_tile(far_side.x(), far_side.y(), player_here);
-        return printed_in_colour().substring(length_before).contains(hidden_tile);
+        return room.drawn_tile(far_side.x(), far_side.y(), player_here).contains(hidden_tile);
     }
 
     private Tile way_on() {

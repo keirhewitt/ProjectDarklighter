@@ -119,9 +119,8 @@ class DungeonMapTest extends GameTest {
     /**
      * Without colours, or the space around it
      */
-    private static List<String> drawn_map() { return without_colours(map().draw()).lines().map(String::strip).toList(); }
+    private static List<String> drawn_map() { return without_colour(map().draw()).lines().map(String::strip).toList(); }
 
-    private static String without_colours(String text) { return text.replaceAll("\u001B\\[[0-9;]*m", ""); }
 
     private static int times_in(String text, String part) {
         return (int) IntStream.range(0, text.length()).filter(start -> text.startsWith(part, start)).count();

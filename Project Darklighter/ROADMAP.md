@@ -324,7 +324,7 @@ The player should be able to follow every event as it happens, and tell what kin
 
 **A diagram of the player's equipment**
 
-- [ ] A figure of the character next to the room map, showing everything they have equipped: weapon, off-hand, head and chest. It should have space for more slots, such as the light source in step 7
+- [x] A figure of the character next to the room map, showing everything they have equipped: weapon, off-hand, head and chest. It should have space for more slots, such as the light source in step 7
 
 ---
 # Tools for development

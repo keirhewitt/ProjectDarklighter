@@ -174,5 +174,5 @@ class InventoryTest extends GameTest {
         return printed().substring(already_printed);
     }
 
-    private static String name_cell(Item item) { return Inventory.name_cell(item, COLUMN_WIDTH).replaceAll("\u001B\\[[0-9;]*m", ""); }
+    private static String name_cell(Item item) { return without_colour(Inventory.name_cell(item, COLUMN_WIDTH)); }
 }

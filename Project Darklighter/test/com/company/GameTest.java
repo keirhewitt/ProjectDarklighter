@@ -268,7 +268,7 @@ abstract class GameTest {
      */
     protected String printed() { return without_colour(printed_in_colour()); }
 
-    protected static String without_colour(String text) { return text.replaceAll("\u001B\\[[0-9;]*m", ""); }
+    protected static String without_colour(String text) { return StyleHelper.without_colour(text); }
 
     protected String printed_in_colour() { return output.toString(StandardCharsets.UTF_8); }
 

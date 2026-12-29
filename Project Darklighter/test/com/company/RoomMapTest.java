@@ -148,9 +148,7 @@ class RoomMapTest extends GameTest {
      * Without its colours
      */
     private String drawn(Tile tile) {
-        int already_printed = printed().length();
-        room.print_tile(tile.x(), tile.y(), tile.equals(players_tile()));
-        return printed().substring(already_printed).strip();
+        return without_colour(room.drawn_tile(tile.x(), tile.y(), tile.equals(players_tile()))).strip();
     }
 
     private void assertInLegend(String symbol, String meaning) {

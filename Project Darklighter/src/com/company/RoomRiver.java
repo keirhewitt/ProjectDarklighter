@@ -67,10 +67,10 @@ public class RoomRiver extends Room {
     protected boolean has_fog_of_war() { return false; }
 
     @Override
-    protected void print_tile(int x, int y, boolean player_here) {
+    protected String drawn_tile(int x, int y, boolean player_here) {
         Object tile = is_river(x, y) ? "░" : check_tile(x, y);
         boolean is_bridge = is_bridge(x, y);
-        print_tile_between(is_bridge ? "|" : "<", is_bridge ? "|" : ">", x, y, player_here, tile);
+        return drawn_tile_between(is_bridge ? "|" : "<", is_bridge ? "|" : ">", x, y, player_here, tile);
     }
 
     /**

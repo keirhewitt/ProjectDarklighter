@@ -171,7 +171,7 @@ class StatusEffectTest extends GameTest {
         assertFalse(printed().contains("Rat has died!"), "It would be above the map, where it's easy to miss");
         room.print_grid();
 
-        int map = printed().indexOf("Currently Equipped");
+        int map = printed().indexOf("HEALTH");
         int cause = printed().indexOf("damage due to Menial Poison");
         int death = printed().indexOf("Rat has died!");
         assertTrue(map >= 0 && map < cause && cause < death);

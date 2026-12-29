@@ -44,11 +44,11 @@ public class RoomHallway extends Room {
     protected boolean has_fog_of_war() { return false; }
 
     @Override
-    protected void print_tile(int x, int y, boolean player_here) {
+    protected String drawn_tile(int x, int y, boolean player_here) {
         if (is_open(x, y)) {
-            print_tile_between("|", "|", x, y, player_here, check_tile(x, y));
+            return drawn_tile_between("|", "|", x, y, player_here, check_tile(x, y));
         } else {
-            print_hidden_tile_between("<", ">");
+            return hidden_tile_between("<", ">");
         }
     }
 

@@ -317,6 +317,8 @@ public class Character implements Combat, java.io.Serializable  {
 
     public Weapon getEquipped_weapon() { return equipped_weapon; }
 
+    public boolean is_unarmed() { return equipped_weapon == fists; }
+
     public void unequip_weapon() {
         this.equipped_weapon = fists;
     }

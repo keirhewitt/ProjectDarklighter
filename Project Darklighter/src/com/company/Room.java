@@ -28,7 +28,9 @@ public class Room implements java.io.Serializable  {
     static final int DOOR = 2;
     private int[][] tiles = new int[SIZE][SIZE];
     public Player player;
-    private static final int MAP_TEXT_WIDTH = 63;
+    private static final String MAP_BORDER        = "+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+";
+    private static final String MAP_BOTTOM_BORDER = "+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+";
+    private static final String EMPTY_MAP_LINE    = "|                                                                |";
     public boolean visited = false;
 
     public static final int FIRE_DAMAGE = 2;
@@ -652,35 +654,38 @@ public class Room implements java.io.Serializable  {
      * Display the grid
      */
     public void print_grid() {
-
         System.out.println("\n\n\n\n\n\n\n\n\n");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|               HEALTH - " + health_bar() + "                 |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        String equipped = "              Currently Equipped: ";
-        System.out.print("| " + equipped + player.getEquipped_weapon().shown_name(MAP_TEXT_WIDTH - equipped.length()) + "|");
-        System.out.println();
-        System.out.println("| - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -|");
-        System.out.println("|                                                                |");
-        System.out.println("|                                                                |");
-
-        for (int i = 0; i < 7; i++) {
-            System.out.print("|           ");
-            for (int j = 0; j < 7; j++) {
-                print_tile(i, j, player.getCurrent_pos_x() == i && player.getCurrent_pos_y() == j);
-            }
-            System.out.println("           |");
-        }
-        System.out.println("|                                                                |");
-        System.out.println("|                                                                |");
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄+");
-        System.out.println("|             Type 'help' to see all of the controls             |");
-        System.out.println("| --------------------------------+----------------------------- |");
-        print_legend();
-        System.out.println("+►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►◄►+");
+        ScreenPanels.place_side_by_side(map_lines(), new EquipmentDiagram(player).lines()).forEach(System.out::println);
         print_items_here();
         print_news_under_map();
         Darklighter.under_map.run();
+    }
+
+    /**
+     * The whole map from its top border to its bottom one. Every line is as wide as the others
+     */
+    List<String> map_lines() {
+        List<String> lines = new ArrayList<>();
+        lines.add(MAP_BORDER);
+        lines.add("|               HEALTH - " + health_bar() + "                 |");
+        lines.add(MAP_BORDER);
+        lines.addAll(List.of(EMPTY_MAP_LINE, EMPTY_MAP_LINE));
+        for (int x = 0; x < SIZE; x++) { lines.add(row_of_tiles(x)); }
+        lines.addAll(List.of(EMPTY_MAP_LINE, EMPTY_MAP_LINE));
+        lines.add(MAP_BORDER);
+        lines.add("|             Type 'help' to see all of the controls             |");
+        lines.add("| --------------------------------+----------------------------- |");
+        lines.addAll(legend_lines());
+        lines.add(MAP_BOTTOM_BORDER);
+        return lines;
+    }
+
+    private String row_of_tiles(int x) {
+        StringBuilder row = new StringBuilder("|           ");
+        for (int y = 0; y < SIZE; y++) {
+            row.append(drawn_tile(x, y, player.getCurrent_pos_x() == x && player.getCurrent_pos_y() == y));
+        }
+        return row.append("           |").toString();
     }
 
     /**
@@ -714,7 +719,7 @@ public class Room implements java.io.Serializable  {
         return bar + "]";
     }
 
-    private static void print_legend() {
+    private static List<String> legend_lines() {
         int columns = 4;
         List<String> rows = Legend.in_columns(columns,
                 Legend.entry(PLAYER_SYMBOL, "PLAYER"),
@@ -724,7 +729,7 @@ public class Room implements java.io.Serializable  {
                 Legend.entry(ITEM_SYMBOL, "ITEM"),
                 Legend.entry(FIRE_SYMBOL, "FIRE"),
                 Legend.entry("A-Z", "ENEMY"));
-        for (String row : rows) { System.out.println("|   " + row + "  |"); }
+        return rows.stream().map(row -> "|   " + row + "  |").toList();
     }
 
     /**
@@ -766,29 +771,28 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Prints a single tile, if the player can see it
+     * A single tile, as the map shows it. It is hidden if the player can't see it
      */
-    protected void print_tile(int x, int y, boolean player_here) {
-        print_tile_between("[", "]", x, y, player_here, tiles[x][y]);
+    protected String drawn_tile(int x, int y, boolean player_here) {
+        return drawn_tile_between("[", "]", x, y, player_here, tiles[x][y]);
     }
 
     /**
      * Tiles in the light are the brightest. The ones the player can only see because they are close are grey, and hidden
      * ones are darker still. Anything with its own colour keeps it
      */
-    protected void print_tile_between(String left, String right, int x, int y, boolean player_here, Object tile) {
+    protected String drawn_tile_between(String left, String right, int x, int y, boolean player_here, Object tile) {
         if (!player_here && !can_see(x, y)) {
-            print_hidden_tile_between(left, right);
-            return;
+            return hidden_tile_between(left, right);
         }
         String brightness = is_lit(x, y) ? "" : StyleHelper.GREY;
         String contents = player_here ? StyleHelper.style(PLAYER_SYMBOL, StyleHelper.YELLOW) + " " : tile_symbol(x, y, tile) + item_mark(x, y, tile);
-        System.out.print(brightness + left + " " + contents + brightness + right + StyleHelper.RESET + " ");
+        return brightness + left + " " + contents + brightness + right + StyleHelper.RESET + " ";
     }
 
-    protected static void print_hidden_tile_between(String left, String right) {
-        System.out.print(StyleHelper.style(left + " ", StyleHelper.DARK_GREY) + StyleHelper.style("#", StyleHelper.BLACK)
-                + StyleHelper.style(" " + right, StyleHelper.DARK_GREY) + " ");
+    protected static String hidden_tile_between(String left, String right) {
+        return StyleHelper.style(left + " ", StyleHelper.DARK_GREY) + StyleHelper.style("#", StyleHelper.BLACK)
+                + StyleHelper.style(" " + right, StyleHelper.DARK_GREY) + " ";
     }
 
     private void place_encounters() {

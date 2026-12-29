@@ -87,4 +87,11 @@ public class StyleHelper {
     public static String dialogue_message(String message) {
         return style(message, ITALIC, BG_WHITE, BLACK);
     }
+
+    public static String without_colour(String text) { return text.replaceAll("\u001B\\[[0-9;]*m", ""); }
+
+    /**
+     * How wide the text is on the screen, as colours take up no space
+     */
+    public static int visible_length(String text) { return without_colour(text).length(); }
 }

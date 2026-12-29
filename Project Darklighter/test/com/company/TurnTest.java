@@ -40,7 +40,8 @@ class TurnTest extends GameTest {
     // ---------------------------------------------------------------- 1. Waiting
 
     @Test
-    void waiting_lets_an_enemy_come_closer_while_the_player_stays_where_they_are() {
+    void waiting_lets_an_enemy_that_is_hunting_the_player_come_closer_while_the_player_stays_where_they_are() {
+        rat.set_hunting(true);
         place(rat, CENTRE_TILE.north().north());
 
         play(WAIT);
@@ -79,7 +80,8 @@ class TurnTest extends GameTest {
     // ---------------------------------------------------------------- 2. Throwing
 
     @Test
-    void enemies_move_after_the_player_throws_something() {
+    void an_enemy_that_is_hunting_the_player_comes_closer_after_they_throw_an_item() {
+        rat.set_hunting(true);
         place(rat, CENTRE_TILE.north().north());
         player.add_to_inventory(item("Cheese"));
 

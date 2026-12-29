@@ -170,6 +170,17 @@ class SandboxTest extends GameTest {
         assertEquals(Set.of(1, 2, 3), distances);
     }
 
+    @Test
+    void an_enemy_in_a_scenario_where_enemies_stay_still_does_not_search_for_a_player_who_hits_it() {
+        Sandbox.start(Sandbox.THROWING);
+        Room room = Darklighter.player.getCurrent_room();
+        Enemy rat = room.enemy_at(CENTRE_TILE.x(), CENTRE_TILE.y());
+
+        room.search_for_player(rat);
+
+        assertNull(rat.getTile_to_search());
+    }
+
     // ---------------------------------------------------------------- 5. Types of room
 
     @Test

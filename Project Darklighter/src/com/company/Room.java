@@ -28,7 +28,10 @@ public class Room implements java.io.Serializable  {
     public static final int FIRE_DAMAGE = 2;
     public static final double ENEMY_CHANCE = 1.0 / 7;                      // That an encounter is an enemy
 
-    static final int NOTICE_DISTANCE = 2;                                   // How close enemies notice the player, even diagonally
+    // How close the player has to be for an enemy to notice them, even diagonally. What matters is whether the player is in the light
+    static final int NOTICE_DISTANCE_IN_DARK = 1;
+    static final int NOTICE_DISTANCE_IN_LIGHT = 4;
+    static final int DISTANCE_TO_KEEP_TRACK_IN_DARK = 2;                    // For an enemy that is already hunting them
     static final double WANDER_CHANCE = 0.3;                                // Each turn, for enemies who haven't noticed the player
 
     public static final int SIZE = 7;                                       // Rooms are SIZE x SIZE tiles
@@ -100,6 +103,7 @@ public class Room implements java.io.Serializable  {
         player.archive_current_room();
         player.set_current_room(this);
         news.clear();
+        enemies.values().forEach(Enemy::forget_player);
         if (!has_visited()) {               // If player hasn't visited before
             visit_room();                   // Set visit = true
             return false;                   // Return false (no xp gain)
@@ -405,7 +409,7 @@ public class Room implements java.io.Serializable  {
     }
 
     /**
-     * Enemies move one tile out of a fire, or towards the player if they are close. If they aren't, they sometimes wander
+     * Enemies move one tile out of a fire, or towards the player if they know or can guess where they are. If not, they sometimes wander
      * An enemy the player has walked into stays where it is, to fight them
      */
     private void move_enemies() {
@@ -414,32 +418,95 @@ public class Room implements java.io.Serializable  {
             int y = tile % SIZE;
             if (distance_to_player(x, y) == 0) { continue; }
 
-            boolean hunting = has_noticed_player(x, y);
-            boolean moves = is_dangerous(x, y) || hunting || d1.happens(Gamble.ENEMY_WANDERS, WANDER_CHANCE);
-            List<int[]> steps = steps_from(x, y);
-            if (hunting && !is_dangerous(x, y)) {
-                steps.removeIf(step -> distance_to_player(step[0], step[1]) >= distance_to_player(x, y));
-            }
-            if (moves && !steps.isEmpty()) {
-                int[] step = steps.get(d1.manualDiceRoll(steps.size()) - 1);
-                Enemy enemy = enemy_at(x, y);
-                remove_enemy(x, y);
-                place_enemy(enemy, step[0], step[1]);
-            }
+            look_for_player(enemy_at(x, y), x, y);
+            move_enemy(enemy_at(x, y), x, y);
         }
     }
 
-    private boolean has_noticed_player(int x, int y) {
-        return Math.abs(player.getCurrent_pos_x() - x) <= NOTICE_DISTANCE
-                && Math.abs(player.getCurrent_pos_y() - y) <= NOTICE_DISTANCE;
+    private void move_enemy(Enemy enemy, int x, int y) {
+        Integer destination = destination_of(enemy);
+        List<int[]> steps = steps_from(x, y);
+        if (is_dangerous(x, y)) {
+            take_one_of(steps, enemy, x, y);                // Anywhere out of the fire
+        } else if (destination != null) {
+            steps.removeIf(step -> steps_between(step[0], step[1], destination) >= steps_between(x, y, destination));
+            if (is_search_over(steps, destination)) { enemy.stop_searching(); }
+            take_one_of(steps, enemy, x, y);
+        } else if (d1.happens(Gamble.ENEMY_WANDERS, WANDER_CHANCE)) {
+            take_one_of(steps, enemy, x, y);
+        }
+    }
+
+    /**
+     * The tile an enemy is heading for, or null if it has nowhere to be
+     */
+    private Integer destination_of(Enemy enemy) {
+        if (enemy.is_hunting()) { return players_tile_key(); }
+        return enemy.getTile_to_search();
+    }
+
+    private void take_one_of(List<int[]> steps, Enemy enemy, int x, int y) {
+        if (steps.isEmpty()) { return; }
+        int[] step = steps.get(d1.manualDiceRoll(steps.size()) - 1);
+        remove_enemy(x, y);
+        place_enemy(enemy, step[0], step[1]);
+    }
+
+    /**
+     * Whether an enemy is about to get there, or can't get any closer
+     */
+    private static boolean is_search_over(List<int[]> steps_closer, int destination) {
+        return steps_closer.isEmpty() || steps_closer.stream().anyMatch(step -> tile_key(step[0], step[1]) == destination);
+    }
+
+    /**
+     * Sends an enemy to where the player is standing now, because something came from there. It doesn't know if they
+     * have moved since, unless it notices them on the way
+     */
+    void search_for_player(Enemy enemy) {
+        if (enemy.is_hunting()) { return; }
+        enemy.set_tile_to_search(players_tile_key());
+        news.add(enemy.shown_name() + " is coming to see who threw that!");
+    }
+
+    private int players_tile_key() { return tile_key(player.getCurrent_pos_x(), player.getCurrent_pos_y()); }
+
+    private static int steps_between(int x, int y, int tile) { return Math.abs(tile / SIZE - x) + Math.abs(tile % SIZE - y); }
+
+    /**
+     * Starts or stops hunting the player, and tells them if that changes
+     */
+    private void look_for_player(Enemy enemy, int x, int y) {
+        boolean was_hunting = enemy.is_hunting();
+        enemy.set_hunting(is_within(notice_distance_of(enemy), x, y));
+        if (enemy.is_hunting()) { enemy.stop_searching(); }
+        if (enemy.is_hunting() == was_hunting) { return; }
+
+        String who = can_see(x, y) ? enemy.shown_name() : "Something in the dark";
+        if (!enemy.is_hunting()) {
+            news.add(who + " has lost track of " + player.shown_name() + ".");
+        } else if (distance_to_player(x, y) > 1) {          // Any closer, and it's about to catch them anyway
+            news.add(who + " has noticed " + player.shown_name() + "!");
+        }
+    }
+
+    private int notice_distance_of(Enemy enemy) {
+        if (is_lit(player.getCurrent_pos_x(), player.getCurrent_pos_y())) { return NOTICE_DISTANCE_IN_LIGHT; }
+        return enemy.is_hunting() ? DISTANCE_TO_KEEP_TRACK_IN_DARK : NOTICE_DISTANCE_IN_DARK;
+    }
+
+    /**
+     * Whether the player is this close, even diagonally
+     */
+    private boolean is_within(int distance, int x, int y) {
+        return Math.abs(player.getCurrent_pos_x() - x) <= distance
+                && Math.abs(player.getCurrent_pos_y() - y) <= distance;
     }
 
     /**
      * How many steps away the player is
      */
-    private int distance_to_player(int x, int y) {
-        return Math.abs(player.getCurrent_pos_x() - x) + Math.abs(player.getCurrent_pos_y() - y);
-    }
+    private int distance_to_player(int x, int y) { return steps_between(x, y, players_tile_key()); }
 
     /**
      * The tiles next to this one that an enemy would step onto. They stay out of dangerous fires
@@ -655,16 +722,19 @@ public class Room implements java.io.Serializable  {
     private boolean is_lit_by_fire(int x, int y) {
         for (int near_x = Math.max(x - 1, 0); near_x <= Math.min(x + 1, SIZE - 1); near_x++) {
             for (int near_y = Math.max(y - 1, 0); near_y <= Math.min(y + 1, SIZE - 1); near_y++) {
-                if (is_burning(near_x, near_y)) { return true; }
+                if (is_burning(near_x, near_y) || is_somebody_on_fire(near_x, near_y)) { return true; }
             }
         }
         return false;
     }
 
+    private boolean is_somebody_on_fire(int x, int y) {
+        Enemy enemy = enemy_at(x, y);
+        return enemy != null && enemy.is_on_fire() || distance_to_player(x, y) == 0 && player.is_on_fire();
+    }
+
     protected boolean is_near_player_or_lit(int x, int y) {
-        return Math.abs(player.getCurrent_pos_x() - x) <= 1
-                && Math.abs(player.getCurrent_pos_y() - y) <= 1
-                || is_lit_by_fire(x, y);
+        return is_within(1, x, y) || is_lit_by_fire(x, y);
     }
 
     /**

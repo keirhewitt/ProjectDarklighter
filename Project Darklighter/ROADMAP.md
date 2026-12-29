@@ -60,7 +60,8 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Thrown potions affect who they hit, good or bad, the same as drinking them. They break and are wasted if they miss
 - [x] Poison takes a percentage of full health each turn, and faith can ease it slightly
 - [x] Potions, oil and fire thrown from a distance do the same to the enemy they hit as in a fight, and can miss
-- [ ] Enemies hit from further away than they can notice the player should come looking for them
+- [x] Enemies hit from further away than they can notice the player go to where it was thrown from
+- [ ] An enemy that loses track of the player searches the last place it saw them
 - [x] Traits (race, size, weapon, armour) change how enemies fight, without ever being explained
 - [x] Every weapon rolls its own dice for damage, plus modifiers, and players see the range
 - [ ] Better-made weapons with their own modifier, like a +1 sword
@@ -202,7 +203,9 @@ Carrying a light should be a decision: it helps the player see, but also helps t
 - [ ] *Start with:* an equipment slot for a light source, like a torch or candlestick. Only a lit one in that slot counts, and it can be lit and put out there
 - [x] Lit torches and candlesticks can be found in any room. Anything burning lights up the tiles around it
 - [x] The map shows which tiles are in the light, and draws the ones the player can only just see in grey
-- [ ] Enemies can't see a player in the dark from a distance, but notice one standing in the light from further away. The same goes for the player spotting them
+- [x] Enemies can't see a player in the dark from a distance, but notice one standing in the light from further away. The same goes for the player spotting them
+- [ ] Sneaking up on an enemy that hasn't noticed the player gives them the first move, or a better first hit
+- [ ] Some enemies see better in the dark, or worse in the light, so what the player knows about them matters
 - [ ] Events use it instead of anything lit in the inventory, as searching the bottom of a hole does now, and hint that light would help
 - [ ] It lights up more of any room, so the player sees further through fog of war. Some lights could reach further than others
 - [ ] Enemies afraid of fire keep their distance

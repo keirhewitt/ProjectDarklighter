@@ -340,5 +340,10 @@ public class Sandbox {
         public void tick_and_move_enemies() {
             if (enemies_move) { super.tick_and_move_enemies(); } else { tick(); }
         }
+
+        @Override
+        void search_for_player(Enemy enemy) {
+            if (enemies_move) { super.search_for_player(enemy); }
+        }
     }
 }

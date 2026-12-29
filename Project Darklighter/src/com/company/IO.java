@@ -303,16 +303,42 @@ public final class IO  implements java.io.Serializable{
     }
 
     /**
-     * This will be called when a player is on a '2' tile
-     *
-     * If the player accepts('y'):
-     *      Creates a new instance of room and assigns player to it
-     *
-     * Otherwise:
-     *      Player remains in this room
+     * This will be called when a player is on a '2' tile. They stay in this room unless they answer 'y'
      */
-    public static void at_next_door() {
+    static void at_door(Direction door) {
+        int leads_to = Darklighter.player.getCurrent_room().room_through(door);
+        if (leads_to == Dungeon.OUTSIDE) {
+            Darklighter.player.getCurrent_room().add_news("The way into the dungeon is shut. " + Darklighter.player.shown_name() + " cannot leave this place!");
+            return;
+        }
+
+        boolean been_there = Darklighter.dungeon.has_visited(leads_to);
         System.out.println("\n\n\n");
+        if (been_there) { draw_open_door(); } else { draw_closed_door(); }
+        System.out.println();
+        System.out.println((been_there ? "The " + door.label + " door leads back to room " + leads_to : "You encounter a door to the " + door.label)
+                + "... walk through it? (y/n) > ");
+        boolean walk_through = read_yes_no();
+        if (!Darklighter.doors_open) { return; }
+        if (walk_through) {
+            walk_through(door, been_there);
+        } else {
+            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " chooses not to walk through the door.");
+            System.out.println();
+        }
+    }
+
+    private static void walk_through(Direction door, boolean been_there) {
+        Darklighter.go_through(door);
+        Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " walks through the door.");
+        System.out.println("\n\n\n\n\n\n\n");
+        System.out.println(been_there ? "You are back in room " + Darklighter.room_number + ".." : "You enter a similarly dark and gloomy room..");
+        System.out.println(Darklighter.player.shown_name() + " came in by the " + door.opposite().label + " door.");
+        enter_continue();
+        System.out.println();
+    }
+
+    private static void draw_closed_door() {
         System.out.println("      ______\n" +
                 "   ,-' ;  ! `-.\n" +
                 "  / :  !  :  . \\\n" +
@@ -325,25 +351,9 @@ public final class IO  implements java.io.Serializable{
                 " || .  .  :  :  |\n" +
                 " |\" .  |  :  .  |\n" +
                 " |mt-2_;----.___|");
-        System.out.println();
-        System.out.println("You encounter a door... walk through it? (y/n) > ");
-        boolean walk_through = read_yes_no();
-        if (!Darklighter.doors_open) { return; }
-        if (walk_through) {
-            Darklighter.next_room();
-            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " walks through the door.");
-            System.out.println("\n\n\n\n\n\n\n");
-            System.out.println("You enter a similarly dark and gloomy room..");
-            enter_continue();
-            System.out.println();
-        } else {
-            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " chooses not to walk through the door.");
-            System.out.println();
-        }
     }
 
-    public static void at_previous_door() {
-        System.out.println("\n\n\n");
+    private static void draw_open_door() {
         System.out.println(" ____________\n" +
                 "|\\   .,______| |\n" +
                 "|  ,-'   -_.  | |\n" +
@@ -359,20 +369,6 @@ public final class IO  implements java.io.Serializable{
                 "| || :  ,, ,'   | |\n" +
                 "| |    ,'       | |\n" +
                 "|_| ,'__________|_|");
-        System.out.println();
-        System.out.println("You walk back to the previous door, walk through it? (y/n) > ");
-        boolean walk_through = read_yes_no();
-        if (!Darklighter.doors_open) { return; }
-        if (walk_through) {
-            Darklighter.previous_room();
-            System.out.println("\n\n\n\n\n\n\n");
-            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " re-enters this room.");
-            enter_continue();
-            System.out.println();
-        } else {
-            Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " turns away from the previous room.");
-            System.out.println();
-        }
     }
 
     public static void finish_dungeon() throws IOException, InterruptedException {

@@ -17,6 +17,7 @@ import java.util.Map;
  * Enter 'r' to start the scenario again, or 'q' to choose another. If you die, you go back to the menu too.
  * Enter 'fog' to turn fog of war on or off. Restarting doesn't change it.
  * There is a scenario for each type of room too. Enter 'n' there for a different one. Their doors never open.
+ * To walk through doors, choose the connected rooms, which are a whole dungeon with nothing else in it.
  * To add a scenario, write a method like throwing() and add it to SCENARIOS.
  */
 public class Sandbox {
@@ -32,8 +33,9 @@ public class Sandbox {
     static final Scenario ORDINARY_ROOM = new Scenario("Ordinary room", Sandbox::ordinary_room);
     static final Scenario HALLWAY = new Scenario("Hallway", Sandbox::hallway);
     static final Scenario RIVER_ROOM = new Scenario("River room", Sandbox::river_room);
+    static final Scenario CONNECTED_ROOMS = new Scenario("Connected rooms", Sandbox::connected_rooms);
     static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM, THROWING_POTIONS, EVENTS,
-            ORDINARY_ROOM, HALLWAY, RIVER_ROOM);
+            ORDINARY_ROOM, HALLWAY, RIVER_ROOM, CONNECTED_ROOMS);
 
     static final String RESTART = "r";
     static final String NEW_ROOM = "n";
@@ -84,9 +86,11 @@ public class Sandbox {
         Dice.use_seed(seed);
         DB_.registerGameResources();                        // Again, in case any items were changed last time
         Darklighter.start_run("Tester");
+        set_fog_of_war(fog_of_war);                         // A new run forgets it
+        Darklighter.under_map = () -> print_label(scenario);
         Darklighter.extra_commands = Map.of(
                 RESTART, () -> start(scenario, seed),
-                TOGGLE_FOG, () -> fog_of_war = !fog_of_war,
+                TOGGLE_FOG, () -> set_fog_of_war(!fog_of_war),
                 CHOOSE_SCENARIO, () -> start(choose_scenario()));
         scenario.set_up().run();
     }
@@ -99,7 +103,7 @@ public class Sandbox {
      * An enemy that stands still in the middle of the room, and one of every ordinary item to throw at it
      */
     private static void throwing() {
-        Room room = enter_open_room(THROWING, false);
+        Room room = enter_open_room(false);
         room.place_enemy(enemy("Rat"), MIDDLE, MIDDLE);
         carry_every_ordinary_item();
         Darklighter.player.add_to_inventory(DB_.getWeapon("Stone Cudgel"));     // Too heavy to throw far
@@ -110,7 +114,7 @@ public class Sandbox {
      * to see how they deal with fire
      */
     private static void moving_enemies() {
-        Room room = enter_open_room(MOVING_ENEMIES, true);
+        Room room = enter_open_room(true);
         room.place_enemy(enemy("Rat"), 0, 0);
         room.place_enemy(enemy("Goblin"), 0, Room.SIZE - 1);
         carry_every_ordinary_item();
@@ -121,7 +125,7 @@ public class Sandbox {
      */
     private static void throwing_in_a_fight() {
         Player player = Darklighter.player;
-        Room room = enter_open_room(THROWING_IN_A_FIGHT, false);
+        Room room = enter_open_room(false);
         Enemy rat = enemy("Rat");
         room.place_enemy(rat, player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
         for (Character fighter : List.of(player, rat)) {
@@ -144,7 +148,7 @@ public class Sandbox {
      */
     private static void every_kind_of_item() {
         Player player = Darklighter.player;
-        Room room = enter_open_room(EVERY_KIND_OF_ITEM, false);
+        Room room = enter_open_room(false);
         room.place_enemy(enemy("Rat"), player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
 
         player.add_to_inventory(new Weapon(DB_.getWeapon("Stone Cudgel")));
@@ -168,7 +172,7 @@ public class Sandbox {
      */
     private static void throwing_potions() {
         Player player = Darklighter.player;
-        Room room = enter_open_room(THROWING_POTIONS, false);
+        Room room = enter_open_room(false);
         Enemy rat = enemy("Rat");
         rat.getMaxHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
         rat.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
@@ -188,7 +192,7 @@ public class Sandbox {
      */
     private static void events() {
         Player player = Darklighter.player;
-        enter_open_room(EVENTS, false);
+        enter_open_room(false);
         carry_every_ordinary_item();
         player.add_to_inventory(Darklighter.encounter.generate_valuable_item());
 
@@ -214,66 +218,66 @@ public class Sandbox {
         for (Stat stat : Darklighter.player.stats_that_grow()) { stat.setStat_level(level); }
     }
 
-    private static void ordinary_room() {
-        enter_locked_room(ORDINARY_ROOM, FIRST_ROOM, new Room(Darklighter.player) {
-            @Override
-            protected boolean is_visible(int x, int y) { return !fog_of_war || is_near_player_or_lit(x, y); }
+    private static void ordinary_room() { enter_locked_room(ORDINARY_ROOM, FIRST_ROOM, RoomType.ORDINARY); }
 
-            @Override
-            public void print_grid() {
-                super.print_grid();
-                print_room_label(ORDINARY_ROOM);
-            }
-        });
+    private static void hallway() { enter_locked_room(HALLWAY, SECOND_ROOM, RoomType.HALLWAY); }
+
+    private static void river_room() { enter_locked_room(RIVER_ROOM, SECOND_ROOM, RoomType.RIVER); }
+
+    /**
+     * A whole dungeon with nothing in it but doors, to find your way around
+     */
+    private static void connected_rooms() {
+        Dungeon dungeon = Darklighter.dungeon;
+        for (int room_number = FIRST_ROOM; room_number <= dungeon.get_size(); room_number++) { leave_only_doors(dungeon.get_room(room_number)); }
+        add_command_for_another(CONNECTED_ROOMS);
     }
 
-    private static void hallway() {
-        enter_locked_room(HALLWAY, SECOND_ROOM, new RoomHallway(Darklighter.player) {
-            @Override
-            protected boolean is_visible(int x, int y) { return !fog_of_war || is_near_player_or_lit(x, y); }
-
-            @Override
-            public void print_grid() {
-                super.print_grid();
-                print_room_label(HALLWAY);
+    private static void leave_only_doors(Room room) {
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) {
+                room.remove_enemy(x, y);
+                if (room.is_encounter(x, y)) { room.encounter_completed(x, y); }
             }
-        });
+        }
     }
 
-    private static void river_room() {
-        enter_locked_room(RIVER_ROOM, SECOND_ROOM, new RoomRiver(Darklighter.player) {
-            @Override
-            protected boolean is_visible(int x, int y) { return !fog_of_war || is_near_player_or_lit(x, y); }
+    private static Direction random_way() { return random_one_of(List.of(Direction.values())); }
 
-            @Override
-            public void print_grid() {
-                super.print_grid();
-                print_room_label(RIVER_ROOM);
-            }
-        });
-    }
+    private static Direction random_one_of(List<Direction> ways) { return ways.get(new Dice().manualDiceRoll(ways.size()) - 1); }
 
     /**
      * A room exactly as it is in the real game, except that its doors never open
      */
-    private static void enter_locked_room(Scenario scenario, int room_number, Room room) {
+    private static void enter_locked_room(Scenario scenario, int room_number, RoomType type) {
+        Room room = type.create(Darklighter.player, random_way());
+        room.add_door(room.way_in, FIRST_ROOM);
+        room.add_door(random_one_of(type.possible_ways_on(room.way_in)), SECOND_ROOM);
         room.spawn_enemies(room_number);
         room.enter_room();
         Darklighter.doors_open = false;
+        add_command_for_another(scenario);
+    }
 
-        long seed_for_another_room = new Dice().manualDiceRoll(Integer.MAX_VALUE);
+    /**
+     * Lets the player start the same scenario with different rolls
+     */
+    private static void add_command_for_another(Scenario scenario) {
+        long another_seed = new Dice().manualDiceRoll(Integer.MAX_VALUE);
         Map<String, Runnable> commands = new HashMap<>(Darklighter.extra_commands);
-        commands.put(NEW_ROOM, () -> start(scenario, seed_for_another_room));
+        commands.put(NEW_ROOM, () -> start(scenario, another_seed));
         Darklighter.extra_commands = commands;
     }
 
-    private static void print_room_label(Scenario scenario) {
-        print_label(scenario.name(), ", '" + NEW_ROOM + "' - another room like this");
+    private static void print_label(Scenario scenario) {
+        String another = Darklighter.extra_commands.containsKey(NEW_ROOM) ? ", '" + NEW_ROOM + "' - another like this" : "";
+        System.out.println(label(" SANDBOX: " + scenario.name() + " ") + " '" + RESTART + "' - restart" + another
+                + ", '" + TOGGLE_FOG + "' - turn " + (fog_of_war ? "off" : "on") + " fog of war, '" + CHOOSE_SCENARIO + "' - choose another scenario");
     }
 
-    private static void print_label(String scenario_name, String more_commands) {
-        System.out.println(label(" SANDBOX: " + scenario_name + " ") + " '" + RESTART + "' - restart" + more_commands
-                + ", '" + TOGGLE_FOG + "' - turn " + (fog_of_war ? "off" : "on") + " fog of war, '" + CHOOSE_SCENARIO + "' - choose another scenario");
+    private static void set_fog_of_war(boolean on) {
+        fog_of_war = on;
+        Darklighter.fog_of_war = on;
     }
 
     private static Formula brew(Ingredient[] recipe, Item container) {
@@ -295,41 +299,28 @@ public class Sandbox {
         DB_.NORMAL_ITEM.values().forEach(Darklighter.player::add_to_inventory);
     }
 
-    private static Room enter_open_room(Scenario scenario, boolean enemies_move) {
-        Room room = new OpenRoom(Darklighter.player, scenario.name(), enemies_move);
+    private static Room enter_open_room(boolean enemies_move) {
+        Room room = new OpenRoom(Darklighter.player, enemies_move);
         room.enter_room();
         return room;
     }
 
     /**
-     * An empty room with no way out, where the player can see everything unless they turn on fog of war. It always says that this is a sandbox
+     * An empty room with no way out
      */
     private static class OpenRoom extends Room {
 
-        private final String scenario_name;
         private final boolean enemies_move;
 
-        OpenRoom(Player player, String scenario_name, boolean enemies_move) {
+        OpenRoom(Player player, boolean enemies_move) {
             super(player);
-            this.scenario_name = scenario_name;
             this.enemies_move = enemies_move;
-            for (int x = 0; x < SIZE; x++) {
-                for (int y = 0; y < SIZE; y++) { encounter_completed(x, y); }      // Doors too
-            }
+            leave_only_doors(this);
         }
-
-        @Override
-        protected boolean is_visible(int x, int y) { return !fog_of_war || is_near_player_or_lit(x, y); }
 
         @Override
         public void tick_and_move_enemies() {
             if (enemies_move) { super.tick_and_move_enemies(); } else { tick(); }
-        }
-
-        @Override
-        public void print_grid() {
-            super.print_grid();
-            print_label(scenario_name, "");
         }
     }
 }

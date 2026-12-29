@@ -2,114 +2,68 @@ package com.company;
 
 /**
  * This type of Room contains a single hallway which the player must walk through
+ * It runs straight from the door they came in by to the one opposite, so it can go north to south or west to east
  * The hallway may contain an encounter.
  */
 public class RoomHallway extends Room {
 
-    public String[][] tiles = new String[7][7];
+    private static final double ENCOUNTER_CHANCE = 0.05;        // On each tile of the hallway
 
     /**
+     * When the way in is from the south or north:
+     *
               0,0     0,1     0,2     0,3     0,4     0,5     0,6
               <░>     <░>     <░>     |..|    <░>     <░>     <░>
 
               1,0     1,1     1,2     1,3     1,4     1,5     1,6
               <░>     <░>     <░>     | |     <░>     <░>     <░>
 
-              2,0     2,1     2,2     2,3     2,4     2,5     2,6
-              <░>     <░>     <░>     | |     <░>     <░>     <░>
-
-              3,0     3,1     3,2     3,3     3,4     3,5     3,6
-              <░>     <░>     <░>     | |     <░>     <░>     <░>
-
-              4,0     4,1     4,2     4,3     4,4     4,5     4,6
-              <░>     <░>     <░>     | |     <░>     <░>     <░>
-
-              5,0     5,1     5,2     5,3     5,4     5,5     5,6
-              <░>     <░>     <░>     | |     <░>     <░>     <░>
+              ...
 
               6,0     6,1     6,2     6,3     6,4     6,5     6,6
               <░>     <░>     <░>    |``|     <░>     <░>     <░>
 
-     * @param player
+     * When it is from the west or east, the hallway is 3,0 to 3,6 instead
      */
-    public RoomHallway(Player player) {
-        super(player);
-        create_hallway_room();
-        player.set_current_position(6, 3);
-        tiles[0][3] = String.valueOf(2);                // Door will always be 0,3 in this room
+    public RoomHallway(Player player, Direction way_in) {
+        super(player, way_in);
     }
+
+    @Override
+    protected double encounter_chance(int x, int y) { return is_open(x, y) ? ENCOUNTER_CHANCE : 0; }
 
     /**
-     * Return integer value of tile
-     * @param x - x co-ord
-     * @param y - y co-ord
-     * @return
+     * There are brick walls on both sides
      */
-    public int check_tile(int x, int y) {
-        return Integer.parseInt(tiles[x][y]);
-    }
-
-    @Override
-    public void encounter_completed(int x, int y) {
-        tiles[x][y] = "0";
-    }
-
     @Override
     protected boolean is_open(int x, int y) {
-        return super.is_open(x, y) && y == 3;       // Brick walls on both sides
+        return super.is_open(x, y) && (way_in.is_north_or_south() ? y : x) == MIDDLE;
     }
 
     @Override
-    protected boolean is_visible(int x, int y) { return true; }
+    protected boolean has_fog_of_war() { return false; }
 
     @Override
     protected void print_tile(int x, int y, boolean player_here) {
         if (player_here) {
             System.out.print("| "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" | ");
-        } else if (y == 3 && !is_visible(x, y)) {
-            System.out.print("| "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " | ");
-        } else if (y == 3) {
-            System.out.print("| " + tile_symbol(x, y, tiles[x][y]) + item_mark(x, y, tiles[x][y]) + "| ");
-        } else {
+        } else if (!is_open(x, y)) {
             System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
+        } else if (!can_see(x, y)) {
+            System.out.print("| "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " | ");
+        } else {
+            System.out.print("| " + tile_symbol(x, y, check_tile(x, y)) + item_mark(x, y, check_tile(x, y)) + "| ");
         }
     }
 
-    public void create_hallway_room() {
-        for (int i = 0; i < tiles.length; i++) {
-            for (int j = 0; j < tiles[0].length; j++) {
-                tiles[i][j] = "░";
-                if (j == 3) {
-                    if (d1.chance_roll() < 0.05) {
-                        tiles[i][j] = "1";      // 5% chance for encounter on each tile
-                    } else {
-                        tiles[i][j] = "0";
-                    }
-                }
-            }
+    @Override
+    public boolean can_go(Direction way) {
+        boolean along_the_hallway = way.is_north_or_south() == way_in.is_north_or_south();
+        if (!along_the_hallway) {
+            String walls = way.is_north_or_south() ? "neither North nor South" : "neither East nor West";
+            return can_move(false, "is in a narrow brick hallway, and can move " + walls + ".");
         }
-
-        tiles[6][3] = "2";                      // Door will always be this position for these rooms
-    }
-
-    @Override
-    public boolean check_north() {
-        return can_move(player.getCurrent_pos_x() >= 1, "needs to go through the door to move North!");
-    }
-
-    @Override
-    public boolean check_south() {
-        return can_move(player.getCurrent_pos_x() <= 5, "needs to go through the door to move South!");
-    }
-
-    @Override
-    public boolean check_east() {
-        return can_move(false, "is in a narrow brick hallway, and can move neither East nor West.");
-    }
-
-    @Override
-    public boolean check_west() {
-        return check_east();
+        return can_move(is_inside_after_moving(way), "needs to go through the door to move " + way.label + "!");
     }
 
     public String toString() {

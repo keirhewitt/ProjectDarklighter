@@ -53,16 +53,6 @@ public class Dice implements java.io.Serializable {
      */
     public boolean happens(Gamble gamble, double chance) { return chance > 0 && gambler.test(gamble, chance); }
 
-    // Used for generating the tiles in each room
-    // Returns either a 1 or 0
-    public int tile_spawn() {
-        double tile_chance = chance_roll();
-        if (tile_chance < 0.14) {
-            return 1;
-        }
-        return 0;
-    }
-
     public String random_enemy_name(String[] arr) {
         return arr[manualDiceRoll(arr.length)-1];
     }

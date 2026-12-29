@@ -67,12 +67,12 @@ class TurnTest extends GameTest {
     @Test
     void waiting_in_a_doorway_does_not_ask_about_the_door_again() {
         Tile doorway = new Tile(Room.SIZE - 1, Room.SIZE / 2);
-        room.create_standard_grid();                        // Puts the door back
+        room.add_door(Direction.SOUTH, Dungeon.OUTSIDE);
         stand_on(doorway);
 
         play(WAIT);
 
-        assertTrue(player.at_previous_door());
+        assertEquals(Direction.SOUTH, player.door_here());
         assertTrue(printed().trim().endsWith("Enter a command >"), "The game should only ask for the next command");
     }
 

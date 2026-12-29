@@ -179,13 +179,14 @@ Carrying a light should be a decision: it helps the player see, but also helps t
 
 **A dungeon players can find their way around** (before the new rooms, as they all depend on it)
 
-Every door leads to the south door of the next room now, even when going back, so there is no layout to remember.
+Doors connect, so walking east always leads to the room to the east. There is only one route so far.
 
-- [ ] *Start with:* doors that connect. Leaving by the east door leads to the west door of the next room, and going back leads to the door the player left by
-- [ ] Each room has a place on a grid when the dungeon is made, so rooms never overlap and directions always add up
-- [ ] Any type of room can have its doors on any side. A hallway or river turns to fit, so entering a hallway from the west means walking east
-- [ ] The room says which way the player came in, and its doors are always in the same place
-- [ ] Tests walk through every door of a dungeon and back, and end up where they started
+- [x] *Start with:* doors that connect. Leaving by the east door leads to the west door of the next room, and going back leads to the door the player left by
+- [x] Each room has a place on a grid when the dungeon is made, so rooms never overlap and directions always add up
+- [x] Any type of room can have its doors on any side. A hallway or river turns to fit, so entering a hallway from the west means walking east
+- [x] The room says which way the player came in, and its doors are always in the same place
+- [x] Tests walk through every door of a dungeon and back, and end up where they started
+- [ ] Something at the end of the last room. It has no way on, and nothing happens there yet
 - [ ] Rooms with more than one way on, so there is a route to choose and dead ends worth finding
 - [ ] A map that fills in as the player explores, with notes on what they left behind. Perhaps an item they have to find, or one the library reveals
 

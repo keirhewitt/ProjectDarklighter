@@ -128,7 +128,7 @@ class LeavingRoomsTest extends GameTest {
 
         Darklighter.show_map();
         Darklighter.show_map();
-        Darklighter.previous_room();
+        go_back_a_room();
         Darklighter.show_map();
 
         assertEquals(1, Darklighter.enemies_killed);
@@ -155,7 +155,7 @@ class LeavingRoomsTest extends GameTest {
     }
 
     private void leave_for_the_next_room() {
-        Darklighter.next_room();
+        go_to_the_next_room();
         make_room_empty();
     }
 

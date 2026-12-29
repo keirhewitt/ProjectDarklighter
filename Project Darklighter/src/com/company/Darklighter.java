@@ -18,6 +18,8 @@ public class Darklighter  implements java.io.Serializable{
     public static Encounter encounter = new Encounter();
     private static final Dice dice = new Dice();
     static boolean doors_open = true;                             // The sandbox locks them, as there is nowhere to go
+    static Boolean fog_of_war = null;                       // The sandbox can turn it on or off. Otherwise each type of room decides
+    static Runnable under_map = () -> {};                   // What the sandbox prints there
     static final double CHANCE_THAT_EVENT_HAS_CHOICES = 0.5;       // Otherwise the player finds something
     public static int room_number = 1;
     public static Dungeon dungeon = null;
@@ -91,6 +93,8 @@ public class Darklighter  implements java.io.Serializable{
      */
     static void start_run(String player_name) {
         doors_open = true;
+        fog_of_war = null;
+        under_map = () -> {};
         room_number = 1;
         enemies_killed = 0;
         rooms_encountered = 1;
@@ -211,6 +215,8 @@ public class Darklighter  implements java.io.Serializable{
                 case "e":
                     System.out.println();
                     System.out.println(player.getCurrent_room());           // Prints current room object
+                    System.out.println();
+                    System.out.println(player.getCurrent_room().describe_doors());
                     pause(2500);
                     IO.enter_continue();
                     System.out.println("\n\n");
@@ -312,42 +318,22 @@ public class Darklighter  implements java.io.Serializable{
             meet_enemy(enemy, enemy_came_to_player);
         } else if (player.is_encounter()) {
             create_encounter();
-        } else if (player.at_previous_door()) {
+        } else if (player.door_here() != null) {
             player.getCurrent_room().print_news();      // They may not see this map again
-            IO.at_previous_door();
-        } else if (player.at_next_door()) {
-            player.getCurrent_room().print_news();
-            IO.at_next_door();
+            IO.at_door(player.door_here());
         }
     }
 
     /**
-     * Move to the next room, gets the next index in the dungeon arraylist
+     * The player comes out of the matching door in the next room, i.e. going through an east door leads to a west one
      */
-    public static void next_room() {
-        if (room_number < dungeon.get_size()) {
-            room_number += 1;
-        } else {
-
-        }
-        Room next_room = dungeon.get_room(room_number);
-        if (!next_room.enter_room()) {                  // First time in this room
+    static void go_through(Direction door) {
+        room_number = player.getCurrent_room().room_through(door);
+        boolean been_here_before = dungeon.get_room(room_number).enter_room(door.opposite());
+        if (!been_here_before) {
             rooms_encountered += 1;
             event_log.record(player.getName() + " reached room " + room_number);
             player.add_xp(room_number*10);
-        }
-    }
-
-    /**
-     * Move back a room, gets the previous index, if > 0, of dungeon arraylist
-     */
-    public static void previous_room() {
-        if (room_number > 1) {
-            room_number-=1;
-            Room prev_room = dungeon.get_room(room_number);
-            prev_room.enter_room();
-        } else {
-            System.out.println("You cannot leave this place!");
         }
     }
 

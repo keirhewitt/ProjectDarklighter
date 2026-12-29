@@ -60,7 +60,7 @@ class EventLogTest extends GameTest {
     void events_remember_when_and_where_they_happened() throws Exception {
         make_room_empty();
         step_north();
-        Darklighter.next_room();
+        go_to_the_next_room();
 
         WorldEvent reached_room_2 = last_event();
 
@@ -69,9 +69,9 @@ class EventLogTest extends GameTest {
 
     @Test
     void only_the_first_visit_to_a_room_is_remembered_and_counted() {
-        Darklighter.next_room();
-        Darklighter.previous_room();
-        Darklighter.next_room();
+        go_to_the_next_room();
+        go_back_a_room();
+        go_to_the_next_room();
 
         assertEquals(1, Collections.frequency(story(), "Bob reached room 2"));
         int first_and_second_room = 2;
@@ -198,7 +198,7 @@ class EventLogTest extends GameTest {
 
     @Test
     void the_story_is_told_in_order_when_the_player_dies() throws Exception {
-        Darklighter.next_room();
+        go_to_the_next_room();
         player.loseHealth(health_of(player));
         type(ENTER, NO);                                // Enter after the story, then no to the main menu
 
@@ -218,7 +218,7 @@ class EventLogTest extends GameTest {
     void a_new_run_starts_a_new_story() throws Exception {
         make_room_empty();
         step_north();
-        Darklighter.next_room();
+        go_to_the_next_room();
 
         Darklighter.start_run("Alice");
 
@@ -235,7 +235,7 @@ class EventLogTest extends GameTest {
 
         SaveGame.load();
         Darklighter.move(Darklighter.player::move_north);
-        Darklighter.next_room();
+        go_to_the_next_room();
 
         assertEquals(List.of("Bob entered the dungeon", "Bob reached room 2"), story());
         int one_turn_before_saving_and_one_after = 2;

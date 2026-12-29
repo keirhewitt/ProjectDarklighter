@@ -277,7 +277,7 @@ class ThrowTest extends GameTest {
     @Test
     void something_that_lands_in_the_river_is_swept_away() throws Exception {
         Tile river = new Tile(Room.SIZE / 2, 0);
-        room = new RoomRiver(player);
+        room = new RoomRiver(player, Direction.SOUTH);
         room.enter_room();
         stand_on(river.south());
         Item stone = item("Stone");

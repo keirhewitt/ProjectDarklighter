@@ -19,75 +19,78 @@ import java.util.List;
  */
 public class Dungeon implements Serializable {
 
+    static final int OUTSIDE = 0;                           // Where the first door leads, instead of to a room
+    private static final int SMALL = 7;
+    private static final int MEDIUM = 12;
+    private static final int LARGE = 20;
+    private static final int ROOMS_BETWEEN_RIVERS = 3;
+    private static final double HALLWAY_CHANCE = 0.4;
+
     private ArrayList<Room> dungeon = new ArrayList<>();
     private Dice d1 = new Dice();
     private Player player = null;
-    private int size;
+    final Layout layout;
     private Class<? extends Event> last_event = null;       // So the same one never happens twice in a row
 
     public Dungeon(Player player) {
         this.player = player;
-        generate_dungeon();
+        List<RoomType> types = choose_room_types(choose_size());
+        layout = new Layout(types);
+        create_rooms(types);
+        connect_rooms();
+        spawn_enemies();
     }
 
-    public void generate_dungeon() {
-        if (d1.chance_roll() < 0.33) {
-            create_small_dungeon();
-            this.size=7;
-        } else if (d1.chance_roll() < 0.66) {
-            create_medium_dungeon();
-            this.size=12;
-        } else if (d1.chance_roll() < 1.01) {
-            create_large_dungeon();
-            this.size=20;
-        }
+    private int choose_size() {
+        if (d1.chance_roll() < 0.33) { return SMALL; }
+        return d1.chance_roll() < 0.66 ? MEDIUM : LARGE;
+    }
 
-        for (int room_number = 1; room_number <= size; room_number++) {
+    /**
+     * There is a river every few rooms, and never two hallways in a row
+     * The first two rooms are always ordinary, and so is the last, as the others only lead somewhere else
+     */
+    private List<RoomType> choose_room_types(int size) {
+        List<RoomType> types = new ArrayList<>(List.of(RoomType.ORDINARY, RoomType.ORDINARY));
+        while (types.size() < size - 1) {
+            boolean after_hallway = types.get(types.size() - 1) == RoomType.HALLWAY;
+            if (types.size() % ROOMS_BETWEEN_RIVERS == 0) {
+                types.add(RoomType.RIVER);
+            } else {
+                types.add(!after_hallway && d1.chance_roll() < HALLWAY_CHANCE ? RoomType.HALLWAY : RoomType.ORDINARY);
+            }
+        }
+        types.add(RoomType.ORDINARY);
+        return types;
+    }
+
+    private void create_rooms(List<RoomType> types) {
+        for (RoomType type : types) { dungeon.add(type.create(player, layout.way_into(dungeon.size() + 1))); }
+    }
+
+    /**
+     * Going through a door and back again always leads to where the player started
+     */
+    private void connect_rooms() {
+        get_room(1).add_door(Layout.WAY_INTO_DUNGEON, OUTSIDE);
+        for (int room_number = 1; room_number < get_size(); room_number++) {
+            Direction way_on = layout.way_on_from(room_number);
+            get_room(room_number).add_door(way_on, room_number + 1);
+            get_room(room_number + 1).add_door(way_on.opposite(), room_number);
+        }
+    }
+
+    private void spawn_enemies() {
+        for (int room_number = 1; room_number <= get_size(); room_number++) {
             get_room(room_number).spawn_enemies(room_number);
         }
     }
 
-    public void dungeon_creation(int size) {
-        for ( int i = 1; i <= size; i++ ) {
-            if (i == size) {
-                // boss room
-                RoomBoss boss = new RoomBoss(player);
-                dungeon.add(boss);
-            }
-            if (i % 3 == 0) {
-                RoomRiver alt_room = new RoomRiver(player);
-                dungeon.add(alt_room);
-            } else {
-                if (i == 1) {
-                    Room room = new Room(player);
-                    dungeon.add(room);
-                }
-                if (i > 1) {
-                    if (d1.chance_roll() < 0.40 && (dungeon.get(i - 1) instanceof RoomHallway) == false) {
-                        RoomHallway hallway = new RoomHallway(player);
-                        dungeon.add(hallway);
-                    } else {
-                        Room room = new Room(player);
-                        dungeon.add(room);
-                    }
-                } else {
-                    Room room = new Room(player);
-                    dungeon.add(room);
-                }
-            }
-        }
-    }
+    boolean has_visited(int room_number) { return room_number != OUTSIDE && get_room(room_number).has_visited(); }
 
-    public void create_small_dungeon() {
-        dungeon_creation(7);
-    }
-
-    public void create_medium_dungeon() {
-        dungeon_creation(12);
-    }
-
-    public void create_large_dungeon() {
-        dungeon_creation(20);
+    String describe_way_to(int room_number) {
+        if (room_number == OUTSIDE) { return "the way into the dungeon, now shut"; }
+        return has_visited(room_number) ? "leads back to room " + room_number : "not explored yet";
     }
 
     /**
@@ -126,6 +129,6 @@ public class Dungeon implements Serializable {
         return dungeon.get(room_num-1);
     }
 
-    public int get_size() { return size; }
+    public int get_size() { return dungeon.size(); }
 
 }

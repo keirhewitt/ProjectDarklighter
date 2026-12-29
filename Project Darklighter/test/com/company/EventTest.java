@@ -510,7 +510,7 @@ class EventTest extends GameTest {
     @Test
     void the_event_on_a_bridge_only_happens_once() throws Exception {
         make_happen(Gamble.EVENT_HAS_CHOICES);
-        new RoomRiver(player).enter_room();
+        new RoomRiver(player, Direction.SOUTH).enter_room();
         Tile bridge = CENTRE_TILE;
         player.set_current_position(bridge.south().x(), bridge.south().y());
         type("1", ENTER);                                           // Any choice
@@ -530,7 +530,7 @@ class EventTest extends GameTest {
         make_happen(Gamble.EVENT_HAS_CHOICES, Gamble.JUMPS_CLEAR);
         roll_lowest_numbers();                                      // Picks the first event, which is the hole
         Tile bridge = CENTRE_TILE;
-        new RoomRiver(player).enter_room();
+        new RoomRiver(player, Direction.SOUTH).enter_room();
         player.set_current_position(bridge.south().x(), bridge.south().y());
         String step_onto_bridge = "w";
         String jump_clear = "1";

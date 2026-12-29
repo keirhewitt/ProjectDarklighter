@@ -84,7 +84,7 @@ class SandboxTest extends GameTest {
     }
 
     @Test
-    void only_an_ordinary_room_and_the_light_sources_start_with_fog_of_war() {
+    void only_the_ordinary_room_and_light_sources_scenarios_start_with_fog_of_war() {
         for (Sandbox.Scenario scenario : Sandbox.SCENARIOS) {
             start(scenario);
             boolean starts_dark = scenario == Sandbox.ORDINARY_ROOM || scenario == Sandbox.LIGHT_SOURCES;
@@ -230,7 +230,7 @@ class SandboxTest extends GameTest {
     // ---------------------------------------------------------------- 6. Connected rooms
 
     @Test
-    void the_connected_rooms_have_nothing_in_them_but_doors() {
+    void the_connected_rooms_have_no_enemies_or_encounters_and_their_doors_open() {
         start(Sandbox.CONNECTED_ROOMS);
 
         for (int room_number = 1; room_number <= Darklighter.dungeon.get_size(); room_number++) {
@@ -247,7 +247,7 @@ class SandboxTest extends GameTest {
     // ---------------------------------------------------------------- 7. Light sources
 
     @Test
-    void lights_show_one_enemy_and_leave_the_other_in_the_dark() {
+    void one_enemy_starts_in_the_light_and_the_other_is_hidden_by_fog_of_war() {
         start(Sandbox.LIGHT_SOURCES);
 
         List<Boolean> visible = every_tile().stream()
@@ -258,7 +258,7 @@ class SandboxTest extends GameTest {
     }
 
     @Test
-    void the_player_has_the_same_things_lit_and_unlit() {
+    void the_player_carries_lit_and_unlit_torches_candlesticks_cloth_and_oil() {
         start(Sandbox.LIGHT_SOURCES);
 
         Set<String> lit = names_of(items().stream().filter(item -> item.alight).toList());
@@ -269,15 +269,18 @@ class SandboxTest extends GameTest {
     }
 
     @Test
-    void something_lit_thrown_north_sets_the_line_of_cloth_alight() {
+    void throwing_a_lit_torch_north_sets_the_nearest_cloth_alight() {
         start(Sandbox.LIGHT_SOURCES);
-        Item lit_torch = items().stream().filter(item -> item.alight && item.getName().startsWith("Torch")).findFirst().orElseThrow();
+        Item lit_torch = items().stream().filter(item -> item.alight && item.real_name().equals("Torch")).findFirst().orElseThrow();
         Tile nearest_cloth = CENTRE_TILE;
         Item cloth = room.items_at(nearest_cloth.x(), nearest_cloth.y()).get(0);
-        assertEquals(IO.throw_range(lit_torch), players_tile().x() - nearest_cloth.x());
+        String open_inventory = "i";
+        String lit_torch_in_inventory = String.valueOf(items().indexOf(lit_torch) + 1);
+        String throw_it = "4";
+        String north = "w";
+        assertFalse(cloth.alight);
 
-        room.place_item(lit_torch, nearest_cloth.x(), nearest_cloth.y());
-        room.tick();
+        play(open_inventory, lit_torch_in_inventory, throw_it, north);
 
         assertTrue(cloth.alight);
     }

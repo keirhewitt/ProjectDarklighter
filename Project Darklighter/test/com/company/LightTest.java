@@ -31,7 +31,7 @@ class LightTest extends GameTest {
     // ---------------------------------------------------------------- 1. What appears where
 
     @Test
-    void a_light_beside_a_wall_is_a_torch() {
+    void a_light_source_beside_a_wall_is_a_lit_torch() {
         leave_space_only_at(CORNER);
 
         light_up_room();
@@ -41,7 +41,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void a_light_away_from_the_walls_is_a_candlestick_and_less_likely() {
+    void a_light_source_away_from_the_walls_is_a_lit_candlestick_and_less_likely_to_appear() {
         leave_space_only_at(CENTRE_TILE);
 
         light_up_room();
@@ -52,7 +52,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void every_tile_of_a_hallway_is_beside_a_wall() {
+    void a_light_source_anywhere_in_a_hallway_is_a_torch_as_every_tile_is_beside_a_wall() {
         enter(new RoomHallway(player, Direction.SOUTH));
         leave_space_only_at(CENTRE_TILE);
 
@@ -64,7 +64,7 @@ class LightTest extends GameTest {
     // ---------------------------------------------------------------- 2. Where there is space
 
     @Test
-    void lights_do_not_appear_on_loot_doors_enemies_or_encounters() {
+    void light_sources_do_not_appear_on_loot_doors_enemies_or_encounters() {
         Room busy_room = room_full_of_encounters();
         enter(busy_room);
         Tile loot = CORNER;
@@ -80,7 +80,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void lights_do_not_appear_in_a_river_or_on_its_bridge() {
+    void light_sources_do_not_appear_in_a_river_or_on_its_bridge() {
         enter(new RoomRiver(player, Direction.SOUTH));
 
         light_up_room();
@@ -90,7 +90,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void lights_do_not_appear_where_they_would_burn_loot() {
+    void light_sources_do_not_appear_beside_loot_that_would_catch_fire() {
         leave_space_only_at(CENTRE_TILE);
         Tile beside_it = CENTRE_TILE.north();
         room.place_item(new Item(DB_.NORMAL_ITEM.get("Cloth")), beside_it.x(), beside_it.y());
@@ -103,7 +103,7 @@ class LightTest extends GameTest {
     // ---------------------------------------------------------------- 3. How far apart
 
     @Test
-    void lights_are_never_close_together() {
+    void two_light_sources_never_appear_within_the_minimum_distance_of_each_other() {
         light_up_room();
 
         List<Tile> lights = lights();
@@ -116,7 +116,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void another_light_can_appear_as_soon_as_it_is_far_enough_away() {
+    void a_second_light_source_can_appear_just_beyond_the_minimum_distance() {
         light_up_room();
 
         Tile first = CORNER;
@@ -127,7 +127,7 @@ class LightTest extends GameTest {
     // ---------------------------------------------------------------- 4. What they do
 
     @Test
-    void a_light_shows_every_tile_around_it_through_fog_of_war() {
+    void a_light_source_shows_every_tile_around_it_through_fog_of_war() {
         stand_far_from(CORNER);
         assertFalse(can_see(CORNER));
 
@@ -139,7 +139,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void the_player_can_take_a_light_and_carry_it_away() {
+    void the_player_can_pick_up_a_light_source_and_it_stays_lit() {
         place_light(CORNER);
         player.set_current_position(CORNER.x(), CORNER.y());
         assertFalse(player.carries_a_light());
@@ -153,7 +153,7 @@ class LightTest extends GameTest {
     // ---------------------------------------------------------------- 5. Colours on the map
 
     @Test
-    void a_tile_beside_the_player_is_grey_until_it_is_lit() {
+    void a_tile_beside_the_player_is_grey_on_the_map_until_a_light_source_reaches_it() {
         player.set_current_position(CENTRE_TILE.x(), CENTRE_TILE.y());
         Tile beside_player = CENTRE_TILE.west();
         assertTrue(is_grey(beside_player));
@@ -166,7 +166,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void the_map_shows_whether_the_player_is_standing_in_the_light() {
+    void the_players_own_tile_is_grey_on_the_map_unless_they_stand_in_the_light() {
         player.set_current_position(CENTRE_TILE.x(), CENTRE_TILE.y());
         assertTrue(is_grey(players_tile()));
 
@@ -176,7 +176,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void a_hidden_tile_is_darker_than_one_the_player_can_see_in_the_dark() {
+    void a_tile_hidden_by_fog_of_war_is_darker_than_one_the_player_can_see_in_the_dark() {
         stand_far_from(CORNER);
 
         assertFalse(is_grey(CORNER));
@@ -184,7 +184,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void an_enemy_in_the_dark_keeps_its_own_colour() {
+    void an_enemy_beside_the_player_in_the_dark_is_not_drawn_in_grey() {
         player.set_current_position(CENTRE_TILE.x(), CENTRE_TILE.y());
         Tile beside_player = CENTRE_TILE.north();
         room.place_enemy(rat(), beside_player.x(), beside_player.y());
@@ -194,7 +194,7 @@ class LightTest extends GameTest {
     }
 
     @Test
-    void a_hallway_is_dark_but_the_moon_lights_up_a_river() {
+    void a_hallway_without_a_light_source_is_dark_but_every_tile_of_a_river_room_is_lit() {
         enter(new RoomHallway(player, Direction.SOUTH));
         assertTrue(is_grey(CENTRE_TILE));
 

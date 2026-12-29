@@ -143,7 +143,7 @@ class DungeonTest extends GameTest {
     }
 
     @Test
-    void the_first_room_only_has_one_way_on() {
+    void the_first_room_only_has_one_door_to_another_room() {
         for (Dungeon dungeon : different_dungeons()) { assertEquals(1, ways_on_from(dungeon.get_room(FIRST_ROOM)).size()); }
     }
 
@@ -249,12 +249,12 @@ class DungeonTest extends GameTest {
     // ---------------------------------------------------------------- 6. Side routes and dead ends
 
     @Test
-    void every_dungeon_has_a_room_with_more_than_one_way_on() {
+    void every_dungeon_has_a_room_with_a_choice_of_doors_that_lead_further_in() {
         for (Dungeon dungeon : different_dungeons()) { assertFalse(rooms_with_a_choice(dungeon).isEmpty()); }
     }
 
     @Test
-    void a_side_route_forks_off_a_room_between_the_first_and_last() {
+    void a_side_route_never_starts_from_the_first_or_last_room() {
         int rooms_on_the_way_through = 3;
         int only_room_to_fork_from = 2;
         List<RoomType> side_route = List.of(RoomType.HALLWAY, RoomType.ORDINARY);
@@ -267,7 +267,7 @@ class DungeonTest extends GameTest {
     }
 
     @Test
-    void a_side_route_is_left_out_if_there_is_nowhere_to_turn() {
+    void a_side_route_is_left_out_if_it_could_only_start_from_a_hallway() {
         List<RoomType> straight_through = List.of(RoomType.ORDINARY, RoomType.HALLWAY, RoomType.ORDINARY);
 
         Layout layout = new Layout(straight_through, List.of(ordinary_rooms(1)));
@@ -276,7 +276,7 @@ class DungeonTest extends GameTest {
     }
 
     @Test
-    void every_dead_end_has_equipment_and_something_to_heal_with_in_the_middle() {
+    void every_dead_end_has_a_weapon_or_armour_and_a_healing_item_in_the_middle_of_the_room() {
         for (Dungeon dungeon : different_dungeons()) {
             for (int room_number : room_numbers(dungeon)) {
                 Room room = dungeon.get_room(room_number);
@@ -292,7 +292,7 @@ class DungeonTest extends GameTest {
     }
 
     @Test
-    void the_equipment_in_a_dead_end_is_the_best_of_a_few() {
+    void a_weapon_in_a_dead_end_is_the_strongest_of_several_random_ones() {
         int weapon = 1;
         Iterator<Integer> rolls = List.of(weapon, 1, 2, 3).iterator();
         Dice.number_roller = (lowest, highest) -> rolls.hasNext() ? rolls.next() : lowest;
@@ -307,7 +307,7 @@ class DungeonTest extends GameTest {
     // ---------------------------------------------------------------- 7. How far in a room is
 
     @Test
-    void rooms_further_into_the_dungeon_have_higher_numbers() {
+    void a_room_never_has_a_lower_number_than_one_closer_to_the_entrance() {
         for (Dungeon dungeon : different_dungeons()) {
             Layout layout = dungeon.layout;
             for (int room_number = SECOND_ROOM; room_number <= dungeon.get_size(); room_number++) {
@@ -318,7 +318,21 @@ class DungeonTest extends GameTest {
     }
 
     @Test
-    void every_way_on_from_a_room_is_worth_the_same_experience() {
+    void enemies_have_one_level_of_extra_health_for_each_room_between_them_and_the_entrance() {
+        for (Dungeon dungeon : different_dungeons()) {
+            for (int room_number : room_numbers(dungeon)) {
+                int extra_health = (dungeon.layout.depth_of(room_number) - 1) * Character.HEALTH_PER_LEVEL;
+                for (Enemy enemy : enemies_in(dungeon.get_room(room_number))) {
+                    int health_before_growing = enemy.getMaxHealth().getStat_level() - extra_health;
+                    assertTrue(health_before_growing >= Enemy.LEAST_HEALTH && health_before_growing <= Enemy.MOST_HEALTH,
+                            "Room " + room_number + ", " + health_before_growing);
+                }
+            }
+        }
+    }
+
+    @Test
+    void new_rooms_the_same_distance_from_the_entrance_give_the_same_experience() {
         Dungeon dungeon = different_dungeons().get(0);
         start_in(dungeon);
         Room fork = rooms_with_a_choice(dungeon).get(0);
@@ -334,6 +348,16 @@ class DungeonTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    private static List<Enemy> enemies_in(Room room) {
+        List<Enemy> enemies = new ArrayList<>();
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) {
+                if (room.enemy_at(x, y) != null) { enemies.add(room.enemy_at(x, y)); }
+            }
+        }
+        return enemies;
+    }
 
     private static List<RoomType> ordinary_rooms(int how_many) { return Collections.nCopies(how_many, RoomType.ORDINARY); }
 

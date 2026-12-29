@@ -334,6 +334,7 @@ public final class IO  implements java.io.Serializable{
         System.out.println("\n\n\n\n\n\n\n");
         System.out.println(been_there ? "You are back in room " + Darklighter.room_number + ".." : "You enter a similarly dark and gloomy room..");
         System.out.println(Darklighter.player.shown_name() + " came in by the " + door.opposite().label + " door.");
+        if (Darklighter.player.getCurrent_room().is_dead_end()) { System.out.println("There is no other way out."); }
         enter_continue();
         System.out.println();
     }
@@ -418,6 +419,8 @@ public final class IO  implements java.io.Serializable{
         System.out.println(StyleHelper.YELLOW+"    'q'"+StyleHelper.RESET);
         System.out.println("--Examine: ");
         System.out.println(StyleHelper.YELLOW+"    'e'"+StyleHelper.RESET);
+        System.out.println("Light:");
+        System.out.println("    Tiles in the light are bright. " + StyleHelper.style("Grey ones are in the dark, but close enough to see", StyleHelper.GREY));
         System.out.println("Inventory:");
         System.out.println(StyleHelper.YELLOW+"    'i'"+StyleHelper.RESET);
         System.out.println("Character (stats, equipment and what affects you):");

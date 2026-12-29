@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *  - uses an empty, temporary save folder (never the real one)
  *  - captures what the game prints, see printed()
  *  - stops enemies wandering, unless the test calls make_happen(Gamble.ENEMY_WANDERS). Ones close to the player still hunt them
+ *  - leaves no lights lying around the dungeon, see Gamble.LIGHT_SOURCE_APPEARS
  *
  * Use type() to answer prompts, before calling the code that asks for them. If the game asks for more than was
  * typed, the test fails with "No line found".
@@ -86,7 +87,7 @@ abstract class GameTest {
         Darklighter.pauser = milliseconds -> {};        // Don't wait
         Dice.number_roller = Dice.RANDOM_NUMBER;
         Dice.gambler = this::gamble;
-        prevent(Gamble.ENEMY_WANDERS);
+        prevent(Gamble.ENEMY_WANDERS, Gamble.LIGHT_SOURCE_APPEARS);
         Message.player_answered();                      // So nothing waits for the last test's messages
         type();
         delete(SAVE_FOLDER);

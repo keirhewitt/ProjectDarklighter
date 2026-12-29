@@ -74,16 +74,15 @@ public class RoomRiver extends Room {
     @Override
     protected void print_tile(int x, int y, boolean player_here) {
         Object tile = is_river(x, y) ? "░" : check_tile(x, y);
-        if (player_here) {
-            System.out.print("< "+StyleHelper.YELLOW +"X"+StyleHelper.RESET +" > ");
-        } else if (!can_see(x, y)) {
-            System.out.print("< "+StyleHelper.BLACK +"#"+StyleHelper.RESET + " > ");
-        } else if (is_bridge(x, y)) {
-            System.out.print("| " + tile_symbol(x, y, tile) + item_mark(x, y, tile) + "| ");
-        } else {
-            System.out.print("< " + tile_symbol(x, y, tile) + item_mark(x, y, tile) + "> ");
-        }
+        boolean is_bridge = is_bridge(x, y);
+        print_tile_between(is_bridge ? "|" : "<", is_bridge ? "|" : ">", x, y, player_here, tile);
     }
+
+    /**
+     * The moon shines in through a hole in the roof
+     */
+    @Override
+    protected boolean is_lit(int x, int y) { return true; }
 
     public String toString() {
         return "Part of this room's roof has caved in, where the moonlight shines through - it flickers off the\n" +

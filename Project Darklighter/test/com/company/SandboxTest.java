@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *  3. The player chooses a scenario from a menu, can restart it at any time, and is always told it's a sandbox
  *  4. The throwing scenario has an enemy in the middle, and something to throw every distance
  *  5. Each type of room has a scenario, where it is the same as in the real game except that its doors never open
- *  6. Another scenario is a whole dungeon with nothing in it but doors, and they all work
+ *  6. Another scenario is a whole dungeon without enemies or encounters, and its doors all work
+ *  7. Another is a dark room with lights in it, something to burn, and lit things to throw
  */
 class SandboxTest extends GameTest {
 
@@ -83,10 +84,11 @@ class SandboxTest extends GameTest {
     }
 
     @Test
-    void only_an_ordinary_room_starts_with_fog_of_war_as_in_the_real_game() {
+    void only_the_ordinary_room_and_light_sources_scenarios_start_with_fog_of_war() {
         for (Sandbox.Scenario scenario : Sandbox.SCENARIOS) {
             start(scenario);
-            assertEquals(scenario == Sandbox.ORDINARY_ROOM, is_far_side_hidden(), scenario.name());
+            boolean starts_dark = scenario == Sandbox.ORDINARY_ROOM || scenario == Sandbox.LIGHT_SOURCES;
+            assertEquals(starts_dark, is_far_side_hidden(), scenario.name());
         }
     }
 
@@ -228,7 +230,7 @@ class SandboxTest extends GameTest {
     // ---------------------------------------------------------------- 6. Connected rooms
 
     @Test
-    void the_connected_rooms_have_nothing_in_them_but_doors() {
+    void the_connected_rooms_have_no_enemies_or_encounters_and_their_doors_open() {
         start(Sandbox.CONNECTED_ROOMS);
 
         for (int room_number = 1; room_number <= Darklighter.dungeon.get_size(); room_number++) {
@@ -242,7 +244,50 @@ class SandboxTest extends GameTest {
         assertEquals(2, Darklighter.room_number);
     }
 
+    // ---------------------------------------------------------------- 7. Light sources
+
+    @Test
+    void one_enemy_starts_in_the_light_and_the_other_is_hidden_by_fog_of_war() {
+        start(Sandbox.LIGHT_SOURCES);
+
+        List<Boolean> visible = every_tile().stream()
+                .filter(tile -> room.enemy_at(tile.x(), tile.y()) != null)
+                .map(tile -> room.can_see(tile.x(), tile.y())).toList();
+
+        assertEquals(List.of(false, true), visible.stream().sorted().toList());
+    }
+
+    @Test
+    void the_player_carries_lit_and_unlit_torches_candlesticks_cloth_and_oil() {
+        start(Sandbox.LIGHT_SOURCES);
+
+        Set<String> lit = names_of(items().stream().filter(item -> item.alight).toList());
+        Set<String> unlit = names_of(items().stream().filter(item -> !item.alight).toList());
+
+        assertEquals(Set.of("Torch", "Candlestick", "Cloth", "Oil"), lit);
+        assertTrue(unlit.containsAll(lit));
+    }
+
+    @Test
+    void throwing_a_lit_torch_north_sets_the_nearest_cloth_alight() {
+        start(Sandbox.LIGHT_SOURCES);
+        Item lit_torch = items().stream().filter(item -> item.alight && item.real_name().equals("Torch")).findFirst().orElseThrow();
+        Tile nearest_cloth = CENTRE_TILE;
+        Item cloth = room.items_at(nearest_cloth.x(), nearest_cloth.y()).get(0);
+        String open_inventory = "i";
+        String lit_torch_in_inventory = String.valueOf(items().indexOf(lit_torch) + 1);
+        String throw_it = "4";
+        String north = "w";
+        assertFalse(cloth.alight);
+
+        play(open_inventory, lit_torch_in_inventory, throw_it, north);
+
+        assertTrue(cloth.alight);
+    }
+
     // ---------------------------------------------------------------- Helpers
+
+    private static Set<String> names_of(List<Item> items) { return items.stream().map(Item::real_name).collect(Collectors.toSet()); }
 
     private void start(Sandbox.Scenario scenario) {
         Sandbox.start(scenario);

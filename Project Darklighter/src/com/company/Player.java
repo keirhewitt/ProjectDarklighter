@@ -97,6 +97,8 @@ public class Player extends Character implements InventoryManagement, java.io.Se
         Message.REWARD.show(shown_name() + " feeds on the death, and heals for " + healing_received(healing) + " hp");
     }
 
+    int getCurrent_xp() { return current_xp; }
+
     /**
      * i.e. "40 / 100 xp to the next level"
      */

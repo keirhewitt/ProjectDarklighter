@@ -32,6 +32,8 @@ public class StyleHelper {
     public static final String VIOLET     = "\u001B[38;5;135m";
     public static final String GOLD       = "\u001B[38;5;220m";
     public static final String ORANGE     = "\u001B[38;5;208m";
+    public static final String GREY       = "\u001B[38;5;244m";
+    public static final String DARK_GREY  = "\u001B[38;5;239m";
 
 
     // =========================

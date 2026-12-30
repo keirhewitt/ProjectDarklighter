@@ -961,7 +961,7 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     /**
-     * The strongest abilities don't come back for a new fight, only by exploring
+     * Except for the ones with a cooldown in new rooms, which only come back by exploring
      */
     public void recover_abilities_for_new_fight() {
         recharging_abilities.keySet().removeIf(ability -> ability.getRecharge().comes_back_every_fight());

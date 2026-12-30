@@ -83,7 +83,7 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 **Special abilities worth saving for the right moment**
 
 - [x] Each ability has one moment when it does its bonus damage, like while the enemy winds up. At any other time it's no better than a standard attack
-- [x] How often they can be used differs: some come back after a few turns, others in the next fight, and the strongest after exploring new rooms
+- [x] How often they can be used differs: some come back after a few turns, some in the next fight, and others only after exploring new rooms
 - [x] Smite is only slightly better than a standard attack until the player is hurt, and deadliest when they're nearly dead. Its highest damage goes up by 15% for every 10% of health lost below 60%
 - [x] A shield bash that hits always stops the attack the enemy was about to make, and stopping a heavy one knocks them off balance
 - [x] The player can examine their abilities, in a fight or on the map, to learn exactly when to use them and what the bonus is

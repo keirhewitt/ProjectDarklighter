@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *  1. Each one does bonus damage at one moment, and is the same as a standard attack at any other. Only a smite is always slightly better
  *  2. Some do more than damage: a pirouette strike can get past a guard, and a shield bash that hits stops any attack
  *  3. Smite's moment is when whoever uses it is hurt, and its highest damage goes up as they lose more health
- *  4. Abilities that need faith can't be used without it, or after being smitten
- *  5. They take turns, a fight, or new rooms to come back
+ *  4. An ability can only be used with enough of the stats it needs. Being smitten takes faith away for a while
+ *  5. Each one has a cooldown, which is a number of turns, until the next fight, or a number of new rooms to explore
  *  6. Enemies have the same abilities, with the same rules
  *  7. The player can examine them, to learn exactly when to use them and what they do
  */
@@ -240,17 +241,21 @@ class SpecialAbilityTest extends GameTest {
         assertEquals(damage_when_just_hurt, player_uses_in_new_fight(player.smite, EnemyMove.WIND_UP));
     }
 
-    // ---------------------------------------------------------------- 4. Faith
+    // ---------------------------------------------------------------- 4. The stats they need
 
     @Test
-    void smite_and_hermes_rush_need_enough_faith() {
-        for (Ability ability : List.of(player.smite, player.hermes_rush)) {
-            hold(ability.getWeapon_type());
-            player.getFaith().setStat_level(ability.getFaith_requirement());
-            assertTrue(player.special_abilities().contains(ability), ability.getName());
+    void an_ability_can_only_be_used_with_enough_of_every_stat_it_needs() {
+        for (Ability ability : every_special_ability()) {
+            equip_what_is_needed_for(ability);
+            stats_needed_for(ability).forEach((stat, level_needed) -> {
+                stat.setStat_level(level_needed);
+                assertTrue(player.special_abilities().contains(ability), ability.getName() + " with enough " + stat.getName());
 
-            player.getFaith().setStat_level(ability.getFaith_requirement() - 1);
-            assertFalse(player.special_abilities().contains(ability), ability.getName());
+                stat.setStat_level(level_needed - 1);
+                assertFalse(player.special_abilities().contains(ability), ability.getName() + " without enough " + stat.getName());
+
+                stat.setStat_level(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
+            });
         }
     }
 
@@ -267,10 +272,10 @@ class SpecialAbilityTest extends GameTest {
         assertTrue(player.faith_eases_poison_chance() > 0);
     }
 
-    // ---------------------------------------------------------------- 5. Coming back
+    // ---------------------------------------------------------------- 5. Cooldowns
 
     @Test
-    void an_ability_that_takes_turns_comes_back_in_the_same_fight() {
+    void an_ability_with_a_cooldown_in_turns_is_ready_again_in_the_same_fight() {
         hold(AttackType.STAB);
         player_uses(player.lunging_stab, EnemyMove.WIND_UP);
 
@@ -284,7 +289,7 @@ class SpecialAbilityTest extends GameTest {
     }
 
     @Test
-    void an_ability_that_takes_a_fight_only_comes_back_in_the_next_one() {
+    void an_ability_with_a_cooldown_of_one_fight_is_only_ready_again_in_the_next_one() {
         player_uses(player.spinning_kick, EnemyMove.WIND_UP);
         fight.play_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
         assertFalse(player.is_ready(player.spinning_kick));
@@ -295,7 +300,7 @@ class SpecialAbilityTest extends GameTest {
     }
 
     @Test
-    void the_strongest_abilities_only_come_back_after_exploring_new_rooms() {
+    void an_ability_with_a_cooldown_in_new_rooms_is_only_ready_again_after_exploring_that_many() {
         hold(AttackType.SLASH);
         player_uses(player.upward_slash, EnemyMove.WIND_UP);
         new Fight(player, rat);
@@ -407,8 +412,7 @@ class SpecialAbilityTest extends GameTest {
 
     @Test
     void every_special_ability_can_be_examined() {
-        for (Ability ability : List.of(player.lunging_stab, player.pirouette_strike, player.shield_bash, player.spinning_kick, player.maul,
-                player.haymaker, player.upward_slash, player.hermes_rush, player.smite)) {
+        for (Ability ability : every_special_ability()) {
             assertTrue(explanation_of(ability).contains(ability.best_time_to_use()), ability.getName());
         }
     }
@@ -452,6 +456,26 @@ class SpecialAbilityTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    private List<Ability> every_special_ability() {
+        return List.of(player.lunging_stab, player.pirouette_strike, player.shield_bash, player.spinning_kick, player.maul,
+                player.haymaker, player.upward_slash, player.hermes_rush, player.smite);
+    }
+
+    private Map<Stat, Integer> stats_needed_for(Ability ability) {
+        boolean needs_faith = ability.getFaith_requirement() > 0;
+        return needs_faith
+                ? Map.of(ability.getStat(), ability.getStat_requirement(), player.getFaith(), ability.getFaith_requirement())
+                : Map.of(ability.getStat(), ability.getStat_requirement());
+    }
+
+    private void equip_what_is_needed_for(Ability ability) {
+        switch (ability.getWeapon_type()) {
+            case STAB, SLASH, CRUSH -> hold(ability.getWeapon_type());
+            case SHIELD -> player.equip_shield(shield());
+            default -> player.unequip_weapon();                 // For fists and kicks
+        }
+    }
 
     private void hold(AttackType style) { player.setEquipped_weapon(weapon(style)); }
 

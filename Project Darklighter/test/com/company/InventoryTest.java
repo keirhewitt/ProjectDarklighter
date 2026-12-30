@@ -53,6 +53,17 @@ class InventoryTest extends GameTest {
     }
 
     @Test
+    void an_oiled_weapon_keeps_its_name_in_the_inventory() {
+        Weapon sword = new Weapon(DB_.getWeapon("Steel Short-Sword"));
+        player.add_to_inventory(sword);
+        sword.set_contains_formula();
+
+        player.getInventory().display_inventory();
+
+        assertTrue(printed().contains("Steel Short-Sword (oil)"));
+    }
+
+    @Test
     void an_ingredient_moves_to_its_place_in_the_list_once_the_player_discovers_its_name() {
         Ingredient basil = new Ingredient(DB_.getIngredient("Basil"));
         Ingredient holly = new Ingredient(DB_.getIngredient("Holly"));

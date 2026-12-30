@@ -66,7 +66,6 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] Every weapon rolls its own dice for damage, plus modifiers, and players see the range
 - [ ] Better-made weapons with their own modifier, like a +1 sword
 - [x] Intelligence gives a chance to recognise an enemy's race and size, and to tell feints from real strikes
-- [ ] Resistances exist on every character but nothing uses them yet, they could depend on race
 - [ ] Traits change more than fighting: what they carry, how they move, who they get along with
 - [x] Enemies learn from the player's last few moves, so no single answer always works. Always a gamble,
       hinted at but never explained, and forgotten if the player mixes things up:
@@ -83,24 +82,68 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 
 **Special abilities worth saving for the right moment**
 
-Each one can be used once per fight, and nothing is gained by waiting. So the best way to fight is to use them all at the start, then repeat the standard attack with a few kicks mixed in.
+- [x] Each ability has one moment when it does its bonus damage, like while the enemy winds up. At any other time it's no better than a standard attack
+- [x] How often they can be used differs: some come back after a few turns, some in the next fight, and others only after exploring new rooms
+- [x] Smite is only slightly better than a standard attack until the player is hurt, and deadliest when they're nearly dead. Its highest damage goes up by 15% for every 10% of health lost below 60%
+- [x] A shield bash that hits always stops the attack the enemy was about to make, and stopping a heavy one knocks them off balance
+- [x] The player can examine their abilities, in a fight or on the map, to learn exactly when to use them and what the bonus is
+- [x] Smite and Hermes Rush need faith, and being smitten takes it away for a while
+- [ ] Enemies choose the ability that suits the moment, instead of a random one
+- [ ] More moments that use the world: an enemy that is bleeding, on fire or covered in oil
 
-- [ ] *Start with:* a review of every ability: what it does, when a player would want it, and how often they should be able to use it
-- [ ] Each ability has a time when it works best, so using it straight away is often a waste
-- [ ] How often they can be used differs, within a fight and across fights: some are always close to hand, and the strongest are rare enough to save
+**Momentum in a fight**
 
-Ideas for when they work best (none decided yet):
+Every move shifts the fight's momentum towards one side. The more it favours somebody, the likelier their attacks and abilities are to work.
 
-- While the enemy winds up, guards, or is off balance, which rewards reading its next move
-- When the enemy is badly wounded, or the player is
-- After something else: on an enemy that is bleeding, on fire or covered in oil, or that has just been kicked
+- [ ] *Start with:* which moves shift it, how far, and how the player sees it
+- [ ] The effect is slight, so a fight is never decided early
+- [ ] There are ways to break the enemy's momentum quickly, and even turn it around
+- [ ] Check with simulated fights that whoever gets ahead first doesn't usually win because of it
 
-Ideas for how often they can be used (none decided yet):
+*To decide:* whether momentum can also be spent. Kicks, blocks and feints would build it, and finishing moves would use it up for a stronger effect. Spending it would also stop whoever is ahead from staying ahead.
 
-- Ready again after a few turns
-- Earned during the fight, by blocking, dodging or landing a kick
-- Carried from fight to fight, and only restored by a level, an altar or food
-- As often as the player likes, but at a cost each time, such as health or being easier to hit for a turn
+**Builds: choosing what to become**
+
+Every level raises all of the stats equally, so every character grows the same way. Players should be able to shape a character around a way of fighting, with what each run happens to offer them.
+
+- [ ] *Start with:* choosing one of three rewards at each level, like a stat, a boon or a trait for one of their abilities. What's offered is random, but the choice is the player's
+- [ ] Some rewards change the rules instead of a number, like enemies that are bleeding being unable to heal, or kicks that can knock somebody off balance
+- [ ] The strongest rewards come with a drawback, like the altar's bargains
+- [ ] Rewards that work well together turn up often enough to build around, but no build can be counted on
+- [ ] Check with simulated fights that no reward is always the best choice
+
+**Status effects worth planning around**
+
+Bleeding does about as much as one extra standard attack, and most other effects are over in 2 or 3 turns.
+
+- [ ] *Start with:* bleeding and poison that build up when they are caused again, instead of only lasting longer
+- [ ] Effects that make other moves better, like a wound that makes every attack on it hurt more for a few turns
+- [ ] Abilities that use up an effect for more damage, like an Upward Slash that does more the worse somebody is bleeding
+- [ ] Enemies can do all of this to the player too, and there are ways to stop it, like bandaging a wound
+
+**Chaining attacks**
+
+A few moves already set up others: a kick for a Spinning Kick, and a feint or a bash that stops a heavy attack for a Maul. Every way of fighting should have a chain like that, with an opening, something to build up, and a finish. Chance decides whether each step works, so the player has to adapt.
+
+| Way of fighting | Opening | Building up | Finish |
+|---|---|---|---|
+| **Slashing** | Pirouette Strike past a guard | Make the bleeding worse | Upward Slash |
+| **Crushing** | Shield Bash a heavy attack | Lower their Defence | Maul |
+| **Faith** | Take a hit on purpose | Stay badly hurt, without dying | Smite |
+
+- [ ] *Start with:* one full chain, once status effects build up
+- [ ] Chains for stabbing weapons and for fighting unarmed
+- [ ] Dangerous enemies can chain attacks too, and the player can see it coming and break it
+
+**Enemies that ask different questions**
+
+Stronger enemies mostly have bigger numbers. They should punish a habit instead, so that no single way of fighting beats everybody.
+
+- [ ] *Start with:* stabbing, slashing and crushing being better or worse against different armour and races. Resistances exist on every character, but nothing uses them yet
+- [ ] The difference is noticeable but small, about 25% at first, so a fight is never decided by the weapon alone
+- [ ] Carrying a second weapon is worth the turn it takes to change to it
+- [ ] Enemies that react to one habit, like an orc who is enraged when the player keeps blocking, or a dwarf whose guard has to be broken first. Hinted at but never explained
+- [ ] Optional dangerous enemies, who the player can recognise and avoid, guarding a better reward
 
 ## 5. Event log
 - [x] *Start with:* a `WorldEvent` list, printed as "the story of your run" on death ("Turn 84: Bob burned down room 3")
@@ -333,6 +376,7 @@ The player should be able to follow every event as it happens, and tell what kin
   - [x] *Start with:* throwing (run `Sandbox`, next to the tests). A single room with an enemy in the middle, no fog of war, and a player carrying all kinds of throwable items
   - [x] Choose a scenario from a list when starting, and restart it quickly
   - [x] A scenario for each type of room (ordinary, hallway, river), with doors that never open. Add one for each new type
+  - [x] A scenario for testing combat: a still enemy of every level, and a player with every ability and piece of equipment
   - [x] The same thing happens every time, as it always uses the same seed (`Dice.use_seed`, which "A seed for each run" above can use too)
   - [ ] Add a scenario along with each new feature, like fire, fights and enemies that move
 

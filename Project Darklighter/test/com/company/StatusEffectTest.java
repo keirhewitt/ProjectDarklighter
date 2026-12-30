@@ -36,7 +36,8 @@ class StatusEffectTest extends GameTest {
         player.setStrength(UNBEATABLE_STRENGTH);
         double normal_power = 1;
         boolean ignores_defence = true;
-        player.attack(rat, player.upward_slash, normal_power, ignores_defence);
+        boolean at_best_moment = true;
+        player.attack(rat, player.upward_slash, normal_power, ignores_defence, at_best_moment);
         int health_after_the_slash = health_of(rat);
 
         for (int round = 1; round <= Character.BLEED_DURATION_IN_TURNS; round++) {

@@ -35,15 +35,22 @@ public class Sandbox {
     static final Scenario RIVER_ROOM = new Scenario("River room", Sandbox::river_room);
     static final Scenario CONNECTED_ROOMS = new Scenario("Connected rooms", Sandbox::connected_rooms);
     static final Scenario LIGHT_SOURCES = new Scenario("Light sources and lit things to throw", Sandbox::light_sources);
+    static final Scenario SPECIAL_ABILITIES = new Scenario("Special abilities: 'b' explains them", Sandbox::special_abilities);
+    static final Scenario COMBAT = new Scenario("Combat: every enemy level and all the equipment. '" + Sandbox.RECOVER + "' - recover", Sandbox::combat);
     static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM, THROWING_POTIONS, EVENTS,
-            ORDINARY_ROOM, HALLWAY, RIVER_ROOM, CONNECTED_ROOMS, LIGHT_SOURCES);
+            ORDINARY_ROOM, HALLWAY, RIVER_ROOM, CONNECTED_ROOMS, LIGHT_SOURCES, SPECIAL_ABILITIES, COMBAT);
 
     static final String RESTART = "r";
     static final String NEW_ROOM = "n";
     static final String TOGGLE_FOG = "fog";
     static final String CHOOSE_SCENARIO = "q";              // Instead of quitting, which the menu does
+    static final String RECOVER = "h";                      // In the combat scenario: full health, and every ability is ready
+    static final int WEAKEST_ENEMY_LEVEL = 4;               // Of any that the real game can make
+    static final int STRONGEST_ENEMY_LEVEL = 26;
+    private static final int[] ROWS_OF_ENEMIES = {5, 4, 2, 1};  // Nearest to the player first, so they can walk around each pair
     static final int MIDDLE = Room.SIZE / 2;
     private static final int HEALTH_FOR_A_LONG_FIGHT = 40;
+    private static final int SKILLED_ENOUGH_FOR_EVERY_ABILITY = 8;
     private static final int PLENTY = 20;                   // Of each item, so they don't run out
     private static final int FIRST_ROOM = 1;                // Enemies are weakest here, and there is always at least one
     private static final int SECOND_ROOM = 2;               // The first that can be a hallway or have a river
@@ -138,10 +145,7 @@ public class Sandbox {
         Room room = enter_open_room(false);
         Enemy rat = enemy("Rat");
         room.place_enemy(rat, player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
-        for (Character fighter : List.of(player, rat)) {
-            fighter.getMaxHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
-            fighter.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
-        }
+        for (Character fighter : List.of(player, rat)) { give_plenty_of_health(fighter); }
 
         for (String name : List.of("Torch", "Oil", "Cloth")) { carry_plenty_lit_and_unlit(name); }
         carry_plenty_of(new Item(DB_.NORMAL_ITEM.get("Hammer")));
@@ -179,8 +183,7 @@ public class Sandbox {
         Player player = Darklighter.player;
         Room room = enter_open_room(false);
         Enemy rat = enemy("Rat");
-        rat.getMaxHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
-        rat.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+        give_plenty_of_health(rat);
         room.place_enemy(rat, MIDDLE, player.getCurrent_pos_y());
 
         for (Formula formula : player.get_alchemy().every_recipe()) {
@@ -239,6 +242,94 @@ public class Sandbox {
         for (String name : List.of("Torch", "Candlestick", "Cloth", "Oil")) { carry_plenty_lit_and_unlit(name); }
     }
 
+    /**
+     * Skilled enough for every special ability, with a shield and a weapon for each fighting style. Changing weapon changes
+     * which ones there are. Step north ('w') to fight an enemy that lasts long enough to try them
+     */
+    private static void special_abilities() {
+        Player player = Darklighter.player;
+        Room room = enter_open_room(false);
+        set_every_stat(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
+        Enemy rat = enemy("Rat");
+        room.place_enemy(rat, player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
+        for (Character fighter : List.of(player, rat)) { give_plenty_of_health(fighter); }
+
+        for (String name : List.of("Bone Shiv", "Iron Mace", "Bronze Short-Sword")) { player.add_to_inventory(new Weapon(DB_.getWeapon(name))); }
+        Shield shield = new Shield(DB_.SHIELD.values().iterator().next());
+        player.add_to_inventory(shield);
+        player.equip_shield(shield);
+    }
+
+    /**
+     * One enemy of every level, who stand still. The weakest are nearest to the player, and every one can be reached without
+     * fighting another. The player has all of the equipment, and is skilled enough for every ability
+     */
+    private static void combat() {
+        Player player = Darklighter.player;
+        Room room = enter_open_room(false);
+        place_an_enemy_of_every_level(room);
+
+        set_every_stat(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
+        give_plenty_of_health(player);
+        player.setLevel(player.calculate_level());                              // To compare with the enemies
+        carry_and_wear_all_equipment(player);
+        carry_plenty_of(new Item(DB_.ITEM.get("Bandage")));
+
+        Map<String, Runnable> commands = new HashMap<>(Darklighter.extra_commands);
+        commands.put(RECOVER, () -> recover(player));
+        Darklighter.extra_commands = commands;
+    }
+
+    /**
+     * Leaves the first column free, to walk past them
+     */
+    private static void place_an_enemy_of_every_level(Room room) {
+        int level = WEAKEST_ENEMY_LEVEL;
+        for (int row : ROWS_OF_ENEMIES) {
+            for (int column = 1; column < Room.SIZE && level <= STRONGEST_ENEMY_LEVEL; column++) {
+                room.place_enemy(enemy_of_level(level), row, column);
+                level++;
+            }
+        }
+    }
+
+    /**
+     * Made the same way as in the real game, from the depth where that level is most common, until one has the right level
+     */
+    private static Enemy enemy_of_level(int level) {
+        int usual_levels_above_depth = 5;
+        int depth = Math.max(FIRST_ROOM, level - usual_levels_above_depth);
+        Enemy enemy;
+        do {
+            enemy = new LetteredEnemy("Level " + level + " enemy", depth, letter_for(level));
+        } while (enemy.getLevel().getStat_level() != level);
+        return enemy;
+    }
+
+    /**
+     * A for the weakest, B for the next and so on
+     */
+    static String letter_for(int level) { return String.valueOf((char) ('A' + level - WEAKEST_ENEMY_LEVEL)); }
+
+    private static void carry_and_wear_all_equipment(Player player) {
+        int enough_slots = DB_.WEAPON.size() + DB_.ARMOUR.size() + DB_.SHIELD.size() + PLENTY;
+        player.setInventory(enough_slots);                                      // Empties it too
+        DB_.WEAPON.values().forEach(weapon -> player.add_to_inventory(new Weapon(weapon)));
+        DB_.ARMOUR.values().forEach(armour -> player.add_to_inventory(new Armour(armour)));
+        DB_.SHIELD.values().forEach(shield -> player.add_to_inventory(new Shield(shield)));
+        player.getInventory().return_inventory().forEach(player::quick_equip);  // Leaves the last of each kind on
+    }
+
+    private static void recover(Player player) {
+        player.getHealth().setStat_level(player.getMaxHealth().getStat_level());
+        player.make_every_ability_ready();
+    }
+
+    private static void give_plenty_of_health(Character fighter) {
+        fighter.getMaxHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+        fighter.getHealth().setStat_level(HEALTH_FOR_A_LONG_FIGHT);
+    }
+
     private static void ordinary_room() { enter_locked_room(ORDINARY_ROOM, FIRST_ROOM, RoomType.ORDINARY); }
 
     private static void hallway() { enter_locked_room(HALLWAY, SECOND_ROOM, RoomType.HALLWAY); }
@@ -295,6 +386,10 @@ public class Sandbox {
         String another = Darklighter.extra_commands.containsKey(NEW_ROOM) ? ", '" + NEW_ROOM + "' - another like this" : "";
         System.out.println(label(" SANDBOX: " + scenario.name() + " ") + " '" + RESTART + "' - restart" + another
                 + ", '" + TOGGLE_FOG + "' - turn " + (fog_of_war ? "off" : "on") + " fog of war, '" + CHOOSE_SCENARIO + "' - choose another scenario");
+        if (scenario == COMBAT) {
+            System.out.println("Enemies are " + letter_for(WEAKEST_ENEMY_LEVEL) + " (level " + WEAKEST_ENEMY_LEVEL + ") to "
+                    + letter_for(STRONGEST_ENEMY_LEVEL) + " (level " + STRONGEST_ENEMY_LEVEL + "), and each letter is one level higher.");
+        }
     }
 
     private static void set_fog_of_war(boolean on) {
@@ -335,6 +430,22 @@ public class Sandbox {
     /**
      * An empty room with no way out
      */
+    /**
+     * Shown on the map as a letter that says how strong it is, instead of the first one of its name
+     */
+    private static class LetteredEnemy extends Enemy {
+
+        private final String letter;
+
+        LetteredEnemy(String name, int depth, String letter) {
+            super(name, name, Darklighter.player, depth);
+            this.letter = letter;
+        }
+
+        @Override
+        String map_symbol() { return letter; }
+    }
+
     private static class OpenRoom extends Room {
 
         private final boolean enemies_move;

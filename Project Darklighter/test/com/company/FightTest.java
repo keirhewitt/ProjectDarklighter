@@ -563,46 +563,6 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void a_special_ability_can_only_be_used_once_in_a_fight() {
-        Ability haymaker = teach_haymaker_to(player);
-        assertCanUse(player, haymaker);
-
-        use(player, haymaker);
-
-        assertCannotUse(player, haymaker);
-    }
-
-    @Test
-    void special_abilities_are_back_for_the_next_fight() {
-        Ability haymaker = teach_haymaker_to(player);
-        use(player, haymaker);
-
-        new Fight(player, rat);
-
-        assertCanUse(player, haymaker);
-    }
-
-    @Test
-    void enemies_can_only_use_each_special_ability_once_too() {
-        Ability haymaker = teach_haymaker_to(rat);
-        assertEquals(haymaker, rat.roll_combat_ability());
-
-        use(rat, haymaker);
-
-        assertEquals(rat.standard_attack(), rat.roll_combat_ability());
-    }
-
-    @Test
-    void the_player_is_shown_which_abilities_they_have_used() {
-        use(player, teach_haymaker_to(player));
-
-        player.show_player_abilities_in_battle();
-
-        assertTrue(printed().contains("Punch (standard attack)"));
-        assertTrue(printed().contains("Haymaker (used)"));
-    }
-
-    @Test
     void a_haymaker_can_lower_the_enemys_defence() {
         make_happen(Gamble.STATUS_EFFECT);
 
@@ -887,7 +847,8 @@ class FightTest extends GameTest {
     private void use(Character attacker, Ability ability) {
         int normal_power = 1;
         boolean ignores_defence = false;
-        attacker.attack(attacker == player ? rat : player, ability, normal_power, ignores_defence);
+        boolean at_best_moment = true;
+        attacker.attack(attacker == player ? rat : player, ability, normal_power, ignores_defence, at_best_moment);
     }
 
     private static void assertCanUse(Character character, Ability ability) {

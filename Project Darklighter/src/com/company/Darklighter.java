@@ -231,6 +231,10 @@ public class Darklighter  implements java.io.Serializable{
                     IO.show_character(player);                              // Stats, equipment and what affects them
                     IO.enter_continue();
                     break;
+                case "b":
+                    IO.explain_special_abilities(player);                   // When to use each one
+                    IO.enter_continue();
+                    break;
                 case "p":
                     IO.pick_up_items();                                     // Pick up items on this tile
                     IO.enter_continue();
@@ -338,6 +342,7 @@ public class Darklighter  implements java.io.Serializable{
         boolean been_here_before = dungeon.get_room(room_number).enter_room(door.opposite());
         if (!been_here_before) {
             rooms_encountered += 1;
+            player.recharge_abilities_in_new_room();
             event_log.record(player.getName() + " reached room " + room_number);
             player.add_xp(dungeon.layout.depth_of(room_number) * XP_PER_DEPTH);
         }

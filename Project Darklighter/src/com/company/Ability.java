@@ -1,5 +1,8 @@
 package com.company;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Abilities will be available to the player if they meet the stat requirement
  */
@@ -17,6 +20,14 @@ public class Ability implements java.io.Serializable {
     private Scripture scripture;                    // If faith based, what Scripture do you need
     private StatusEffect statusEffect;              // If attack has chance to inflict status effect
     private DamageDice own_damage;                  // Rolled instead of the weapon's, or null if it uses the weapon
+
+    // Only for special abilities
+    static final int STAT_POINTS_PER_FLAT_BONUS_DAMAGE = 3;                 // To raise the highest bonus by 1
+    private Moment best_moment;                     // Null for standard attacks and kicks
+    private int lowest_flat_bonus_damage;           // At that moment
+    private int flat_bonus_damage_at_other_times = 0;
+    private final List<AbilityTrait> traits = new ArrayList<>();
+    private Recharge recharge;
 
     /**
      * Constructor for regular combat abilities
@@ -72,6 +83,61 @@ public class Ability implements java.io.Serializable {
         this(name, stat, stat_requirement, false, false, AttackType.NA, null);
         this.own_damage = own_damage;
     }
+
+    /**
+     * Makes this a special ability, which works best at one moment and takes time to come back
+     * @param lowest_flat_bonus_damage - at that moment. The highest depends on the stat it needs
+     */
+    Ability special(Moment best_moment, int lowest_flat_bonus_damage, Recharge recharge) {
+        this.best_moment = best_moment;
+        this.lowest_flat_bonus_damage = lowest_flat_bonus_damage;
+        this.recharge = recharge;
+        return this;
+    }
+
+    public boolean is_special() { return best_moment != null; }
+
+    Moment getBest_moment() { return best_moment; }
+
+    /**
+     * To show to the player, like "the enemy is off balance"
+     */
+    String best_time_to_use() { return best_moment.description; }
+
+    Ability with_trait(AbilityTrait trait) {
+        traits.add(trait);
+        return this;
+    }
+
+    boolean has_trait(AbilityTrait trait) { return traits.contains(trait); }
+
+    List<AbilityTrait> getTraits() { return traits; }
+
+    int highest_damage_percent_increase(Character user) {
+        return traits.stream().mapToInt(trait -> trait.highest_damage_percent_increase(user)).sum();
+    }
+
+    /**
+     * Otherwise it's the same as a standard attack when it isn't its best moment
+     */
+    Ability with_bonus_damage_at_other_times(int flat_bonus_damage) {
+        this.flat_bonus_damage_at_other_times = flat_bonus_damage;
+        return this;
+    }
+
+    boolean has_bonus_damage_at_other_times() { return flat_bonus_damage_at_other_times > 0; }
+
+    int getFlat_bonus_damage_at_other_times() { return flat_bonus_damage_at_other_times; }
+
+    Recharge getRecharge() { return recharge; }
+
+    int lowest_bonus_damage() { return lowest_flat_bonus_damage; }
+
+    int highest_bonus_damage() { return lowest_flat_bonus_damage + stat.getStat_level() / STAT_POINTS_PER_FLAT_BONUS_DAMAGE; }
+
+    public int getFaith_requirement() { return faith_requirement; }
+
+    public boolean has_status_effect() { return statusEffect != null; }
 
     public StatusEffect getStatusEffect() { return statusEffect; }
 

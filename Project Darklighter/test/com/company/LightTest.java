@@ -228,6 +228,7 @@ class LightTest extends GameTest {
      * Something that can't burn lies on every other tile
      */
     private void leave_space_only_at(Tile space) {
+        room.encounter_completed(space.x(), space.y());         // In case the room started with one there
         for (Tile tile : every_tile()) {
             if (!tile.equals(space)) { room.place_item(item("Pebble"), tile.x(), tile.y()); }
         }

@@ -10,6 +10,7 @@ import java.util.function.IntFunction;
 public final class IO  implements java.io.Serializable{
 
     static final String CANCEL = "x";                   // Backs out of any menu, without using up a turn
+    static final String EXAMINE_ABILITIES = "e";
     static final int CANCELLED = -1;                    // Instead of the number of a choice
     private static final String CANCEL_HINT = "or '" + CANCEL + "' to cancel";
 
@@ -422,6 +423,7 @@ public final class IO  implements java.io.Serializable{
         print_control("p", "Pick up items here");
         print_control("i", "Inventory (* next to anything new)");
         print_control("c", "Character (stats, equipment and what affects you)");
+        print_control("b", "Abilities (when to use them, and what they do)");
         print_control("m", "Map of the rooms you have explored");
         print_control("e", "Examine the room and its doors");
         print_control("f", "Brew (alchemy)");
@@ -863,15 +865,35 @@ public final class IO  implements java.io.Serializable{
     public static int show_player_attacks() {
         Message.before_menu();
         Darklighter.player.show_player_abilities_in_battle();
+        System.out.println("    [" + EXAMINE_ABILITIES + "] Examine special abilities");
         System.out.println("    [" + CANCEL + "] Cancel");
         System.out.print(" > ");
         String answer = read_command();
         if (answer.equals(CANCEL)) { return CANCELLED; }
+        if (answer.equals(EXAMINE_ABILITIES)) {
+            explain_special_abilities(Darklighter.player);
+            return show_player_attacks();
+        }
         try {
             return Integer.parseInt(answer);
         } catch (NumberFormatException nf) {
             Message.MISTAKE.show("Please enter a numeric value from the list!");
             return 0;                       // Not a valid ability, so the player is asked again
+        }
+    }
+
+    /**
+     * Only the ones they can use with their stats and what they have equipped
+     */
+    static void explain_special_abilities(Player player) {
+        System.out.println();
+        List<Ability> abilities = player.special_abilities();
+        if (abilities.isEmpty()) {
+            System.out.println(player.shown_name() + " doesn't have any special abilities. They need higher stats, or a different weapon or shield.");
+        }
+        for (Ability ability : abilities) {
+            new AbilityExplanation(player, ability).lines().forEach(System.out::println);
+            System.out.println();
         }
     }
 

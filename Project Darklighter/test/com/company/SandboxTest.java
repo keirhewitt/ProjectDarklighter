@@ -316,6 +316,17 @@ class SandboxTest extends GameTest {
     // ---------------------------------------------------------------- 8. Combat
 
     @Test
+    void the_special_abilities_scenario_has_an_enemy_with_two_weapons_and_a_weapon_master_on_either_side() {
+        start(Sandbox.SPECIAL_ABILITIES);
+
+        Enemy to_the_right = room.enemy_at(player.getCurrent_pos_x(), player.getCurrent_pos_y() + 1);
+        Enemy to_the_left = room.enemy_at(player.getCurrent_pos_x(), player.getCurrent_pos_y() - 1);
+
+        assertTrue(to_the_right.is_holding_two_weapons());
+        assertTrue(to_the_left.is_weapon_master());
+    }
+
+    @Test
     void the_combat_scenario_has_one_enemy_of_every_level() {
         start(Sandbox.COMBAT);
 
@@ -384,9 +395,11 @@ class SandboxTest extends GameTest {
             player.setEquipped_weapon(weapon);
             usable.addAll(player.special_abilities());
         }
+        player.set_off_hand(DB_.getWeapon("Steel Dagger"));
+        usable.addAll(player.special_abilities());
 
         assertEquals(Set.of(player.lunging_stab, player.pirouette_strike, player.shield_bash, player.spinning_kick, player.maul,
-                player.haymaker, player.upward_slash, player.hermes_rush, player.smite), usable);
+                player.haymaker, player.upward_slash, player.hermes_rush, player.smite, player.crossed_blades, player.akimbo_rush), usable);
     }
 
     @Test

@@ -9,6 +9,8 @@ enum Moment {
     OPPONENT_BUSY("the enemy is winding up or healing"),
     OPPONENT_GUARDING("the enemy has raised their guard"),
     HEAVY_ATTACK_COMING("the enemy is about to bring down a heavy attack"),
+    QUICK_ATTACK_COMING("the enemy is ready to strike, and it isn't a feint"),
+    OPPONENT_JUST_FAILED_TO_HIT("the enemy just missed, or was only feinting"),
     OPPONENT_JUST_KICKED("your last move was a kick that landed"),
     OPPONENT_OFF_BALANCE("the enemy is off balance"),
     OPPONENT_BADLY_WOUNDED("the enemy has less than " + Moment.BADLY_WOUNDED_BELOW_PERCENT + "% of their health left"),

@@ -98,6 +98,10 @@ public class Fight {
     private boolean player_exposed = false;                     // Fell for a feint, so the next hit they take is critical
     private boolean enemy_exposed = false;
     private boolean enemy_just_kicked = false;                  // By the player's last move
+    private boolean enemy_just_failed_to_hit = false;           // They missed, or were only feinting
+    private boolean player_just_failed_to_hit;                  // The same, this round
+    private boolean guard_was_hit;                              // The enemy's, this round
+    private boolean waiting_to_catch_attack;                    // This round, instead of attacking
     private boolean attack_prevented;                           // By something that hit the enemy this round
     private boolean player_has_acted = false;
     private boolean enemy_has_acted = false;
@@ -254,7 +258,7 @@ public class Fight {
             case HEAVY_ATTACK:
             case FAKE_HEAVY_ATTACK:
                                return name + " is about to bring their " + weapon + " down with all their strength!";
-            case GUARD:        return name + " raises their guard.";
+            case GUARD:        return name + (can_catch_attack_while_guarding() ? " crosses their blades, watching for an attack to catch." : " raises their guard.");
             case HEAL:         return name + " reaches for something to heal with.";
             case FLEE:         return name + " is looking for a way out.";
             default:           return name + " can't do anything this turn.";
@@ -397,6 +401,9 @@ public class Fight {
         boolean just_kicked = enemy_just_kicked;
         enemy_just_kicked = false;
         attack_prevented = false;
+        waiting_to_catch_attack = false;
+        player_just_failed_to_hit = false;
+        guard_was_hit = false;
         Ability attack = null;
         boolean cancelled = false;
 
@@ -446,16 +453,73 @@ public class Fight {
 
         boolean critical = opening && lands_critical(player, enemy);
         boolean at_best_moment = is_best_moment_for_player(ability.getBest_moment(), opening, just_kicked);
-        if (!misses(player, enemy, ability, critical, learned_to_dodge(ability))) {
-            double power = (critical ? CRITICAL : 1) * power_against_guard(player, enemy, ability, enemy_move == EnemyMove.GUARD);
-            player.attack(enemy, ability, power, critical, at_best_moment);
-            if (!enemy.hasDied()) { affect_enemys_next_move(ability); }
+        if (ability.has_trait(TacticalTrait.CATCHES_QUICK_ATTACKS) && enemy_move == EnemyMove.FEINT) {
+            wait_to_catch_attack_that_never_comes(ability);
+        } else if (at_best_moment && ability.has_trait(TacticalTrait.STRIKES_WITH_BOTH_WEAPONS)) {
+            rush_with_both_weapons(ability, critical);
+        } else {
+            strike_once(ability, critical, at_best_moment);
         }
 
         if (enemy.hasDied()) {
             Darklighter.record_kill(player, enemy, ability);
         }
         return ability;
+    }
+
+    private void strike_once(Ability ability, boolean critical, boolean at_best_moment) {
+        if (misses(player, enemy, ability, ability.getName(), critical, learned_to_dodge(ability))) {
+            player_just_failed_to_hit = true;
+            return;
+        }
+
+        double power_after_guard = power_against_enemys_guard(ability);
+        player.attack(enemy, ability, (critical ? CRITICAL : 1) * power_after_guard, critical, at_best_moment);
+        if (!enemy.hasDied()) { affect_enemys_next_move(ability); }
+    }
+
+    private void rush_with_both_weapons(Ability ability, boolean critical) {
+        double power_after_guard = power_against_enemys_guard(ability);
+        boolean hit = strike_with_both_weapons(player, enemy, ability, critical ? CRITICAL : 1, power_after_guard, critical, learned_to_dodge(ability));
+        player_just_failed_to_hit = !hit;
+        if (!hit) { guard_was_hit = false; }
+    }
+
+    private double power_against_enemys_guard(Ability ability) {
+        double power = power_against_guard(player, enemy, ability, enemy_move == EnemyMove.GUARD);
+        guard_was_hit = power < 1;
+        return power;
+    }
+
+    /**
+     * Each weapon can hit or miss, and there is extra damage if both of them hit
+     * @param power             - without a guard, which is the only thing that takes away from the extra damage
+     * @param power_after_guard - 1 if there isn't one
+     * @return - whether either of them hit
+     */
+    private boolean strike_with_both_weapons(Character attacker, Character defender, Ability ability, double power, double power_after_guard,
+                                             boolean critical, double learned_to_dodge) {
+        boolean at_best_moment = true;
+
+        boolean first_hits = !misses(attacker, defender, ability, attacker.getEquipped_weapon().shown_name(), critical, learned_to_dodge);
+        if (first_hits) { attacker.attack(defender, ability, power * power_after_guard, critical, at_best_moment); }
+        if (defender.hasDied()) { return true; }
+
+        boolean second_hits = !misses(attacker, defender, ability, attacker.getOff_hand().shown_name(), critical, learned_to_dodge);
+        if (second_hits) { attacker.follow_up_with_off_hand(defender, ability, power * power_after_guard, critical); }
+        if (defender.hasDied()) { return true; }
+
+        if (first_hits && second_hits) { attacker.do_extra_damage_for_hitting_with_both_weapons(defender, power_after_guard); }
+        return first_hits || second_hits;
+    }
+
+    /**
+     * See enemy_acts() for what it costs them
+     */
+    private void wait_to_catch_attack_that_never_comes(Ability ability) {
+        player.use_up(ability);
+        waiting_to_catch_attack = true;
+        Message.PLAYER_ACTION.show(player.shown_name() + " crosses their blades, ready to catch the attack..");
     }
 
     /**
@@ -470,6 +534,7 @@ public class Fight {
             attack_prevented = true;
             if (is_enemy_about_to_attack()) { stop_enemys_attack(); }
         }
+        if (ability.has_trait(TacticalTrait.CATCHES_QUICK_ATTACKS) && enemy_move == EnemyMove.QUICK_ATTACK) { stop_enemys_attack(); }
     }
 
     private boolean is_enemy_about_to_attack() {
@@ -513,6 +578,8 @@ public class Fight {
             case OPPONENT_BUSY:          return enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.HEAL;
             case OPPONENT_GUARDING:      return enemy_move == EnemyMove.GUARD;
             case HEAVY_ATTACK_COMING:    return looks_like_a_heavy_attack();
+            case QUICK_ATTACK_COMING:    return enemy_move == EnemyMove.QUICK_ATTACK;
+            case OPPONENT_JUST_FAILED_TO_HIT: return enemy_just_failed_to_hit;
             case OPPONENT_JUST_KICKED:   return just_kicked;
             case OPPONENT_OFF_BALANCE:   return opening;
             case OPPONENT_BADLY_WOUNDED: return is_badly_wounded(enemy);
@@ -533,6 +600,7 @@ public class Fight {
             case OPPONENT_GUARDING:      return player_move == PlayerMove.BLOCK;
             case OPPONENT_OFF_BALANCE:   return opening;
             case OPPONENT_BADLY_WOUNDED: return is_badly_wounded(player);
+            case OPPONENT_JUST_FAILED_TO_HIT: return player_just_failed_to_hit;
             case FIRST_MOVE:             return !enemy_has_acted;
             case USER_HURT:              return enemy.is_hurt();
             default:                     return false;
@@ -554,8 +622,10 @@ public class Fight {
             String reaction = times_seen(PlayerMove.FEINT) > 0 ? " has seen that before! " : " was waiting for it! ";
             Message.RESULT.show(enemy.shown_name() + reaction + player.shown_name() + " is " + PLAYER_OFF_BALANCE);
             feint_seen_through = true;
+            player_just_failed_to_hit = true;
         } else {
             Message.RESULT.show(enemy.shown_name() + " doesn't fall for it.");
+            player_just_failed_to_hit = true;
         }
     }
 
@@ -636,6 +706,7 @@ public class Fight {
         boolean opening = player_exposed;                       // Only lasts for one turn
         player_exposed = feint_seen_through;
         feint_seen_through = false;
+        enemy_just_failed_to_hit = false;
 
         boolean seems_safe = enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.GUARD;
         boolean lashes_out = seems_safe && !player_exposed && !attack_prevented && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0 + expected_heal);
@@ -649,7 +720,7 @@ public class Fight {
         switch (enemy_move) {
             case QUICK_ATTACK:
                 boolean critical = opening && lands_critical(enemy, player);
-                enemy_attacks(critical ? CRITICAL : 1, critical, blocking, player_move, opening);
+                enemy_just_failed_to_hit = !enemy_attacks(critical ? CRITICAL : 1, critical, blocking, player_move, opening);
                 break;
             case HEAVY_ATTACK:
                 boolean stopped = blocking && dice.happens(Gamble.GUARD_HOLDS, STOP_HEAVY_CHANCE - learned_about(PlayerMove.BLOCK, enemy.getStrength()));
@@ -657,6 +728,7 @@ public class Fight {
                 boolean still_guarded = false;
                 // Even a broken guard takes the extra force out of it
                 boolean hit = enemy_attacks(stopped ? HEAVY * BLOCKED : blocking ? 1 : HEAVY, can_be_critical, still_guarded, player_move, opening);
+                enemy_just_failed_to_hit = !hit;
                 if (!hit || player.hasDied()) { break; }
 
                 if (stopped) {
@@ -671,8 +743,9 @@ public class Fight {
             case FEINT:
             case FAKE_HEAVY_ATTACK:
                 Message.ENEMY_ACTION.show(enemy.shown_name() + " was only feinting!");
-                if (blocking) {
-                    Message.RESULT.show(player.shown_name() + " blocked nothing, and is now " + PLAYER_OFF_BALANCE);
+                enemy_just_failed_to_hit = true;
+                if (blocking || waiting_to_catch_attack) {
+                    Message.RESULT.show(player.shown_name() + (blocking ? " blocked" : " caught") + " nothing, and is now " + PLAYER_OFF_BALANCE);
                     player_exposed = true;
                     enemy_feint_landed = true;
                 }
@@ -685,9 +758,52 @@ public class Fight {
                 Darklighter.event_log.record(enemy.getName() + " fled from " + player.getName());
                 enemy_fled = true;
                 break;
-            default:                                            // Winding up, guarding or off balance
+            case GUARD:
+                if (guard_was_hit && !attack_prevented && can_catch_attack_while_guarding() && enemy_notices_opening()) { cut_back_at_player(); }
+                break;
+            default:                                            // Winding up or off balance
                 break;
         }
+    }
+
+    /**
+     * Enemies move after the player, so they can only use Crossed Blades by waiting with their guard up
+     */
+    private boolean can_catch_attack_while_guarding() {
+        return enemy.special_abilities().contains(enemy.crossed_blades) && enemy.is_ready(enemy.crossed_blades);
+    }
+
+    /**
+     * @return - a special ability that suits the moment, or null if there isn't one or the enemy doesn't notice
+     */
+    private Ability ability_for_noticed_opening(PlayerMove player_move, boolean opening) {
+        boolean too_slow = enemy_move != EnemyMove.QUICK_ATTACK;
+        if (too_slow) { return null; }
+
+        List<Ability> suited_to_moment = enemy.special_abilities_within_reach().stream()
+                .filter(ability -> is_best_moment_for_enemy(ability.getBest_moment(), player_move, opening)).toList();
+        if (suited_to_moment.isEmpty() || !enemy_notices_opening()) { return null; }
+
+        Message.ENEMY_ACTION.show(enemy.shown_name() + " sees an opening!");
+        Ability ability = suited_to_moment.get(dice.manualDiceRoll(suited_to_moment.size()) - 1);
+        if (enemy.swap_weapon_for(ability)) {
+            Message.ENEMY_ACTION.show(enemy.shown_name() + " swaps to their " + enemy.getEquipped_weapon().shown_name() + "!");
+        }
+        return ability;
+    }
+
+    private boolean enemy_notices_opening() { return dice.happens(Gamble.NOTICES_OPENING, enemy.chance_to_notice_opening()); }
+
+    private void cut_back_at_player() {
+        boolean critical = false;
+        boolean at_best_moment = true;
+        double full_power = 1;
+        enemy_has_acted = true;
+        enemy_just_failed_to_hit = misses(enemy, player, enemy.crossed_blades, enemy.crossed_blades.getName(), critical, 0);
+        if (enemy_just_failed_to_hit) { return; }
+
+        enemy.attack(player, enemy.crossed_blades, full_power, critical, at_best_moment);
+        if (player.hasDied()) { Darklighter.record_kill(enemy, player, enemy.crossed_blades); }
     }
 
     int lash_out_percent() {
@@ -707,31 +823,47 @@ public class Fight {
      * @return boolean - whether it hit
      */
     private boolean enemy_attacks(double power, boolean critical, boolean guarded, PlayerMove player_move, boolean opening) {
-        Ability ability = enemy.roll_combat_ability();
+        Ability ability = ability_for_noticed_opening(player_move, opening);
+        if (ability == null) { ability = enemy.roll_combat_ability(); }
         boolean at_best_moment = is_best_moment_for_enemy(ability.getBest_moment(), player_move, opening);
         enemy_has_acted = true;
-        if (misses(enemy, player, ability, critical, 0)) { return false; }
-
-        enemy.attack(player, ability, power * power_against_guard(enemy, player, ability, guarded), critical, at_best_moment);
+        double learned_to_dodge = 0;                            // Only enemies learn
+        boolean hit;
+        if (at_best_moment && ability.has_trait(TacticalTrait.STRIKES_WITH_BOTH_WEAPONS)) {
+            double power_after_guard = power_against_guard(enemy, player, ability, guarded);
+            hit = strike_with_both_weapons(enemy, player, ability, power, power_after_guard, critical, learned_to_dodge);
+        } else {
+            hit = !misses(enemy, player, ability, ability.getName(), critical, learned_to_dodge);
+            if (hit) { enemy.attack(player, ability, power * power_against_guard(enemy, player, ability, guarded), critical, at_best_moment); }
+        }
         if (player.hasDied()) {
             Darklighter.record_kill(enemy, player, ability);
         }
+        return hit;
+    }
+
+    /**
+     * @param attacks_with - what to call it, like the ability or the weapon
+     * @param learned_to_dodge - how much likelier it is to miss, because the defender has seen this attack before
+     */
+    private boolean misses(Character attacker, Character defender, Ability ability, String attacks_with, boolean critical, double learned_to_dodge) {
+        double chance = miss_chance(attacker, defender, critical);
+        if (!critical) { chance = Math.min(HIGHEST_MISS_CHANCE, chance + learned_to_dodge); }
+        if (!attack_roll_misses(attacker, chance)) { return false; }
+
+        attacker.use_up(ability);
+        Message.action_by(attacker).show(
+                attacker.shown_name() + " tries to hit " + defender.shown_name() + " with " + attacks_with
+                        + (learned_to_dodge > 0 && !critical ? ", but they have seen that before, and dodge it!" : ", but misses!"));
         return true;
     }
 
     /**
-     * @param learned_to_dodge - how much likelier it is to miss, because the defender has seen this attack before
+     * Somebody clumsy with two weapons has to roll twice, and misses if either of them does. Nothing tells the player
      */
-    private boolean misses(Character attacker, Character defender, Ability ability, boolean critical, double learned_to_dodge) {
-        double chance = miss_chance(attacker, defender, critical);
-        if (!critical) { chance = Math.min(HIGHEST_MISS_CHANCE, chance + learned_to_dodge); }
-        if (!dice.happens(Gamble.MISS, chance)) { return false; }
-
-        attacker.use_up(ability);
-        Message.action_by(attacker).show(
-                attacker.shown_name() + " tries to hit " + defender.shown_name() + " with " + ability.getName()
-                        + (learned_to_dodge > 0 && !critical ? ", but they have seen that before, and dodge it!" : ", but misses!"));
-        return true;
+    private boolean attack_roll_misses(Character attacker, double chance) {
+        boolean misses = dice.happens(Gamble.MISS, chance);
+        return misses || attacker.is_clumsy_with_two_weapons() && dice.happens(Gamble.MISS, chance);
     }
 
     static double miss_chance(Character attacker, Character defender, boolean critical) {

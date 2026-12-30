@@ -152,6 +152,10 @@ public class Character implements Combat, java.io.Serializable  {
     static final int UPWARD_SLASH_LOWEST_FLAT_BONUS_DAMAGE = 10;
     static final int HERMES_RUSH_LOWEST_FLAT_BONUS_DAMAGE = 8;
     static final int SMITE_LOWEST_FLAT_BONUS_DAMAGE = 6;
+    static final int CROSSED_BLADES_LOWEST_FLAT_BONUS_DAMAGE = 4;
+    static final DamageDice AKIMBO_RUSH_EXTRA_DAMAGE_PER_WEAPON = new DamageDice(1, 6, 0);     // If both of them hit
+
+    static final int DEXTERITY_TO_FIGHT_WELL_WITH_TWO_WEAPONS = 5;          // The player is never told
 
     // Smite gets stronger as whoever uses it loses health
     static final int SMITE_FLAT_BONUS_DAMAGE_AT_OTHER_TIMES = 1;         // So it's always slightly better than a standard attack
@@ -265,6 +269,16 @@ public class Character implements Combat, java.io.Serializable  {
             .with_bonus_damage_at_other_times(SMITE_FLAT_BONUS_DAMAGE_AT_OTHER_TIMES)
             .with_trait(new StrongerWhenHurt(SMITE_HEALTH_PERCENT_PER_INCREASE, SMITE_HIGHEST_DAMAGE_PERCENT_INCREASE));
 
+    Ability crossed_blades = new Ability("Crossed Blades", dexterity, DEXTERITY_TO_FIGHT_WELL_WITH_TWO_WEAPONS, true, false, AttackType.NA, null)
+            .with_two_weapons()
+            .special(Moment.QUICK_ATTACK_COMING, CROSSED_BLADES_LOWEST_FLAT_BONUS_DAMAGE, Recharge.turns(3))
+            .with_trait(TacticalTrait.CATCHES_QUICK_ATTACKS);
+
+    Ability akimbo_rush = new Ability("Akimbo Rush", dexterity, 7, false, false, AttackType.NA, null)
+            .with_two_weapons()
+            .special(Moment.OPPONENT_JUST_FAILED_TO_HIT, Recharge.next_fight())
+            .with_trait(TacticalTrait.STRIKES_WITH_BOTH_WEAPONS);
+
     Ability combat_profile = new Ability("Combat Profile", intelligence, 6, false, false, AttackType.NA, null);
     // Not an attack, but a chance to see what the opponent is about to do. See Fight.study_enemy
 
@@ -354,7 +368,7 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     public boolean isEquipped(Item item) {
-        return item == chest || item == head || item == equipped_weapon || item == off_hand;
+        return item == chest || item == head || item == equipped_weapon || item == getOff_hand();
     }
 
     public void unequip_shield() {  this.off_hand = null;   }
@@ -371,11 +385,35 @@ public class Character implements Combat, java.io.Serializable  {
 
     public void setEquipped_weapon(Weapon weapon) {
         this.equipped_weapon = weapon;
+        if (is_only_one_in_both_hands()) { off_hand = null; }
     }
+
+    /**
+     * Only next to another weapon. Anything already in the off-hand is put away
+     */
+    boolean can_hold_in_off_hand(Weapon weapon) {
+        boolean is_another_weapon = weapon != equipped_weapon || weapon.getQuantity() > 1;
+        return weapon.is_light() && !is_unarmed() && is_another_weapon && weapon != getOff_hand();
+    }
+
+    /**
+     * Anybody can hold two weapons, but without the Dexterity for it every attack is likelier to miss
+     */
+    boolean is_clumsy_with_two_weapons() { return is_holding_two_weapons() && !is_dexterous_enough_for_two_weapons(); }
+
+    boolean is_dexterous_enough_for_two_weapons() { return dexterity.getStat_level() >= DEXTERITY_TO_FIGHT_WELL_WITH_TWO_WEAPONS; }
+
+    boolean is_holding_two_weapons() { return !is_unarmed() && getOff_hand() instanceof Weapon; }
 
     public void setLevel(int level) { this.level.setStat_level(level); }
 
-    public Item getOff_hand() { return off_hand; }
+    /**
+     * Identical weapons are one stack, which can be in both hands. If only one is left, like after throwing the other, the
+     * off-hand is empty
+     */
+    public Item getOff_hand() { return is_only_one_in_both_hands() ? null : off_hand; }
+
+    private boolean is_only_one_in_both_hands() { return off_hand == equipped_weapon && equipped_weapon.getQuantity() < 2; }
 
     /**
      * Makes the character stronger by a number of levels, the same for the player and for enemies
@@ -857,6 +895,8 @@ public class Character implements Combat, java.io.Serializable  {
         pirouette_strike.setDescription("Deft spinning strike, slashing at a unique angle.");
         maul.setDescription("Bring your weapon down upon your foe!");
         lunging_stab.setDescription("Exert your frame, extending your lead leg, dipping down and thrusting your blade into your opponents abdomen.");
+        crossed_blades.setDescription("Catch their weapon between both of yours, and cut back.");
+        akimbo_rush.setDescription("Rush in with a weapon in each hand, before they can recover.");
         shield_bash.setDescription("Thrust your shield into your opponent, dazing them momentarily.");
         combat_profile.setDescription("Study your foe, and try to tell a feint from a real strike.");
         spinning_kick.setDescription("Unleash an impressive spinning kick, knocking your opponent back.");
@@ -880,6 +920,8 @@ public class Character implements Combat, java.io.Serializable  {
         abilities.put(lunging_stab, false);
         abilities.put(maul, false);
         abilities.put(shield_bash, false);
+        abilities.put(crossed_blades, false);
+        abilities.put(akimbo_rush, false);
 
         // Loop through Abilities and set them to True/False depending on player stat levels.
         for (Map.Entry<Ability, Boolean> set : abilities.entrySet()) {
@@ -939,9 +981,14 @@ public class Character implements Combat, java.io.Serializable  {
     /**
      * The abilities this character is skilled enough for with what they have equipped, used or not
      */
-    List<Ability> special_abilities() {
+    List<Ability> special_abilities() { return special_abilities_with(equipped_weapon); }
+
+    /**
+     * The ones they could use if they held this weapon
+     */
+    List<Ability> special_abilities_with(Weapon weapon) {
         return abilities.keySet().stream()
-                .filter(ability -> ability.is_special() && meet_ability_req(ability, this))
+                .filter(ability -> ability.is_special() && meet_ability_req(ability, weapon))
                 .sorted(Comparator.comparing(Ability::getStat_requirement).thenComparing(Ability::getName))
                 .toList();
     }
@@ -1011,9 +1058,10 @@ public class Character implements Combat, java.io.Serializable  {
      * @param character - Character
      * @return true/false
      */
-    public boolean meet_ability_req(Ability ability, Character character) {
-        if (!character.has_faith_for(ability)) { return false; }
-        for (Stat s: character.stats) {
+    public boolean meet_ability_req(Ability ability, Weapon weapon) {
+        if (!has_faith_for(ability)) { return false; }
+        if (ability.needs_two_weapons() && !is_holding_two_weapons()) { return false; }
+        for (Stat s: stats) {
             if (s.equals(ability.getStat())) {
 
                 // Does character stat level match?
@@ -1023,11 +1071,11 @@ public class Character implements Combat, java.io.Serializable  {
                     if (ability.getWeapon_type() != AttackType.NA)     {
 
                         // Does the weapon attack style match?
-                        if (character.getEquipped_weapon().getAttack_style() == ability.getWeapon_type()) {
+                        if (weapon.getAttack_style() == ability.getWeapon_type()) {
                                 return true;
 
-                        // If Shield ATTACK ability, does character have a shield?
-                        } else if (ability.isShield() && character.off_hand instanceof Shield) {
+                        // If Shield ATTACK ability, do they have a shield?
+                        } else if (ability.isShield() && off_hand instanceof Shield) {
                             return true;
                         } else  {
                             return false;
@@ -1035,7 +1083,7 @@ public class Character implements Combat, java.io.Serializable  {
 
                         // Otherwise only Shield DEFENCE abilities need anything equipped
                     } else {
-                        return !ability.isShield() || character.off_hand instanceof Shield;
+                        return !ability.isShield() || off_hand instanceof Shield;
                     }
                 }
             }
@@ -1194,16 +1242,37 @@ public class Character implements Combat, java.io.Serializable  {
      * @param at_best_moment - for the ability, see Moment
      */
     void attack(Character defender, Ability attack_type, double power, boolean ignores_defence, boolean at_best_moment) {
-        Character attacker = this;
         use_up(attack_type);
-        Weapon weapon = equipped_weapon;
+        Message.action_by(this).show(shown_name() + attack_text(attack_type, this, defender));
+        strike_with(equipped_weapon, defender, attack_type, power, ignores_defence, at_best_moment);
+    }
+
+    /**
+     * The second strike of an attack that uses both weapons
+     */
+    void follow_up_with_off_hand(Character defender, Ability attack_type, double power, boolean ignores_defence) {
+        Weapon weapon = (Weapon) off_hand;
+        boolean at_best_moment = false;                         // Only the first strike does any bonus damage
+        Message.action_by(this).show(shown_name() + " follows up with their " + weapon.shown_name() + "!");
+        strike_with(weapon, defender, attack_type, power, ignores_defence, at_best_moment);
+    }
+
+    /**
+     * Nothing takes away from this, except for a guard
+     */
+    void do_extra_damage_for_hitting_with_both_weapons(Character defender, double power) {
+        int damage = AKIMBO_RUSH_EXTRA_DAMAGE_PER_WEAPON.roll(d1) + AKIMBO_RUSH_EXTRA_DAMAGE_PER_WEAPON.roll(d1);
+        Message.action_by(this).show("Both weapons find their mark!");
+        deal_damage(this, defender, (int) (damage * power), "both weapons");
+    }
+
+    private void strike_with(Weapon weapon, Character defender, Ability attack_type, double power, boolean ignores_defence, boolean at_best_moment) {
+        Character attacker = this;
         StatusEffect statusEffect = null;
 
         int damage = (attack_type.rolls_weapon_damage() ? weapon.roll_damage() : attack_type.getOwn_damage().roll(d1))
                 + attacker.strength_modifier()
                 - (ignores_defence ? 0 : roll_defence(defender, attack_type));
-
-        Message.action_by(attacker).show(attacker.shown_name() + attack_text(attack_type, attacker, defender));
 
         if (damage > 0) {
             damage += roll_bonus_damage(attack_type, at_best_moment) + roll_extra_damage_from_traits(attack_type, at_best_moment);
@@ -1229,14 +1298,14 @@ public class Character implements Combat, java.io.Serializable  {
         }
 
         // If weapon has Formula applied, apply it to defender and remove it from the Weapon
-        Formula formula = attack_type.rolls_weapon_damage() ? get_weapon_formula() : null;
+        Formula formula = attack_type.rolls_weapon_damage() ? weapon.getCurrent_effect() : null;
         if (formula != null) {
             StatusEffect formula_effect = get_effect_from_alchemy(formula);
             if (formula_effect != null) {                   // Weapon oils only affect damage
                 attack_status_effects_processing(formula_effect, attacker, defender);
             }
             Message.RESULT.show(attacker.shown_name() + " applies " + formula.shown_name() + " to " + defender.shown_name() + "!");
-            this.equipped_weapon.remove_current_effect(); // Remove formula from Weapon once used
+            weapon.remove_current_effect(); // Remove formula from Weapon once used
         }
     }
 
@@ -1291,6 +1360,8 @@ public class Character implements Combat, java.io.Serializable  {
             case "Haymaker":         return " throws a haymaker towards " + target + "!";
             case "Shield Bash":      return " bashes " + target + " with their shield!";
             case "Upward Slash":     return " angles their sword towards " + target + " and slices upwards with great force!";
+            case "Crossed Blades":   return " crosses their blades, and cuts back at " + target + "!";
+            case "Akimbo Rush":      return " rushes at " + target + " with a weapon in each hand!";
             case "Hermes Rush":      return " darts forward with godly might and thrusts their " + weapon + " into " + target + "!";
             default: throw new IllegalArgumentException("No attack text for " + ability.getName());
         }

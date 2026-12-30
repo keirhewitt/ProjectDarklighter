@@ -16,6 +16,7 @@ public class Ability implements java.io.Serializable {
     private AttackType weapon_type;                 // What kind of Weapon you need equipped to use Ability
     private boolean weapon;                         // If the Ability requires a Weapon
     private boolean shield;                         // If the Ability requires a Shield
+    private boolean two_weapons = false;            // If it needs a weapon in each hand
     private Alignment god;                          // If faith based, what Alignment do you need
     private Scripture scripture;                    // If faith based, what Scripture do you need
     private StatusEffect statusEffect;              // If attack has chance to inflict status effect
@@ -24,6 +25,7 @@ public class Ability implements java.io.Serializable {
     // Only for special abilities
     static final int STAT_POINTS_PER_FLAT_BONUS_DAMAGE = 3;                 // To raise the highest bonus by 1
     private Moment best_moment;                     // Null for standard attacks and kicks
+    private boolean has_bonus_damage = false;       // Otherwise its traits are what make it worth using
     private int lowest_flat_bonus_damage;           // At that moment
     private int flat_bonus_damage_at_other_times = 0;
     private final List<AbilityTrait> traits = new ArrayList<>();
@@ -89,11 +91,26 @@ public class Ability implements java.io.Serializable {
      * @param lowest_flat_bonus_damage - at that moment. The highest depends on the stat it needs
      */
     Ability special(Moment best_moment, int lowest_flat_bonus_damage, Recharge recharge) {
-        this.best_moment = best_moment;
+        this.has_bonus_damage = true;
         this.lowest_flat_bonus_damage = lowest_flat_bonus_damage;
+        return special(best_moment, recharge);
+    }
+
+    /**
+     * Without any bonus damage, so give it a trait that makes it worth using at that moment
+     */
+    Ability special(Moment best_moment, Recharge recharge) {
+        this.best_moment = best_moment;
         this.recharge = recharge;
         return this;
     }
+
+    Ability with_two_weapons() {
+        this.two_weapons = true;
+        return this;
+    }
+
+    boolean needs_two_weapons() { return two_weapons; }
 
     public boolean is_special() { return best_moment != null; }
 
@@ -133,7 +150,11 @@ public class Ability implements java.io.Serializable {
 
     int lowest_bonus_damage() { return lowest_flat_bonus_damage; }
 
-    int highest_bonus_damage() { return lowest_flat_bonus_damage + stat.getStat_level() / STAT_POINTS_PER_FLAT_BONUS_DAMAGE; }
+    int highest_bonus_damage() {
+        return has_bonus_damage ? lowest_flat_bonus_damage + stat.getStat_level() / STAT_POINTS_PER_FLAT_BONUS_DAMAGE : 0;
+    }
+
+    boolean has_bonus_damage() { return has_bonus_damage; }
 
     public int getFaith_requirement() { return faith_requirement; }
 
@@ -150,8 +171,10 @@ public class Ability implements java.io.Serializable {
      * @return - the weapon's name, or the attack's if the weapon isn't what hits them, like "a spinning kick"
      */
     public String what_it_hits_with(String weapon_name) {
-        return strikes_with_weapon() ? weapon_name : "a " + name.toLowerCase();
+        return strikes_with_weapon() ? weapon_name : a_or_an(name) + " " + name.toLowerCase();
     }
+
+    private static String a_or_an(String name) { return "AEIOU".indexOf(name.charAt(0)) >= 0 ? "an" : "a"; }
 
     private boolean strikes_with_weapon() { return weapon; }
 

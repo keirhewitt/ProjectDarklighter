@@ -12,6 +12,8 @@ public enum Gamble {
     FAKES_HEAVY_ATTACK,         // An enemy that expects the player to block it
     ESCAPE,                     // When the player flees
     SPINS_PAST_GUARD,           // Pirouette Strike, on somebody guarding
+    NOTICES_OPENING,            // An enemy with an ability that suits the moment
+    BECOMES_WEAPON_MASTER,      // An enemy that could also hold two weapons
     LASH_OUT,                   // An enemy that seemed safe attacks
     RECOGNISE_RACE,
     RECOGNISE_SIZE,

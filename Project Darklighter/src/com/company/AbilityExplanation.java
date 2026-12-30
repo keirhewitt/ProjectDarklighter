@@ -28,7 +28,7 @@ class AbilityExplanation {
         List<String> lines = new ArrayList<>();
         lines.add(name_and_description());
         lines.add(INDENT + "Best when: " + ability.best_time_to_use());
-        lines.add(INDENT + "Bonus: " + bonus_damage());
+        if (ability.has_bonus_damage()) { lines.add(INDENT + "Bonus: " + bonus_damage()); }
         for (AbilityTrait trait : ability.getTraits()) { trait.explain(user, ability).forEach(line -> lines.add(INDENT + line)); }
         if (ability.has_status_effect()) { lines.add(INDENT + "Can cause: " + status_effect()); }
         lines.add(INDENT + "Cooldown: " + cooldown());

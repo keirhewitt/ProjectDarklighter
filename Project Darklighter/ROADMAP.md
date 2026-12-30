@@ -88,8 +88,61 @@ A mix of **simulation/sandbox** and **classic roguelike**.
 - [x] A shield bash that hits always stops the attack the enemy was about to make, and stopping a heavy one knocks them off balance
 - [x] The player can examine their abilities, in a fight or on the map, to learn exactly when to use them and what the bonus is
 - [x] Smite and Hermes Rush need faith, and being smitten takes it away for a while
-- [ ] Enemies choose the ability that suits the moment, instead of a random one
+- [x] Enemies have a hidden perceptiveness, which is their chance to notice an opening and choose the ability that suits it
 - [ ] More moments that use the world: an enemy that is bleeding, on fire or covered in oil
+
+**Abilities for more ways of fighting**
+
+Every special ability belongs to Strength, Dexterity or Defence. These give each kind of character something of their own, and each has a moment that no other ability uses.
+
+*Dual wielding (Dexterity)*
+- [x] *Start with:* holding a light weapon in the off-hand. Below 5 Dexterity every attack has to roll twice to hit, which the player is never told. There is no space for a shield then
+- [x] **Akimbo Rush**, when the enemy's last attack missed or was a feint: strikes with both weapons, and each can hit or miss. If both hit, an extra 1d6 is rolled for each weapon and added to the final damage
+- [x] **Crossed Blades**, when a quick attack is coming: catches it and cuts back. If it was only a feint, the player is left off balance
+- [x] Enemies that carry two weapons can hold both. They rush when the player fails to hit, and cut back at whoever hits their guard
+- [x] Or they can be weapon masters, who swap to the weapon that suits an opening
+
+*Two-handed weapons (Strength)*
+- [ ] Heavy weapons that need both hands, so there is no space for a shield or a second weapon
+- [ ] They hit harder than any one-handed weapon, to make up for it
+- [ ] An ability of their own, with a moment no other ability uses
+- [ ] Enemies can use them too
+- [ ] *To decide:* whether some weapons can be held in one hand or both, and what being too weak for one does
+
+*Other builds*
+- [ ] **Counterblow** (Defence), after a block stops an attack: the damage it would have done goes back to the enemy, along with any status effects it would have caused
+- [ ] **Disarm** (unarmed), when the enemy is off balance: knocks their weapon to the floor, where either side can pick it up
+    - [ ] Enemies can disarm the player too. A perceptive one then tries to pick the weapon up and keep it
+- [ ] **Preventative Strike** (Initiative), when the player changed weapon last turn: hits before the enemy can react
+- [ ] **Find the Gap** (Intelligence), when the player has read the enemy this fight: ignores armour
+- [ ] **Penance** (Faith), at full health: costs some of the player's own health for a big hit, and brings them closer to a strong Smite
+- [ ] **Devotion** (Faith): the player prays for a turn and can't do anything else. For the rest of the fight, every attack does an extra 1d4 of Light damage
+- [ ] **Open the Wound** (Intelligence), when the enemy is bleeding or poisoned: makes those effects last longer or do more. After status effects can build up
+
+**More weapons**
+
+There are 16 weapons, and the best does 3-7 damage. An enemy can carry any of them from level 20, so there is nothing better to find after that.
+
+- [ ] *Start with:* stronger weapons that only appear in later rooms, for stabbing, slashing and crushing alike
+- [ ] More stabbing weapons. There are only three, and the best does 1-4 damage
+- [ ] Better materials for later rooms, which also react to the world in their own way (see step 2)
+- [ ] More light weapons for the off-hand that are still worth holding later on
+- [ ] Finding a stronger weapon is a choice, not always an upgrade: heavier, less reliable, or a different kind of attack
+
+*Unique weapons*
+- [ ] Only one of each in a run, with a name. They come from dangerous enemies, bosses and events, not from the floor
+- [ ] Each has something no other weapon does: a trait, a move of its own, or a use outside of fights. Traits are shared code, like the ones special abilities have
+- [ ] An enemy that carries one uses it against the player first, so they see what it does before they can win it
+- [ ] The player can examine one for a hint about what it does. How clear it is depends on Intelligence
+
+*Ideas for unique weapons* (none decided yet)
+- A blade that never goes out: lights the room and sets things alight, but enemies always see its owner coming
+- A dagger that does more to somebody who hasn't noticed its owner yet
+- A hammer that can break down hidden walls and locked doors, and knocks enemies off balance
+- A spear that can be thrown and comes back, most of the time
+- A sword that heals its owner a little when it kills, but takes some of their health to pick up
+- A staff that uses Faith instead of Strength for its damage
+- A chained hook that can pull items from nearby tiles, or a weapon out of an enemy's hand
 
 **Momentum in a fight**
 

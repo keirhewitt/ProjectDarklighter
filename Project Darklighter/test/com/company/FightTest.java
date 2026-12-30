@@ -373,6 +373,25 @@ class FightTest extends GameTest {
     }
 
     @Test
+    void an_enemy_that_is_off_balance_can_not_guard_but_can_still_do_anything_else() {
+        double chance_of_not_guarding = 1 - Fight.chance_of(EnemyMove.GUARD, rat);
+        leave_rat_off_balance();
+
+        assertEquals(0, fight.chance_of_next_move(EnemyMove.GUARD));
+        for (EnemyMove move : List.of(EnemyMove.QUICK_ATTACK, EnemyMove.FEINT, EnemyMove.WIND_UP)) {
+            assertEquals(Fight.chance_of(move, rat) / chance_of_not_guarding, fight.chance_of_next_move(move));
+        }
+    }
+
+    @Test
+    void an_enemy_can_guard_again_once_it_has_its_balance_back() {
+        leave_rat_off_balance();
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
+
+        assertEquals(Fight.chance_of(EnemyMove.GUARD, rat), fight.chance_of_next_move(EnemyMove.GUARD));
+    }
+
+    @Test
     void being_off_balance_only_lasts_one_turn() {
         leave_rat_off_balance();
 

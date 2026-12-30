@@ -126,7 +126,7 @@ class RoomMapTest extends GameTest {
     @Test
     void the_help_lists_every_command_on_the_map() {
         String help = "help";
-        List<String> commands = List.of("w", "a", "s", "d", "z", "p", "i", "c", "m", "e", "f", "q");
+        List<String> commands = List.of("w", "a", "s", "d", "z", "p", "i", "c", "b", "m", "e", "f", "q");
 
         play(help, ENTER);
 

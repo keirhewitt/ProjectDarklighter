@@ -5,10 +5,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  5. Each type of room has a scenario, where it is the same as in the real game except that its doors never open
  *  6. Another scenario is a whole dungeon without enemies or encounters, and its doors all work
  *  7. Another is a dark room with lights in it, something to burn, and lit things to throw
+ *  8. The combat scenario has a still enemy of every level, and a player with every ability and piece of equipment
  */
 class SandboxTest extends GameTest {
 
@@ -309,9 +313,97 @@ class SandboxTest extends GameTest {
         assertTrue(cloth.alight);
     }
 
+    // ---------------------------------------------------------------- 8. Combat
+
+    @Test
+    void the_combat_scenario_has_one_enemy_of_every_level() {
+        start(Sandbox.COMBAT);
+
+        List<Integer> levels = tiles_with_enemies().stream().map(this::level_of_enemy_at).sorted().toList();
+
+        assertEquals(IntStream.rangeClosed(Sandbox.WEAKEST_ENEMY_LEVEL, Sandbox.STRONGEST_ENEMY_LEVEL).boxed().toList(), levels);
+    }
+
+    @Test
+    void the_letter_of_a_combat_enemy_says_what_level_it_is() {
+        start(Sandbox.COMBAT);
+
+        for (Tile tile : tiles_with_enemies()) {
+            assertEquals(Sandbox.letter_for(level_of_enemy_at(tile)), room.enemy_at(tile.x(), tile.y()).map_symbol());
+        }
+        assertEquals("A", Sandbox.letter_for(Sandbox.WEAKEST_ENEMY_LEVEL));
+    }
+
+    @Test
+    void every_combat_enemy_can_be_reached_without_fighting_another() {
+        start(Sandbox.COMBAT);
+        Set<Tile> reachable = new HashSet<>(Set.of(players_tile()));
+        List<Tile> to_explore = new ArrayList<>(reachable);
+        while (!to_explore.isEmpty()) {
+            Tile tile = to_explore.remove(0);
+            for (Tile next : List.of(tile.north(), tile.south(), tile.east(), tile.west())) {
+                boolean is_new = every_tile().contains(next) && reachable.add(next);
+                if (is_new && room.enemy_at(next.x(), next.y()) == null) { to_explore.add(next); }
+            }
+        }
+
+        assertTrue(reachable.containsAll(tiles_with_enemies()));
+    }
+
+    @Test
+    void combat_enemies_do_not_move() {
+        start(Sandbox.COMBAT);
+        List<Tile> before = tiles_with_enemies();
+        String wait = "z";
+
+        play(wait, ENTER, wait, ENTER);
+
+        assertEquals(before, tiles_with_enemies());
+    }
+
+    @Test
+    void the_combat_player_carries_every_weapon_armour_and_shield_and_wears_one_of_each() {
+        start(Sandbox.COMBAT);
+
+        Set<String> carried = names_of(items());
+        assertTrue(carried.containsAll(names_of(DB_.WEAPON.values())));
+        assertTrue(carried.containsAll(names_of(DB_.ARMOUR.values())));
+        assertTrue(carried.containsAll(names_of(DB_.SHIELD.values())));
+        for (Item worn : new Item[]{player.getEquipped_weapon(), player.getHeadArmour(), player.getChestArmour(), player.getOff_hand()}) {
+            assertTrue(items().contains(worn));
+        }
+    }
+
+    @Test
+    void the_combat_player_can_use_every_ability_with_the_right_weapon() {
+        start(Sandbox.COMBAT);
+        Set<Ability> usable = new HashSet<>(player.special_abilities());
+        player.unequip_weapon();
+        usable.addAll(player.special_abilities());
+        for (Weapon weapon : DB_.WEAPON.values()) {
+            player.setEquipped_weapon(weapon);
+            usable.addAll(player.special_abilities());
+        }
+
+        assertEquals(Set.of(player.lunging_stab, player.pirouette_strike, player.shield_bash, player.spinning_kick, player.maul,
+                player.haymaker, player.upward_slash, player.hermes_rush, player.smite), usable);
+    }
+
+    @Test
+    void the_recover_command_heals_the_player_and_makes_every_ability_ready() {
+        start(Sandbox.COMBAT);
+        player.getHealth().setStat_level(1);
+        player.use_up(player.smite);
+
+        play(Sandbox.RECOVER);
+
+        assertEquals(player.getMaxHealth().getStat_level(), health_of(player));
+        assertTrue(player.is_ready(player.smite));
+    }
+
     // ---------------------------------------------------------------- Helpers
 
-    private static Set<String> names_of(List<Item> items) { return items.stream().map(Item::real_name).collect(Collectors.toSet()); }
+    private static Set<String> names_of(Collection<? extends Item> items) { return items.stream().map(Item::real_name).collect(Collectors.toSet()); }
 
     private void start(Sandbox.Scenario scenario) {
         Sandbox.start(scenario);
@@ -407,6 +499,12 @@ class SandboxTest extends GameTest {
     }
 
     private Enemy enemy_in_the_middle() { return room.enemy_at(Sandbox.MIDDLE, Sandbox.MIDDLE); }
+
+    private List<Tile> tiles_with_enemies() {
+        return every_tile().stream().filter(tile -> room.enemy_at(tile.x(), tile.y()) != null).toList();
+    }
+
+    private int level_of_enemy_at(Tile tile) { return room.enemy_at(tile.x(), tile.y()).getLevel().getStat_level(); }
 
     private List<Item> items() { return player.getInventory().in_order(); }
 

@@ -11,6 +11,7 @@ public enum Gamble {
     THROW_UNBALANCES,           // When something heavy hits an enemy in a fight
     FAKES_HEAVY_ATTACK,         // An enemy that expects the player to block it
     ESCAPE,                     // When the player flees
+    SPINS_PAST_GUARD,           // Pirouette Strike, on somebody guarding
     LASH_OUT,                   // An enemy that seemed safe attacks
     RECOGNISE_RACE,
     RECOGNISE_SIZE,

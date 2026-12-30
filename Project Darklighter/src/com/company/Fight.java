@@ -18,6 +18,7 @@ import java.util.Map;
  * Throwing something takes a turn, and it ends up on the ground. Heavy things can knock the enemy off balance, but not
  * if it's guarding. Oil and fire get past a guard: anything alight sets the enemy on fire, and oil makes it burn longer.
  * Both sides stand on the same tile, so whatever burns on the ground there hurts the player too.
+ * Special abilities work best at one moment each, like while the enemy winds up, and take time to come back. See Moment.
  * Nothing is certain: a feint looks exactly like a quick attack, and every answer to a move has its own odds.
  */
 public class Fight {
@@ -40,6 +41,7 @@ public class Fight {
 
     public static final double STOP_HEAVY_CHANCE = 0.75;        // When blocking one, otherwise it breaks through
     public static final double FEINT_AT_GUARD_CHANCE = 0.6;     // To work, otherwise the player is the one left off balance
+    static final double SPIN_PAST_GUARD_CHANCE = 0.75;          // Pirouette Strike, otherwise the guard stops it as usual
     public static final double PLAYER_FEINT_CHANCE = 0.3;       // To make an enemy block, if it wasn't guarding
     static final double LOWEST_FEINT_CHANCE = 0.05;             // However used to it the enemy is
     // That something the player throws knocks the enemy off balance, if it hits
@@ -95,6 +97,10 @@ public class Fight {
     private Item to_throw;                                      // Chosen along with PlayerMove.THROW
     private boolean player_exposed = false;                     // Fell for a feint, so the next hit they take is critical
     private boolean enemy_exposed = false;
+    private boolean enemy_just_kicked = false;                  // By the player's last move
+    private boolean attack_prevented;                           // By something that hit the enemy this round
+    private boolean player_has_acted = false;
+    private boolean enemy_has_acted = false;
     private boolean feint_seen_through = false;
     private boolean enemy_feint_landed = false;                 // So the enemy acts next, before the player
     private boolean has_studied = false;
@@ -104,8 +110,8 @@ public class Fight {
     public Fight(Player player, Enemy enemy) {
         this.player = player;
         this.enemy = enemy;
-        player.recover_abilities();
-        enemy.recover_abilities();
+        player.recover_abilities_for_new_fight();
+        enemy.recover_abilities_for_new_fight();
     }
 
     /**
@@ -380,11 +386,14 @@ public class Fight {
 
         boolean opening = enemy_exposed;                        // Only lasts for one turn
         enemy_exposed = false;
+        boolean just_kicked = enemy_just_kicked;
+        enemy_just_kicked = false;
+        attack_prevented = false;
         Ability attack = null;
         boolean cancelled = false;
 
         switch (player_move) {
-            case ATTACK:        attack = player_attacks(opening); cancelled = attack == null; break;
+            case ATTACK:        attack = player_attacks(opening, just_kicked); cancelled = attack == null; break;
             case FEINT:         player_feints(); break;
             case HEAL:          cancelled = !player.show_player_healing_items(); break;
             case CHANGE_WEAPON: cancelled = !player.show_player_weapons(); break;
@@ -395,13 +404,17 @@ public class Fight {
 
         if (cancelled) {
             enemy_exposed = opening;                            // They can still use it
+            enemy_just_kicked = just_kicked;
             return false;
         }
 
+        player_has_acted = true;
         if (!is_over()) {
             enemy_acts(player_move);
         }
         remember(new PastMove(player_move, attack));
+        player.recharge_abilities_after_turn();
+        enemy.recharge_abilities_after_turn();
         fire_burns();
         return true;
     }
@@ -414,7 +427,7 @@ public class Fight {
     /**
      * @return Ability - the attack they chose, or null if they cancelled
      */
-    private Ability player_attacks(boolean opening) {
+    private Ability player_attacks(boolean opening, boolean just_kicked) {
         Ability ability;
         int choice;
         do {
@@ -424,15 +437,102 @@ public class Fight {
         } while (!player.isAbility(choice));
 
         boolean critical = opening && lands_critical(player, enemy);
-        double power = (critical ? CRITICAL : 1) * (enemy_move == EnemyMove.GUARD ? BLOCKED : 1);
+        boolean at_best_moment = is_best_moment_for_player(ability.getBest_moment(), opening, just_kicked);
         if (!misses(player, enemy, ability, critical, learned_to_dodge(ability))) {
-            player.attack(enemy, ability, power, critical);
-            if (ability == player.kick && enemy_move != EnemyMove.GUARD && !enemy.hasDied()) { forget_attacks_except_kicks(); }
+            double power = (critical ? CRITICAL : 1) * power_against_guard(player, enemy, ability, enemy_move == EnemyMove.GUARD);
+            player.attack(enemy, ability, power, critical, at_best_moment);
+            if (!enemy.hasDied()) { affect_enemys_next_move(ability); }
         }
+
         if (enemy.hasDied()) {
             Darklighter.record_kill(player, enemy, ability);
         }
         return ability;
+    }
+
+    /**
+     * What an attack does besides damage, if it landed
+     */
+    private void affect_enemys_next_move(Ability ability) {
+        if (ability == player.kick && enemy_move != EnemyMove.GUARD) {
+            enemy_just_kicked = true;
+            forget_attacks_except_kicks();
+        }
+        if (ability.has_trait(TacticalTrait.STOPS_ATTACKS)) {
+            attack_prevented = true;
+            if (is_enemy_about_to_attack()) { stop_enemys_attack(); }
+        }
+    }
+
+    private boolean is_enemy_about_to_attack() {
+        return enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT || looks_like_a_heavy_attack();
+    }
+
+    /**
+     * Even if it was only a feint, as the player can't tell. There is so much force behind a heavy attack that stopping one
+     * knocks them off balance too
+     */
+    private void stop_enemys_attack() {
+        boolean was_heavy = looks_like_a_heavy_attack();
+        Message.RESULT.show("It stops " + enemy.shown_name() + " before they can strike!" + (was_heavy ? " They are " + ENEMY_OFF_BALANCE : ""));
+        knock_enemy_off_balance();
+        enemy_exposed = was_heavy;                              // Otherwise they only lose this turn
+    }
+
+    private void knock_enemy_off_balance() {
+        enemy_exposed = true;
+        enemy_move = EnemyMove.OFF_BALANCE;                     // Instead of what they were going to do
+    }
+
+    /**
+     * A guard stops most of the damage, unless the attack finds a way past it
+     */
+    private double power_against_guard(Character attacker, Character defender, Ability ability, boolean guarding) {
+        if (!guarding) { return 1; }
+        if (ability.has_trait(TacticalTrait.GETS_PAST_GUARD) && dice.happens(Gamble.SPINS_PAST_GUARD, SPIN_PAST_GUARD_CHANCE)) {
+            Message.action_by(attacker).show(attacker.shown_name() + " spins past " + defender.shown_name() + "'s guard!");
+            return 1;
+        }
+        return BLOCKED;
+    }
+
+    /**
+     * @param moment - null for attacks that aren't special abilities
+     */
+    private boolean is_best_moment_for_player(Moment moment, boolean opening, boolean just_kicked) {
+        if (moment == null) { return false; }
+        switch (moment) {
+            case OPPONENT_BUSY:          return enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.HEAL;
+            case OPPONENT_GUARDING:      return enemy_move == EnemyMove.GUARD;
+            case HEAVY_ATTACK_COMING:    return looks_like_a_heavy_attack();
+            case OPPONENT_JUST_KICKED:   return just_kicked;
+            case OPPONENT_OFF_BALANCE:   return opening;
+            case OPPONENT_BADLY_WOUNDED: return is_badly_wounded(enemy);
+            case FIRST_MOVE:             return !player_has_acted;
+            case USER_HURT:              return player.is_hurt();
+            default:                     throw new IllegalArgumentException("Nothing says when it is " + moment);
+        }
+    }
+
+    /**
+     * The player never makes heavy attacks, and enemies can't kick
+     * @param player_move - this round, or null if the enemy acts before they can
+     */
+    private boolean is_best_moment_for_enemy(Moment moment, PlayerMove player_move, boolean opening) {
+        if (moment == null) { return false; }
+        switch (moment) {
+            case OPPONENT_BUSY:          return player_move == PlayerMove.HEAL || player_move == PlayerMove.CHANGE_WEAPON || player_move == PlayerMove.THROW;
+            case OPPONENT_GUARDING:      return player_move == PlayerMove.BLOCK;
+            case OPPONENT_OFF_BALANCE:   return opening;
+            case OPPONENT_BADLY_WOUNDED: return is_badly_wounded(player);
+            case FIRST_MOVE:             return !enemy_has_acted;
+            case USER_HURT:              return enemy.is_hurt();
+            default:                     return false;
+        }
+    }
+
+    private static boolean is_badly_wounded(Character character) {
+        return character.has_less_than_percent_of_health(Moment.BADLY_WOUNDED_BELOW_PERCENT);
     }
 
     private void player_feints() {
@@ -441,8 +541,7 @@ public class Fight {
         Message.PLAYER_ACTION.show(player.shown_name() + " feints..");
         if (can_react && dice.happens(Gamble.ENEMY_FALLS_FOR_FEINT, feint_chance(guarding ? FEINT_AT_GUARD_CHANCE : PLAYER_FEINT_CHANCE))) {
             Message.RESULT.show(enemy.shown_name() + " blocks a strike that never comes! They are " + ENEMY_OFF_BALANCE);
-            enemy_exposed = true;
-            enemy_move = EnemyMove.OFF_BALANCE;                 // They blocked instead of what they were going to do
+            knock_enemy_off_balance();
         } else if (guarding) {
             String reaction = times_seen(PlayerMove.FEINT) > 0 ? " has seen that before! " : " was waiting for it! ";
             Message.RESULT.show(enemy.shown_name() + reaction + player.shown_name() + " is " + PLAYER_OFF_BALANCE);
@@ -485,8 +584,7 @@ public class Fight {
             Message.RESULT.show("It bounces off their guard, and lands on the ground.");
         } else if (knocks_enemy_off_balance(item)) {
             Message.RESULT.show("It hits them hard! They are " + ENEMY_OFF_BALANCE);
-            enemy_exposed = true;
-            enemy_move = EnemyMove.OFF_BALANCE;                 // Instead of what they were going to do
+            knock_enemy_off_balance();
         } else {
             Message.RESULT.show("It hits them, and falls to the ground.");
         }
@@ -511,8 +609,7 @@ public class Fight {
 
     private void player_flees() {
         Message.PLAYER_ACTION.show(player.shown_name() + " makes a run for it..");
-        boolean about_to_attack = enemy_move == EnemyMove.QUICK_ATTACK || enemy_move == EnemyMove.FEINT || looks_like_a_heavy_attack();
-        if (dice.happens(Gamble.ESCAPE, about_to_attack ? RISKY_FLEE_CHANCE : SAFE_FLEE_CHANCE)) {
+        if (dice.happens(Gamble.ESCAPE, is_enemy_about_to_attack() ? RISKY_FLEE_CHANCE : SAFE_FLEE_CHANCE)) {
             player_fled = true;
             Message.RESULT.show(player.shown_name() + " gets away from " + enemy.shown_name() + "!");
             Darklighter.event_log.record(player.getName() + " fled from " + enemy.getName());
@@ -533,7 +630,7 @@ public class Fight {
         feint_seen_through = false;
 
         boolean seems_safe = enemy_move == EnemyMove.WIND_UP || enemy_move == EnemyMove.GUARD;
-        boolean lashes_out = seems_safe && !player_exposed && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0 + expected_heal);
+        boolean lashes_out = seems_safe && !player_exposed && !attack_prevented && dice.happens(Gamble.LASH_OUT, lash_out_percent() / 100.0 + expected_heal);
         if (lashes_out) {
             Message.ENEMY_ACTION.show(enemy.shown_name() + (expected_heal > 0
                     ? " was waiting for " + player.shown_name() + " to heal, and lashes out!"
@@ -544,12 +641,14 @@ public class Fight {
         switch (enemy_move) {
             case QUICK_ATTACK:
                 boolean critical = opening && lands_critical(enemy, player);
-                enemy_attacks((critical ? CRITICAL : 1) * (blocking ? BLOCKED : 1), critical);
+                enemy_attacks(critical ? CRITICAL : 1, critical, blocking, player_move, opening);
                 break;
             case HEAVY_ATTACK:
                 boolean stopped = blocking && dice.happens(Gamble.GUARD_HOLDS, STOP_HEAVY_CHANCE - learned_about(PlayerMove.BLOCK, enemy.getStrength()));
+                boolean can_be_critical = false;
+                boolean still_guarded = false;
                 // Even a broken guard takes the extra force out of it
-                boolean hit = enemy_attacks(stopped ? HEAVY * BLOCKED : blocking ? 1 : HEAVY, false);
+                boolean hit = enemy_attacks(stopped ? HEAVY * BLOCKED : blocking ? 1 : HEAVY, can_be_critical, still_guarded, player_move, opening);
                 if (!hit || player.hasDied()) { break; }
 
                 if (stopped) {
@@ -594,13 +693,18 @@ public class Fight {
     }
 
     /**
+     * @param guarded     - whether the player's guard still has to be taken off the damage
+     * @param player_move - this round, or null if the enemy acts before they can
+     * @param opening     - whether the player is off balance
      * @return boolean - whether it hit
      */
-    private boolean enemy_attacks(double power, boolean critical) {
+    private boolean enemy_attacks(double power, boolean critical, boolean guarded, PlayerMove player_move, boolean opening) {
         Ability ability = enemy.roll_combat_ability();
+        boolean at_best_moment = is_best_moment_for_enemy(ability.getBest_moment(), player_move, opening);
+        enemy_has_acted = true;
         if (misses(enemy, player, ability, critical, 0)) { return false; }
 
-        enemy.attack(player, ability, power, critical);
+        enemy.attack(player, ability, power * power_against_guard(enemy, player, ability, guarded), critical, at_best_moment);
         if (player.hasDied()) {
             Darklighter.record_kill(enemy, player, ability);
         }

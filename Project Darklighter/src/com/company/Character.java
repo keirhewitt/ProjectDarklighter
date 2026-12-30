@@ -55,7 +55,7 @@ public class Character implements Combat, java.io.Serializable  {
     public final ArrayList<Stat> stats = new ArrayList<>();                 // ArrayList of all Stat's
     private final HashMap<Ability, Boolean> abilities = new HashMap<>();    // HashMap of Ability/Boolean - whether they can use them
     private HashMap<Integer, Ability> active_abilities = new HashMap<>();   // HashMap of active Ability's Characters can use
-    private final HashSet<Ability> used_abilities = new HashSet<>();        // Can't be used again until the next fight
+    private final HashMap<Ability, Integer> recharging_abilities = new HashMap<>();     // How much longer each needs, see Recharge
 
     private String name;                           // Character's name
     private String type;                           // Human/Goblin/Rat/etc
@@ -142,6 +142,24 @@ public class Character implements Combat, java.io.Serializable  {
     static final int HAYMAKER_FLAT_DEFENCE_REDUCTION = 4;
     static final int HAYMAKER_DURATION_IN_TURNS = 2;
 
+    // How much extra damage special abilities do at their best moment. This is the least, see Ability.highest_bonus_damage
+    static final int LUNGING_STAB_LOWEST_FLAT_BONUS_DAMAGE = 6;
+    static final int PIROUETTE_STRIKE_LOWEST_FLAT_BONUS_DAMAGE = 5;
+    static final int SHIELD_BASH_LOWEST_FLAT_BONUS_DAMAGE = 4;
+    static final int SPINNING_KICK_LOWEST_FLAT_BONUS_DAMAGE = 7;
+    static final int MAUL_LOWEST_FLAT_BONUS_DAMAGE = 7;
+    static final int HAYMAKER_LOWEST_FLAT_BONUS_DAMAGE = 8;
+    static final int UPWARD_SLASH_LOWEST_FLAT_BONUS_DAMAGE = 10;
+    static final int HERMES_RUSH_LOWEST_FLAT_BONUS_DAMAGE = 8;
+    static final int SMITE_LOWEST_FLAT_BONUS_DAMAGE = 6;
+
+    // Smite gets stronger as whoever uses it loses health
+    static final int SMITE_FLAT_BONUS_DAMAGE_AT_OTHER_TIMES = 1;         // So it's always slightly better than a standard attack
+    static final int SMITE_HEALTH_PERCENT_PER_INCREASE = 10;
+    static final int SMITE_HIGHEST_DAMAGE_PERCENT_INCREASE = 15;        // For each of those
+
+    static final double STATUS_EFFECT_CHANCE = 0.6;                     // From a special ability, at its best moment
+
     // Poisons, which take a percentage of full health each turn, see poison_damage_per_turn
     static final int MENIAL_POISON_PERCENT_OF_MAX_HEALTH_PER_TURN = 10;
     static final int MENIAL_POISON_DURATION_IN_TURNS = 3;
@@ -214,37 +232,41 @@ public class Character implements Combat, java.io.Serializable  {
     Ability crush = new Ability("Crush", strength, 1, true, false, AttackType.CRUSH, null);
     // Crush - [Damage]
 
-    Ability pirouette_strike = new Ability("Pirouette Strike", dexterity, 6, true, false, AttackType.SLASH , null);
-    // Pirouette - [Damage] + [dexterity roll / 2] + [1]
+    // Special abilities, see Moment for when each one works best
 
-    Ability maul = new Ability("Maul", strength, 5, true, false, AttackType.CRUSH, this.cripple);
-    // Maul - [Damage] + [strength roll / 2] + [1]
+    Ability lunging_stab = new Ability("Lunging Stab", dexterity, 4, true, false, AttackType.STAB, null)
+            .special(Moment.OPPONENT_BUSY, LUNGING_STAB_LOWEST_FLAT_BONUS_DAMAGE, Recharge.turns(3));
 
-    Ability lunging_stab = new Ability("Lunging Stab", dexterity, 4, true, false, AttackType.STAB, null);
-    // Lunging Stab - [Damage] + [dexterity roll / 3] + [3]
+    Ability pirouette_strike = new Ability("Pirouette Strike", dexterity, 6, true, false, AttackType.SLASH , null)
+            .special(Moment.OPPONENT_GUARDING, PIROUETTE_STRIKE_LOWEST_FLAT_BONUS_DAMAGE, Recharge.turns(3))
+            .with_trait(TacticalTrait.GETS_PAST_GUARD);
 
-    Ability shield_bash = new Ability("Shield Bash", defence, 5, false, true,AttackType.SHIELD, stat_debuff(defence, SHIELD_BASH_FLAT_DEFENCE_REDUCTION, SHIELD_BASH_DURATION_IN_TURNS));
-    // Shield Bash - [defence roll / 2] + [3] > opponent defence -= 3 for 2 turns
+    Ability shield_bash = new Ability("Shield Bash", defence, 5, false, true,AttackType.SHIELD, stat_debuff(defence, SHIELD_BASH_FLAT_DEFENCE_REDUCTION, SHIELD_BASH_DURATION_IN_TURNS))
+            .special(Moment.HEAVY_ATTACK_COMING, SHIELD_BASH_LOWEST_FLAT_BONUS_DAMAGE, Recharge.turns(4))
+            .with_trait(TacticalTrait.STOPS_ATTACKS);
+
+    Ability spinning_kick = new Ability("Spinning Kick", dexterity, 7, false, false, AttackType.NA, stat_debuff(defence, SPINNING_KICK_FLAT_DEFENCE_REDUCTION, SPINNING_KICK_DURATION_IN_TURNS))
+            .special(Moment.OPPONENT_JUST_KICKED, SPINNING_KICK_LOWEST_FLAT_BONUS_DAMAGE, Recharge.next_fight());
+
+    Ability maul = new Ability("Maul", strength, 5, true, false, AttackType.CRUSH, this.cripple)
+            .special(Moment.OPPONENT_OFF_BALANCE, MAUL_LOWEST_FLAT_BONUS_DAMAGE, Recharge.next_fight());
+
+    Ability haymaker = new Ability("Haymaker", strength, 6, true, false, AttackType.UNARMED, stat_debuff(defence, HAYMAKER_FLAT_DEFENCE_REDUCTION, HAYMAKER_DURATION_IN_TURNS))
+            .special(Moment.OPPONENT_OFF_BALANCE, HAYMAKER_LOWEST_FLAT_BONUS_DAMAGE, Recharge.next_fight());
+
+    Ability upward_slash = new Ability("Upward Slash", strength, 7, true, false, AttackType.SLASH, this.bleed)
+            .special(Moment.OPPONENT_BADLY_WOUNDED, UPWARD_SLASH_LOWEST_FLAT_BONUS_DAMAGE, Recharge.new_rooms(2));
+
+    Ability hermes_rush = new Ability("Hermes Rush", dexterity, 8, 6, true, false, AttackType.STAB, null, Alignment.GREEKS, null)
+            .special(Moment.FIRST_MOVE, HERMES_RUSH_LOWEST_FLAT_BONUS_DAMAGE, Recharge.new_rooms(2));
+
+    Ability smite = new Ability("Smite", strength, 7, 7, true, false, AttackType.CRUSH, this.smite_effect, Alignment.GOD, null)
+            .special(Moment.USER_HURT, SMITE_LOWEST_FLAT_BONUS_DAMAGE, Recharge.new_rooms(3))
+            .with_bonus_damage_at_other_times(SMITE_FLAT_BONUS_DAMAGE_AT_OTHER_TIMES)
+            .with_trait(new StrongerWhenHurt(SMITE_HEALTH_PERCENT_PER_INCREASE, SMITE_HIGHEST_DAMAGE_PERCENT_INCREASE));
 
     Ability combat_profile = new Ability("Combat Profile", intelligence, 6, false, false, AttackType.NA, null);
-    // Combat Profile - not an attack, but a chance to see what the opponent is about to do. See Fight.study_enemy
-
-    Ability spinning_kick = new Ability("Spinning Kick", dexterity, 7, false, false, AttackType.NA, stat_debuff(defence, SPINNING_KICK_FLAT_DEFENCE_REDUCTION, SPINNING_KICK_DURATION_IN_TURNS));
-    // Spinning Kick - [Damage] + [dexterity roll / 3] + [6] > opponent defence -= 2 for 2 turns
-
-    Ability haymaker = new Ability("Haymaker", strength, 6, true, false, AttackType.UNARMED, stat_debuff(defence, HAYMAKER_FLAT_DEFENCE_REDUCTION, HAYMAKER_DURATION_IN_TURNS));
-    // Haymaker - [Damage] + [strength roll / 2] + [2] > opponent defence -= 4 for 2 turns
-
-    Ability smite = new Ability("Smite", strength, 7, 7, true, false, AttackType.CRUSH, this.smite_effect, Alignment.GOD, null);
-    // Smite - [Damage] + [strength roll / 2] + [6] > opponent religion disabled for 4 turns
-
-    Ability hermes_rush = new Ability("Hermes Rush", dexterity, 8, 6, true, false, AttackType.STAB, null, Alignment.GREEKS, null);
-    // Hermes Rush - [Damage] + [dexterity roll / 2] + [4] + [faith roll / 2 + 3]
-
-    Ability upward_slash = new Ability("Upward Slash", strength, 7, true, false, AttackType.SLASH, this.bleed);
-    // Upward Slash - [Damage] + [strength roll / 2] + [7]
-    // 40% chance to inflict Bleed
-
+    // Not an attack, but a chance to see what the opponent is about to do. See Fight.study_enemy
 
     /**
      * Constructor
@@ -790,6 +812,7 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     double faith_eases_poison_chance() {
+        if (is_faith_disabled()) { return 0; }
         return Math.min(HIGHEST_CHANCE_TO_EASE_POISON, faith.getStat_level() * CHANCE_TO_EASE_POISON_PER_FAITH_POINT);
     }
 
@@ -838,7 +861,7 @@ public class Character implements Combat, java.io.Serializable  {
         combat_profile.setDescription("Study your foe, and try to tell a feint from a real strike.");
         spinning_kick.setDescription("Unleash an impressive spinning kick, knocking your opponent back.");
         haymaker.setDescription("Throw a hook at your opponent's head, stunning them for a short time.");
-        smite.setDescription("Crush your enemy and paralyze their faith for 3 turns.");
+        smite.setDescription("Crush your enemy and paralyze their faith. The closer you are to death, the harder it hits.");
         hermes_rush.setDescription("Charge forth with the swiftness of Hermes and " +
                 "cast your sword into your foe!");
         upward_slash.setDescription("Drag your sword from stem to stern with immense force.");
@@ -871,7 +894,7 @@ public class Character implements Combat, java.io.Serializable  {
 
     /**
      * Checks all Abilities against Character Stats and returns those that the Character can use right now
-     * The standard attack is always first, then anything else that never runs out, then abilities they haven't used in this fight
+     * The standard attack is always first, then anything else that never runs out, then the special abilities that are ready
      * Returned in HashMap format <Int, Ability>
      *     This is so that it can be displayed in a combat menu as:
      *     (int)1. (ability)Pirouette Strike
@@ -888,7 +911,7 @@ public class Character implements Combat, java.io.Serializable  {
             i++;
         }
         for (Ability ability : special_abilities()) {
-            if (!used_abilities.contains(ability)) {
+            if (is_ready(ability)) {
                 active_abilities.put(i, ability);
                 i++;
             }
@@ -913,32 +936,46 @@ public class Character implements Combat, java.io.Serializable  {
      */
     protected List<Ability> unlimited_attacks() { return List.of(standard_attack()); }
 
-    private boolean is_standard_attack(Ability ability) {
-        return ability == slash || ability == stab || ability == crush || ability == punch;
-    }
-
     /**
      * The abilities this character is skilled enough for with what they have equipped, used or not
      */
-    private List<Ability> special_abilities() {
+    List<Ability> special_abilities() {
         return abilities.keySet().stream()
-                .filter(ability -> !is_standard_attack(ability) && meet_ability_req(ability, this))
+                .filter(ability -> ability.is_special() && meet_ability_req(ability, this))
                 .sorted(Comparator.comparing(Ability::getStat_requirement).thenComparing(Ability::getName))
                 .toList();
     }
 
-    /**
-     * Makes every ability available again, at the start of a fight
-     */
-    public void recover_abilities() { used_abilities.clear(); }
+    boolean is_ready(Ability ability) { return !recharging_abilities.containsKey(ability); }
 
     /**
-     * Special abilities are gone until the next fight, whether they hit or miss
+     * i.e. "in 2 turns", for a special ability that has been used
+     */
+    String when_ready(Ability ability) { return ability.getRecharge().when_ready(recharging_abilities.get(ability)); }
+
+    /**
+     * Special abilities take time to come back, whether they hit or miss
      */
     public void use_up(Ability ability) {
-        if (!unlimited_attacks().contains(ability)) {
-            used_abilities.add(ability);
-        }
+        if (ability.is_special()) { recharging_abilities.put(ability, ability.getRecharge().amount()); }
+    }
+
+    /**
+     * The strongest abilities don't come back for a new fight, only by exploring
+     */
+    public void recover_abilities_for_new_fight() {
+        recharging_abilities.keySet().removeIf(ability -> ability.getRecharge().comes_back_every_fight());
+    }
+
+    void make_every_ability_ready() { recharging_abilities.clear(); }
+
+    void recharge_abilities_after_turn() { recharge_abilities(Recharge.Unit.TURN); }
+
+    void recharge_abilities_in_new_room() { recharge_abilities(Recharge.Unit.NEW_ROOM); }
+
+    private void recharge_abilities(Recharge.Unit unit) {
+        recharging_abilities.replaceAll((ability, left) -> ability.getRecharge().unit() == unit ? left - 1 : left);
+        recharging_abilities.values().removeIf(left -> left <= 0);
     }
 
     public boolean isAbility(int choice) {
@@ -958,12 +995,12 @@ public class Character implements Combat, java.io.Serializable  {
         compile_active_abilities_and_return();
         for (Map.Entry<Integer, Ability> set : active_abilities.entrySet()) {
             System.out.println("    ["+set.getKey() + "] " + set.getValue().getName()
-                    + (is_standard_attack(set.getValue()) ? " (standard attack)"
-                    : unlimited_attacks().contains(set.getValue()) ? " (weak, but never runs out)" : " (once per fight)"));
+                    + (set.getValue() == standard_attack() ? " (standard attack)"
+                    : set.getValue().is_special() ? "" : " (weak, but never runs out)"));
         }
         for (Ability ability : special_abilities()) {
-            if (used_abilities.contains(ability)) {
-                System.out.println(StyleHelper.style("    [-] " + ability.getName() + " (used)", StyleHelper.ITALIC));
+            if (!is_ready(ability)) {
+                System.out.println(StyleHelper.style("    [-] " + ability.getName() + " (ready " + when_ready(ability) + ")", StyleHelper.ITALIC));
             }
         }
     }
@@ -975,6 +1012,7 @@ public class Character implements Combat, java.io.Serializable  {
      * @return true/false
      */
     public boolean meet_ability_req(Ability ability, Character character) {
+        if (!character.has_faith_for(ability)) { return false; }
         for (Stat s: character.stats) {
             if (s.equals(ability.getStat())) {
 
@@ -1003,6 +1041,19 @@ public class Character implements Combat, java.io.Serializable  {
             }
         }
         return false;
+    }
+
+    private boolean has_faith_for(Ability ability) {
+        if (ability.getFaith_requirement() == 0) { return true; }
+        return !is_faith_disabled() && faith.getStat_level() >= ability.getFaith_requirement();
+    }
+
+    /**
+     * After being smitten
+     */
+    boolean is_faith_disabled() {
+        return getActive_status_effects().keySet().stream()
+                .anyMatch(effect -> effect.getType() == StatusEffectType.DISABLE && effect.getStat_affected().getName().equals(faith.getName()));
     }
 
     public Armour return_levelled_armour_item() {
@@ -1076,6 +1127,10 @@ public class Character implements Combat, java.io.Serializable  {
                     + statusEffect.getDuration_in_turns()
                     + " turns.");
             attacker.add_status_effect(statusEffect);
+        } else if (statusEffect.getType() == StatusEffectType.DISABLE) {
+            Message.RESULT.show(defender.shown_name() + " can't call on their " + statusEffect.getStat_affected().getName().toLowerCase()
+                    + " for " + statusEffect.getDuration_in_turns() + " turns.");
+            defender.add_status_effect(statusEffect);
         }
     }
 
@@ -1132,6 +1187,13 @@ public class Character implements Combat, java.io.Serializable  {
      * @param ignores_defence - when the defender is off balance
      */
     public void attack(Character defender, Ability attack_type, double power, boolean ignores_defence) {
+        attack(defender, attack_type, power, ignores_defence, false);
+    }
+
+    /**
+     * @param at_best_moment - for the ability, see Moment
+     */
+    void attack(Character defender, Ability attack_type, double power, boolean ignores_defence, boolean at_best_moment) {
         Character attacker = this;
         use_up(attack_type);
         Weapon weapon = equipped_weapon;
@@ -1144,10 +1206,9 @@ public class Character implements Combat, java.io.Serializable  {
         Message.action_by(attacker).show(attacker.shown_name() + attack_text(attack_type, attacker, defender));
 
         if (damage > 0) {
-            int bonus_damage = roll_bonus_damage(attack_type);
-            damage += bonus_damage;
+            damage += roll_bonus_damage(attack_type, at_best_moment) + roll_extra_damage_from_traits(attack_type, at_best_moment);
 
-            if (bonus_damage > 0 && d1.happens(Gamble.STATUS_EFFECT, 0.3)) {   // Basic attacks have no bonus or status effect
+            if (at_best_moment && attack_type.has_status_effect() && d1.happens(Gamble.STATUS_EFFECT, STATUS_EFFECT_CHANCE)) {
                 statusEffect = attack_type.getStatusEffect();
             }
         }
@@ -1236,22 +1297,37 @@ public class Character implements Combat, java.io.Serializable  {
     }
 
     /**
-     * Rolls the extra damage for special attacks, basic attacks return 0
+     * Special abilities do a lot more damage at their best moment. The rest of the time, most are the same as any other attack
      */
-    private int roll_bonus_damage(Ability ability) {
-        switch (ability.getName()) {
-            case "Pirouette Strike": return d1.manualDiceRoll(dexterity.statRoll())/3 + 1;
-            case "Maul":             return d1.manualDiceRoll(strength.statRoll())/3 + 1;
-            case "Lunging Stab":     return d1.manualDiceRoll(dexterity.statRoll())/4 + 3;
-            case "Spinning Kick":    return d1.manualDiceRoll(dexterity.statRoll()/3) + strength.getStat_level()/3 + 1;
-            case "Smite":            return d1.manualDiceRoll(strength.statRoll()/4) + 6;
-            case "Haymaker":         return d1.manualDiceRoll(strength.statRoll())/3 + 2;
-            case "Shield Bash":      return d1.manualDiceRoll(defence.statRoll())/3 + 2;
-            case "Upward Slash":     return d1.manualDiceRoll(strength.statRoll())/4 + 7;
-            case "Hermes Rush":      return d1.manualDiceRoll(dexterity.statRoll()/3) + 4 + faith.statRoll()/3;
-            default:                 return 0;
-        }
+    private int roll_bonus_damage(Ability ability, boolean at_best_moment) {
+        if (!ability.is_special() || !at_best_moment) { return ability.getFlat_bonus_damage_at_other_times(); }
+        return d1.manualDiceRollBetween(ability.lowest_bonus_damage(), ability.highest_bonus_damage());
     }
+
+    /**
+     * Raises the most that the ability can do, but not the least
+     */
+    private int roll_extra_damage_from_traits(Ability ability, boolean at_best_moment) {
+        int most_extra_damage = highest_damage_with_traits(ability, at_best_moment) - highest_damage_without_traits(ability, at_best_moment);
+        return d1.manualDiceRollBetween(0, most_extra_damage);
+    }
+
+    /**
+     * Before the defender's defence and armour
+     */
+    int highest_damage_with_traits(Ability ability, boolean at_best_moment) {
+        return highest_damage_without_traits(ability, at_best_moment) * (100 + ability.highest_damage_percent_increase(this)) / 100;
+    }
+
+    private int highest_damage_without_traits(Ability ability, boolean at_best_moment) {
+        DamageDice damage = ability.rolls_weapon_damage() ? equipped_weapon.getDamage() : ability.getOwn_damage();
+        int highest_bonus = at_best_moment ? ability.highest_bonus_damage() : ability.getFlat_bonus_damage_at_other_times();
+        return damage.highest() + strength_modifier() + highest_bonus;
+    }
+
+    boolean is_hurt() { return has_less_than_percent_of_health(Moment.HURT_BELOW_PERCENT); }
+
+    boolean has_less_than_percent_of_health(int percent) { return health.getStat_level() * 100 < maxHealth.getStat_level() * percent; }
 
     @Override
     public int roll_stat(int stat) { return d1.manualDiceRoll(stat); }

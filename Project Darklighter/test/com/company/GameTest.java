@@ -169,6 +169,16 @@ abstract class GameTest {
         }
     }
 
+    protected static List<Enemy> enemies_in(Room room) {
+        List<Enemy> enemies = new ArrayList<>();
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) {
+                if (room.enemy_at(x, y) != null) { enemies.add(room.enemy_at(x, y)); }
+            }
+        }
+        return enemies;
+    }
+
     protected Tile players_tile() {
         return new Tile(player.getCurrent_pos_x(), player.getCurrent_pos_y());
     }

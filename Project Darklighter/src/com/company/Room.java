@@ -161,29 +161,47 @@ public class Room implements java.io.Serializable  {
     private static int tile_key(int x, int y) { return x * SIZE + y; }
 
     /**
-     * Swaps some of this room's encounters for enemies, who wait there until the player comes to them
-     * There is always at least one in the first room, so the player can gain experience while enemies are weakest
+     * Fills this room with enemies, who wait there until the player comes to them
      * @param depth - how far into the dungeon this room is. Enemies are stronger further in
      */
     public void spawn_enemies(int depth) {
+        swap_some_encounters_for_enemies(depth);
+        if (always_has_an_enemy() && enemies.isEmpty()) { spawn_enemy_on_random_tile(depth); }
+    }
+
+    /**
+     * So the player regularly gains experience, and doesn't fall behind enemies further in
+     */
+    protected boolean always_has_an_enemy() { return true; }
+
+    private void swap_some_encounters_for_enemies(int depth) {
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
                 boolean encounter = is_open(x, y) && is_encounter(x, y);
                 if (encounter && d1.chance_roll() < ENEMY_CHANCE) {
                     encounter_completed(x, y);
-                    place_enemy(Darklighter.encounter.generate_enemy(player, depth), x, y);
+                    spawn_enemy(depth, x, y);
                 }
             }
         }
+    }
 
-        while (depth == 1 && enemies.isEmpty()) {
-            int x = d1.manualDiceRoll(SIZE) - 1;
-            int y = d1.manualDiceRoll(SIZE) - 1;
-            if (check_tile(x, y) != DOOR) {
-                encounter_completed(x, y);
-                place_enemy(Darklighter.encounter.generate_enemy(player, depth), x, y);
+    private void spawn_enemy_on_random_tile(int depth) {
+        List<int[]> free_tiles = tiles_enemies_can_walk_on();
+        int[] tile = free_tiles.get(d1.manualDiceRoll(free_tiles.size()) - 1);
+        spawn_enemy(depth, tile[0], tile[1]);
+    }
+
+    private void spawn_enemy(int depth, int x, int y) { place_enemy(Darklighter.encounter.generate_enemy(player, depth), x, y); }
+
+    private List<int[]> tiles_enemies_can_walk_on() {
+        List<int[]> tiles_to_walk_on = new ArrayList<>();
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                if (can_walk_on(x, y)) { tiles_to_walk_on.add(new int[]{x, y}); }
             }
         }
+        return tiles_to_walk_on;
     }
 
     /**

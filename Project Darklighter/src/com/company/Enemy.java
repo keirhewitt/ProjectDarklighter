@@ -38,6 +38,11 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
     static final double NOTICE_CHANCE_PER_POINT_OF_PERCEPTIVENESS = 0.10;
     static final double HIGHEST_NOTICE_CHANCE = 0.90;
 
+    // Levels gained before the player meets them. They vary, so there are weaker enemies further in too
+    static final double USUAL_LEVELS_PER_ROOM = 0.75;           // The first room doesn't count
+    static final int MOST_LEVELS_BELOW_USUAL = 2;
+    static final int MOST_LEVELS_ABOVE_USUAL = 1;
+
     static final double WEAPON_MASTER_CHANCE = 0.50;            // If it could also hold two weapons
 
     private Dice d1 = new Dice();
@@ -86,7 +91,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
         super(name, type);
         getMaxHealth().setStat_level(d1.manualDiceRollBetween(LEAST_HEALTH, MOST_HEALTH));
         perceptiveness += (room - 1) / ROOMS_PER_POINT_OF_PERCEPTIVENESS;
-        grow(room - 1);                                                     // One level for each room
+        grow(roll_levels_gained(room));
         super.setLevel(calculate_level());
         this.xp = calculate_xp_reward();
         setInventory(10);
@@ -94,6 +99,17 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
         populate_inventory();
         choose_how_to_use_weapons();
     }
+
+    /**
+     * Enemies in the first room haven't gained any, so they are a fair match for a new player
+     */
+    private int roll_levels_gained(int room) {
+        int usual = usual_levels_gained(room);
+        if (usual == 0) { return 0; }
+        return Math.max(0, d1.manualDiceRollBetween(usual - MOST_LEVELS_BELOW_USUAL, usual + MOST_LEVELS_ABOVE_USUAL));
+    }
+
+    static int usual_levels_gained(int room) { return (int) Math.round((room - 1) * USUAL_LEVELS_PER_ROOM); }
 
     public void set_looks(Trait race, Trait size) {
         this.race = race;

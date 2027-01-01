@@ -46,7 +46,7 @@ public class Sandbox {
     static final String CHOOSE_SCENARIO = "q";              // Instead of quitting, which the menu does
     static final String RECOVER = "h";                      // In the combat scenario: full health, and every ability is ready
     static final int WEAKEST_ENEMY_LEVEL = 4;               // Of any that the real game can make
-    static final int STRONGEST_ENEMY_LEVEL = 26;
+    static final int STRONGEST_ENEMY_LEVEL = 22;            // Almost none are stronger
     private static final int[] ROWS_OF_ENEMIES = {5, 4, 2, 1};  // Nearest to the player first, so they can walk around each pair
     static final int MIDDLE = Room.SIZE / 2;
     private static final int HEALTH_FOR_A_LONG_FIGHT = 40;
@@ -304,8 +304,8 @@ public class Sandbox {
      * Made the same way as in the real game, from the depth where that level is most common, until one has the right level
      */
     private static Enemy enemy_of_level(int level) {
-        int usual_levels_above_depth = 5;
-        int depth = Math.max(FIRST_ROOM, level - usual_levels_above_depth);
+        int usual_level_in_first_room = 6;
+        int depth = Math.max(FIRST_ROOM, (int) Math.round(FIRST_ROOM + (level - usual_level_in_first_room) / Enemy.USUAL_LEVELS_PER_ROOM));
         Enemy enemy;
         do {
             enemy = new LetteredEnemy("Level " + level + " enemy", depth, letter_for(level));

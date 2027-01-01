@@ -318,14 +318,15 @@ class DungeonTest extends GameTest {
     }
 
     @Test
-    void enemies_have_one_level_of_extra_health_for_each_room_between_them_and_the_entrance() {
+    void enemies_have_the_health_for_how_far_they_are_from_the_entrance() {
         for (Dungeon dungeon : different_dungeons()) {
             for (int room_number : room_numbers(dungeon)) {
-                int extra_health = (dungeon.layout.depth_of(room_number) - 1) * Character.HEALTH_PER_LEVEL;
+                int usual_levels = Enemy.usual_levels_gained(dungeon.layout.depth_of(room_number));
+                int least_health = Enemy.LEAST_HEALTH + (usual_levels - Enemy.MOST_LEVELS_BELOW_USUAL) * Character.HEALTH_PER_LEVEL;
+                int most_health = Enemy.MOST_HEALTH + (usual_levels + Enemy.MOST_LEVELS_ABOVE_USUAL) * Character.HEALTH_PER_LEVEL;
                 for (Enemy enemy : enemies_in(dungeon.get_room(room_number))) {
-                    int health_before_growing = enemy.getMaxHealth().getStat_level() - extra_health;
-                    assertTrue(health_before_growing >= Enemy.LEAST_HEALTH && health_before_growing <= Enemy.MOST_HEALTH,
-                            "Room " + room_number + ", " + health_before_growing);
+                    int health = enemy.getMaxHealth().getStat_level();
+                    assertTrue(health >= least_health && health <= most_health, "Room " + room_number + ", " + health);
                 }
             }
         }
@@ -348,16 +349,6 @@ class DungeonTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
-
-    private static List<Enemy> enemies_in(Room room) {
-        List<Enemy> enemies = new ArrayList<>();
-        for (int x = 0; x < Room.SIZE; x++) {
-            for (int y = 0; y < Room.SIZE; y++) {
-                if (room.enemy_at(x, y) != null) { enemies.add(room.enemy_at(x, y)); }
-            }
-        }
-        return enemies;
-    }
 
     private static List<RoomType> ordinary_rooms(int how_many) { return Collections.nCopies(how_many, RoomType.ORDINARY); }
 

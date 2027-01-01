@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The rules for enemies in rooms:
  *  1. Enemies are there from the moment the dungeon is made, and get stronger further in (see LevelTest)
+ *     Every room has at least one, except that a hallway might be empty
  *  2. The player can see them on the map, and fights them by stepping onto their tile
  *  3. Everything they carry is dropped where they die, and nothing if they flee
  *  4. Fire hurts them where they stand, and the player gets the credit
@@ -50,14 +51,37 @@ class EnemyTest extends GameTest {
     }
 
     @Test
-    void there_is_always_an_enemy_in_the_first_room() {
-        int enough_rooms_to_be_sure = 100;
+    void ordinary_rooms_and_rivers_have_an_enemy_even_without_any_encounters() {
+        for (RoomType type : List.of(RoomType.ORDINARY, RoomType.RIVER)) {
+            Room room = room_without_encounters(type);
 
-        for (int i = 0; i < enough_rooms_to_be_sure; i++) {
-            Room room = new Room(player);
             room.spawn_enemies(FIRST_ROOM);
 
-            assertFalse(enemies_in(room).isEmpty());
+            assertEquals(1, enemies_in(room).size(), type + " room");
+        }
+    }
+
+    @Test
+    void a_hallway_without_any_encounters_has_no_enemies() {
+        Room hallway = room_without_encounters(RoomType.HALLWAY);
+
+        hallway.spawn_enemies(FIRST_ROOM);
+
+        assertTrue(enemies_in(hallway).isEmpty());
+    }
+
+    @Test
+    void an_enemy_never_starts_in_the_water_or_on_a_door() {
+        int number_of_tiles = Room.SIZE * Room.SIZE;
+        for (int roll = 1; roll <= number_of_tiles; roll++) {
+            Room river_room = room_without_encounters(RoomType.RIVER);
+            river_room.add_door(river_room.way_in, FIRST_ROOM);
+            always_roll(roll);
+
+            river_room.spawn_enemies(FIRST_ROOM);
+
+            Tile enemys_tile = tiles_with_enemies(river_room).get(0);
+            assertTrue(river_room.can_walk_on(enemys_tile.x(), enemys_tile.y()), enemys_tile.toString());
         }
     }
 
@@ -333,6 +357,21 @@ class EnemyTest extends GameTest {
         assertNull(room.enemy_at(tile.x(), tile.y()), "Nobody should be standing on " + tile);
     }
 
+    private Room room_without_encounters(RoomType type) {
+        Room room = type.create(player, Direction.SOUTH);
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) { room.encounter_completed(x, y); }
+        }
+        return room;
+    }
+
+    /**
+     * Or the closest number to it that can be rolled
+     */
+    private static void always_roll(int number) {
+        Dice.number_roller = (lowest, highest) -> Math.max(lowest, Math.min(number, highest));
+    }
+
     /**
      * Enough rooms, all made for the same room number, to be sure that some have enemies
      */
@@ -356,9 +395,5 @@ class EnemyTest extends GameTest {
             }
         }
         return tiles;
-    }
-
-    private static List<Enemy> enemies_in(Room room) {
-        return tiles_with_enemies(room).stream().map(tile -> room.enemy_at(tile.x(), tile.y())).toList();
     }
 }

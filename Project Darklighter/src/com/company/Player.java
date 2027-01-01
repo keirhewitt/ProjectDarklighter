@@ -18,7 +18,8 @@ public class Player extends Character implements InventoryManagement, java.io.Se
 
     private int current_xp = 1;
     private int levels_gained = 0;
-    private final int[] xp_stages = {50, 100, 250, 500, 700, 950, 1150, 1400, 1700, 2100, 2550};
+    private static final int[] XP_FOR_FIRST_LEVEL_UPS = {50, 100, 250, 500, 700, 950, 1150, 1400, 1700, 2100, 2550};
+    static final int XP_FOR_EACH_LEVEL_UP_AFTER_THOSE = 500;
     private ArrayList<Formula> known_formulas;
     private ArrayList<Room> previous_rooms = new ArrayList<>();
     private int current_pos_x;
@@ -103,8 +104,17 @@ public class Player extends Character implements InventoryManagement, java.io.Se
      * i.e. "40 / 100 xp to the next level"
      */
     String xp_progress() {
-        boolean highest_level = levels_gained == xp_stages.length;
-        return current_xp + (highest_level ? " xp, and can't go any higher" : " / " + xp_stages[levels_gained] + " xp to the next level");
+        return current_xp + " / " + xp_for_level_up(levels_gained + 1) + " xp to the next level";
+    }
+
+    /**
+     * How much xp the player needs in total. There is always another level to reach
+     * @param level_up - 1 for the first level they gain
+     */
+    static int xp_for_level_up(int level_up) {
+        int listed = XP_FOR_FIRST_LEVEL_UPS.length;
+        if (level_up <= listed) { return XP_FOR_FIRST_LEVEL_UPS[level_up - 1]; }
+        return XP_FOR_FIRST_LEVEL_UPS[listed - 1] + (level_up - listed) * XP_FOR_EACH_LEVEL_UP_AFTER_THOSE;
     }
 
     // xp cannot go below 1
@@ -117,12 +127,12 @@ public class Player extends Character implements InventoryManagement, java.io.Se
     }
 
     /**
-     * Gains a level for each of the xp_stages reached, which makes the player stronger and heals them
+     * Gains a level for each xp_for_level_up reached, which makes the player stronger and heals them
      */
     public void getPlayerLevel() {
         int level = getLevel().getStat_level();
 
-        while (levels_gained < xp_stages.length && current_xp >= xp_stages[levels_gained]) {
+        while (current_xp >= xp_for_level_up(levels_gained + 1)) {
             levels_gained += 1;
             level += 1;
             grow(1);

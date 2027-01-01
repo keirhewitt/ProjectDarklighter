@@ -75,7 +75,6 @@ A mix of **simulation/sandbox** and **classic roguelike**.
   - [x] Initiative: likelier to lash out at a player who keeps healing when it seems safe
 - [x] Players can always kick: weak, but the enemy loses track of their other attacks. Enemies don't need it, as players don't learn to dodge
 - [ ] An enemy that sees through a feint could act first, like one that lands a feint does
-- [ ] Check how fast enemies level up per room, as ones 4 levels above the player usually win
 - [ ] Personalities the player can't see: greedy, cowardly, devout...
 - [ ] Enemies follow the player into the next room, so leaving isn't always safe
 - [ ] Enemies flee to another room, and come back later with a grudge, still wounded
@@ -345,13 +344,35 @@ Doors connect, so walking east always leads to the room to the east. Side routes
 - [x] A map that fills in as the player explores (`m`)
 - [ ] *To decide:* whether the player should have to find the map first, or a way to reveal more of it, such as in the library
 
+**Balancing a whole run**
+
+Players used to fall behind even if they explored everything. Enemies gained a level with every room further in, but after the first two rooms, about 6 in 10 rooms had no enemy to gain experience from. By the end of a long dungeon, enemies were about 6 levels ahead. An enemy 4 levels ahead wins about 4 in 10 fights, and one at the player's own level fewer than 1 in 10.
+
+Now, for a player who wins every fight:
+
+| Rooms in | Average enemy level | Player's level, every room cleared |
+|---|---|---|
+| 5 | 9 | 10 |
+| 10 | 13 | 14 |
+| 15 | 16 | 18 |
+| 20 | 19 | 22 |
+
+- [x] No two rooms in a row without an enemy. Ordinary rooms and rivers always have at least one, and only hallways can be empty
+- [x] Enemies usually gain 3 levels for every 4 rooms, instead of one for every room
+- [x] Enemies vary: up to 2 levels weaker than usual, or 1 stronger
+- [x] There is always another level to reach, instead of only 11
+- [x] A test that plays through many dungeons, and fails if the player falls too far behind
+- [ ] Gain experience from more than fights: events, crafting, finding hidden things
+- [ ] A rare, much stronger enemy, and the player is warned before they have to fight it
+- [ ] The start of a run is the riskiest part for a new player: about 1 in 10 first fights is lost, before they have gained a level
+- [ ] *To decide:* whether enemies should ever depend on the player's own level
+
 **Rooms worth exploring**
 
 **Every room should leave the player with something that helps them keep up** with later enemies and events: a level, better loot, a boon or knowledge. What it is, and what it costs, differs from room to room.
 
 - [ ] *Start with:* one way to describe a type of room: its layout, its own events, how likely each kind of loot and enemy is, and any rule that applies to everybody in it. Then the shrine and the crypt, as both mostly use events that already work
 - [ ] The dungeon picks from all the room types, with some rarer or only found deeper, instead of the same pattern every run
-- [ ] Check that players who explore keep up with the enemies, and that players who rush fall behind
 - [ ] Hints about what's on a tile before stepping on it, so choosing a path is a decision
 
 **Types of room**

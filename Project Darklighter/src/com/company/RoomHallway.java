@@ -33,6 +33,12 @@ public class RoomHallway extends Room {
     protected double encounter_chance(int x, int y) { return is_open(x, y) ? ENCOUNTER_CHANCE : 0; }
 
     /**
+     * Often a quiet moment between other rooms, as there are never two hallways in a row
+     */
+    @Override
+    protected boolean always_has_an_enemy() { return false; }
+
+    /**
      * There are brick walls on both sides
      */
     @Override

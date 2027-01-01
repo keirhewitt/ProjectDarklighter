@@ -298,11 +298,14 @@ public class Fight {
         }
     }
 
+    /**
+     * Nobody can do anything while they are off balance, however they ended up that way
+     */
     EnemyMove next_enemy_move() {
+        if (enemy_exposed) { return EnemyMove.OFF_BALANCE; }
         if (enemy_move == EnemyMove.WIND_UP) {
             return dice.happens(Gamble.FAKES_HEAVY_ATTACK, fake_heavy_chance()) ? EnemyMove.FAKE_HEAVY_ATTACK : EnemyMove.HEAVY_ATTACK;
         }
-        if (enemy_move == EnemyMove.HEAVY_ATTACK && enemy_exposed) { return EnemyMove.OFF_BALANCE; }
         if (player_exposed) { return EnemyMove.QUICK_ATTACK; }
         return choose_enemy_move();
     }
@@ -357,14 +360,6 @@ public class Fight {
 
     private boolean is_attack_except_kick(PastMove past) { return past.attack() != null && past.attack() != player.kick; }
 
-    /**
-     * Nobody can guard while they are off balance, so the other moves are likelier
-     */
-    double chance_of_next_move(EnemyMove move) {
-        if (!enemy_exposed) { return chance_of(move, enemy); }
-        return move == EnemyMove.GUARD ? 0 : chance_of(move, enemy) / (1 - chance_of(EnemyMove.GUARD, enemy));
-    }
-
     private EnemyMove choose_enemy_move() {
         int choice = enemy.roll_combat_choice();
         if (choice == 3) { return EnemyMove.FLEE; }
@@ -372,7 +367,7 @@ public class Fight {
 
         double roll = dice.chance_roll();
         for (EnemyMove move : USUAL_MOVES.keySet()) {
-            roll -= chance_of_next_move(move);
+            roll -= chance_of(move, enemy);
             if (roll < 0) { return move; }
         }
         return EnemyMove.QUICK_ATTACK;

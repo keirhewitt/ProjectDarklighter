@@ -132,13 +132,14 @@ class ThrowInFightTest extends GameTest {
     // ---------------------------------------------------------------- 3. Something heavy
 
     @Test
-    void an_enemy_knocked_off_balance_by_something_heavy_loses_its_turn() {
+    void an_enemy_knocked_off_balance_by_something_heavy_loses_this_turn_and_the_next() {
         make_happen(Gamble.THROW_UNBALANCES);
 
         throw_at_rat(item_weighing(Fight.HEAVY_ENOUGH), EnemyMove.HEAVY_ATTACK);
 
         assertTrue(fight.is_enemy_exposed());
         assertEquals(PLENTY_OF_HEALTH, health_of(player));
+        assertEquals(EnemyMove.OFF_BALANCE, fight.next_enemy_move());
     }
 
     @Test

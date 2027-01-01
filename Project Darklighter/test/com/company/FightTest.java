@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  2. Blocking stops most of the damage, and blocking a heavy attack can leave the enemy off balance
  *  3. Falling for a feint leaves the blocker off balance, but so does feinting at an enemy who sees through it
  *     Whoever lands a feint acts next, before the other side can do anything about it
- *  4. The next attack on somebody off balance can be a critical hit
+ *  4. The next attack on somebody off balance can be a critical hit. An enemy that is off balance can't do anything that turn
  *  5. The player can flee, and the enemy stays where it was
  *  6. Choosing something impossible doesn't cost the player their turn
  *  7. Whoever has the better initiative roll goes first, but nobody starts off balance. An enemy that goes first
@@ -373,22 +373,32 @@ class FightTest extends GameTest {
     }
 
     @Test
-    void an_enemy_that_is_off_balance_can_not_guard_but_can_still_do_anything_else() {
-        double chance_of_not_guarding = 1 - Fight.chance_of(EnemyMove.GUARD, rat);
-        leave_rat_off_balance();
+    void an_enemy_that_fell_for_a_feint_cannot_do_anything_on_the_turn_it_is_off_balance() {
+        for (EnemyMove move : List.of(EnemyMove.GUARD, EnemyMove.WIND_UP, EnemyMove.QUICK_ATTACK, EnemyMove.HEAVY_ATTACK)) {
+            make_happen(Gamble.ENEMY_FALLS_FOR_FEINT);
 
-        assertEquals(0, fight.chance_of_next_move(EnemyMove.GUARD));
-        for (EnemyMove move : List.of(EnemyMove.QUICK_ATTACK, EnemyMove.FEINT, EnemyMove.WIND_UP)) {
-            assertEquals(Fight.chance_of(move, rat) / chance_of_not_guarding, fight.chance_of_next_move(move));
+            fight.play_round(PlayerMove.FEINT, move);
+
+            assertEquals(EnemyMove.OFF_BALANCE, fight.next_enemy_move(), move.name());
         }
     }
 
     @Test
-    void an_enemy_can_guard_again_once_it_has_its_balance_back() {
+    void a_wounded_enemy_cannot_heal_or_run_away_while_it_is_off_balance() {
+        rat.add_to_inventory(Darklighter.encounter.generate_random_healing_item());
+        rat.getHealth().setStat_level(rat.getMaxHealth().getStat_level() / 3);
         leave_rat_off_balance();
-        fight.play_round(PlayerMove.BLOCK, EnemyMove.WIND_UP);
+        make_happen(Gamble.ENEMY_HEALS, Gamble.ENEMY_RUNS_AWAY);
 
-        assertEquals(Fight.chance_of(EnemyMove.GUARD, rat), fight.chance_of_next_move(EnemyMove.GUARD));
+        assertEquals(EnemyMove.OFF_BALANCE, fight.next_enemy_move());
+    }
+
+    @Test
+    void an_enemy_can_act_again_once_it_has_its_balance_back() {
+        leave_rat_off_balance();
+        fight.play_round(PlayerMove.BLOCK, EnemyMove.OFF_BALANCE);
+
+        assertNotEquals(EnemyMove.OFF_BALANCE, fight.next_enemy_move());
     }
 
     @Test

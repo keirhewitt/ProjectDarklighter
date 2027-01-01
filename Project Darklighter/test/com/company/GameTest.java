@@ -169,6 +169,16 @@ abstract class GameTest {
         }
     }
 
+    protected static List<Enemy> enemies_in(Room room) {
+        List<Enemy> enemies = new ArrayList<>();
+        for (int x = 0; x < Room.SIZE; x++) {
+            for (int y = 0; y < Room.SIZE; y++) {
+                if (room.enemy_at(x, y) != null) { enemies.add(room.enemy_at(x, y)); }
+            }
+        }
+        return enemies;
+    }
+
     protected Tile players_tile() {
         return new Tile(player.getCurrent_pos_x(), player.getCurrent_pos_y());
     }
@@ -206,7 +216,10 @@ abstract class GameTest {
      */
     protected Enemy rat() {
         int first_room = 1;                             // Enemies are weakest here
-        return new Enemy("Rat", "Rat", player, first_room);
+        Enemy rat = new Enemy("Rat", "Rat", player, first_room);
+        rat.set_off_hand(null);                         // Some enemies use two weapons, which gives them other abilities
+        rat.set_weapon_master(false);
+        return rat;
     }
 
     protected void step_north() throws Exception { Darklighter.move(player::move_north); }

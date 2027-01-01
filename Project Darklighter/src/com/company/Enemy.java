@@ -3,10 +3,13 @@ package com.company;
 import com.company.Fight.EnemyMove;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Enemy extends Character, having the unique field of 'xp' for reward
@@ -28,7 +31,23 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
     private static final double FLEE_CHANCE_BADLY_WOUNDED = 0.07;       // At 40% health or less
     private static final double FLEE_CHANCE_NEARLY_DEAD = 0.13;         // Below 20% health
 
+    // Perceptiveness, which the player is never shown
+    private static final int LOWEST_PERCEPTIVENESS = 1;
+    private static final int HIGHEST_PERCEPTIVENESS_IN_FIRST_ROOM = 6;
+    private static final int ROOMS_PER_POINT_OF_PERCEPTIVENESS = 3;
+    static final double NOTICE_CHANCE_PER_POINT_OF_PERCEPTIVENESS = 0.10;
+    static final double HIGHEST_NOTICE_CHANCE = 0.90;
+
+    // Levels gained before the player meets them. They vary, so there are weaker enemies further in too
+    static final double USUAL_LEVELS_PER_ROOM = 0.75;           // The first room doesn't count
+    static final int MOST_LEVELS_BELOW_USUAL = 2;
+    static final int MOST_LEVELS_ABOVE_USUAL = 1;
+
+    static final double WEAPON_MASTER_CHANCE = 0.50;            // If it could also hold two weapons
+
     private Dice d1 = new Dice();
+    private int perceptiveness = d1.manualDiceRollBetween(LOWEST_PERCEPTIVENESS, HIGHEST_PERCEPTIVENESS_IN_FIRST_ROOM);
+    private boolean weapon_master = false;              // Swaps between the weapons it carries
     private int xp;
     private Trait race = Trait.HUMAN;
     private Trait size = Trait.MEDIUM;
@@ -65,18 +84,32 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
         super.setLevel(level);
         populate_inventory();
         populate_inventory();
+        choose_how_to_use_weapons();
     }
 
     public Enemy(String name, String type, Character player, int room) {
         super(name, type);
         getMaxHealth().setStat_level(d1.manualDiceRollBetween(LEAST_HEALTH, MOST_HEALTH));
-        grow(room - 1);                                                     // One level for each room
+        perceptiveness += (room - 1) / ROOMS_PER_POINT_OF_PERCEPTIVENESS;
+        grow(roll_levels_gained(room));
         super.setLevel(calculate_level());
         this.xp = calculate_xp_reward();
         setInventory(10);
         populate_inventory();
         populate_inventory();
+        choose_how_to_use_weapons();
     }
+
+    /**
+     * Enemies in the first room haven't gained any, so they are a fair match for a new player
+     */
+    private int roll_levels_gained(int room) {
+        int usual = usual_levels_gained(room);
+        if (usual == 0) { return 0; }
+        return Math.max(0, d1.manualDiceRollBetween(usual - MOST_LEVELS_BELOW_USUAL, usual + MOST_LEVELS_ABOVE_USUAL));
+    }
+
+    static int usual_levels_gained(int room) { return (int) Math.round((room - 1) * USUAL_LEVELS_PER_ROOM); }
 
     public void set_looks(Trait race, Trait size) {
         this.race = race;
@@ -173,6 +206,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
     /**
      * Compiles all Ability's that the enemy can do and returns them in an ArrayList
+     * Except for the ones that need two weapons, which a Fight has them save for the right moment
      * This way it is easy to access them when choosing what Ability to use
      * @return ArrayList
      */
@@ -181,7 +215,7 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
 
         HashMap<Integer, Ability> ability_map = compile_active_abilities_and_return();
         for (Map.Entry<Integer, Ability> set: ability_map.entrySet()) {
-            possible_attacks.add(set.getValue());
+            if (!set.getValue().needs_two_weapons()) { possible_attacks.add(set.getValue()); }
         }
         return possible_attacks;
     }
@@ -253,6 +287,90 @@ public class Enemy extends Character implements InventoryManagement, java.io.Ser
         }
 
 
+    }
+
+    void set_perceptiveness(int perceptiveness) { this.perceptiveness = perceptiveness; }
+
+    /**
+     * Whenever the player leaves an opening for one of its special abilities
+     */
+    double chance_to_notice_opening() {
+        return Math.min(HIGHEST_NOTICE_CHANCE, perceptiveness * NOTICE_CHANCE_PER_POINT_OF_PERCEPTIVENESS);
+    }
+
+    boolean is_weapon_master() { return weapon_master; }
+
+    void set_weapon_master(boolean weapon_master) { this.weapon_master = weapon_master; }
+
+    /**
+     * With more than one, it either holds two of them or is a weapon master, who swaps to whichever suits the moment
+     */
+    void choose_how_to_use_weapons() {
+        boolean only_way = !can_hold_two_weapons();
+        weapon_master = carries_different_kinds_of_weapon()
+                && (only_way || d1.happens(Gamble.BECOMES_WEAPON_MASTER, WEAPON_MASTER_CHANCE));
+        if (!weapon_master) { hold_two_weapons_if_able(); }
+    }
+
+    /**
+     * With the lightest of the weapons they carry in the off-hand, and the heaviest in the other
+     */
+    void hold_two_weapons_if_able() {
+        if (!can_hold_two_weapons()) { return; }
+
+        List<Weapon> lightest_first = weapons_lightest_first();
+        setEquipped_weapon(lightest_first.get(lightest_first.size() - 1));
+        set_off_hand(lightest_first.get(0));
+    }
+
+    /**
+     * Unlike the player, they know better than to try it without the Dexterity
+     */
+    private boolean can_hold_two_weapons() {
+        List<Weapon> lightest_first = weapons_lightest_first();
+        int number_of_weapons = lightest_first.stream().mapToInt(Weapon::getQuantity).sum();
+        return number_of_weapons > 1 && lightest_first.get(0).is_light() && is_dexterous_enough_for_two_weapons();
+    }
+
+    private boolean carries_different_kinds_of_weapon() {
+        return weapons_lightest_first().stream().map(Weapon::getAttack_style).distinct().count() > 1;
+    }
+
+    private List<Weapon> weapons_lightest_first() {
+        return getInventory().return_inventory().stream()
+                .filter(item -> item instanceof Weapon).map(item -> (Weapon) item)
+                .sorted(Comparator.comparing(Weapon::getWeight)).toList();
+    }
+
+    /**
+     * The weapons a weapon master could swap to. Nobody else swaps
+     */
+    List<Weapon> spare_weapons() {
+        if (!weapon_master) { return List.of(); }
+        return weapons_lightest_first().stream().filter(weapon -> !isEquipped(weapon)).toList();
+    }
+
+    /**
+     * The special abilities it could use right now, including the ones it would have to swap weapon for
+     */
+    List<Ability> special_abilities_within_reach() {
+        Set<Ability> within_reach = new LinkedHashSet<>(special_abilities());
+        for (Weapon weapon : spare_weapons()) { within_reach.addAll(special_abilities_with(weapon)); }
+        return within_reach.stream().filter(this::is_ready).toList();
+    }
+
+    /**
+     * @return - whether it had to swap weapon to be able to use this
+     */
+    boolean swap_weapon_for(Ability ability) {
+        if (special_abilities().contains(ability)) { return false; }
+        for (Weapon weapon : spare_weapons()) {
+            if (special_abilities_with(weapon).contains(ability)) {
+                setEquipped_weapon(weapon);
+                return true;
+            }
+        }
+        return false;
     }
 
     // If enemy has a healing item in their inventory, then heal random amount

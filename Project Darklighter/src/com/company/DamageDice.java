@@ -23,6 +23,11 @@ public record DamageDice(int dice, int sides, int modifier) implements java.io.S
     public DamageDice plus(int extra) { return new DamageDice(dice, sides, modifier + extra); }
 
     /**
+     * i.e. "2d3+1"
+     */
+    String as_dice() { return dice + "d" + sides + (modifier == 0 ? "" : "+" + modifier); }
+
+    /**
      * What the player sees, i.e. "3-7"
      */
     @Override

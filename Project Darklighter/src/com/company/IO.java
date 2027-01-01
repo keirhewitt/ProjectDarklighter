@@ -780,21 +780,29 @@ public final class IO  implements java.io.Serializable{
         System.out.println("    " + equipment(player, true));
         print_active_effects(player);
         print_health_bar(enemy, enemy.getName(), StyleHelper.RED);
-        System.out.println("    Looks: " + enemy.looks() + " | " + equipment(enemy, false));
+        System.out.println("    Looks: " + enemy.looks() + " | " + equipment(enemy, false) + spare_weapons(enemy));
         print_active_effects(enemy);
     }
+
+    private static String spare_weapons(Enemy enemy) {
+        List<String> names = enemy.spare_weapons().stream().map(Weapon::shown_name).toList();
+        return names.isEmpty() ? "" : " | Swaps to: " + String.join(", ", names);
+    }
+
+    private static String damage_of(Weapon weapon) { return " (" + weapon.getDamage() + " damage)"; }
 
     private static String equipment(Character character, boolean show_damage) {
         List<String> equipped = new ArrayList<>();
         Weapon weapon = character.getEquipped_weapon();
-        equipped.add("Weapon: " + weapon.shown_name() + (show_damage ? " (" + weapon.getDamage() + " damage)" : ""));
+        equipped.add("Weapon: " + weapon.shown_name() + (show_damage ? damage_of(weapon) : ""));
 
         List<String> armour = new ArrayList<>();
         if (character.getHeadArmour() != null) { armour.add(character.getHeadArmour().shown_name()); }
         if (character.getChestArmour() != null) { armour.add(character.getChestArmour().shown_name()); }
         if (!armour.isEmpty()) { equipped.add("Armour: " + String.join(", ", armour)); }
 
-        if (character.getOff_hand() != null) { equipped.add("Off-Hand: " + character.getOff_hand().shown_name()); }
+        Item off_hand = character.getOff_hand();
+        if (off_hand != null) { equipped.add("Off-Hand: " + off_hand.shown_name() + (off_hand instanceof Weapon second && show_damage ? damage_of(second) : "")); }
         return String.join(" | ", equipped);
     }
 
@@ -1219,6 +1227,57 @@ public final class IO  implements java.io.Serializable{
         Darklighter.player.consume_formula(f);
     }
 
+    /**
+     * A light weapon can go in either hand, if the player already holds another
+     */
+    private static boolean equip(Item item) {
+        Player player = Darklighter.player;
+        if (item instanceof Weapon weapon && player.can_hold_in_off_hand(weapon)) {
+            System.out.println("Which hand?");
+            print_menu_with_cancel("Main hand", "Off-hand");
+            int choice = read_choice_or_cancel(2);
+            if (choice == CANCELLED) { return false; }
+            if (choice == 2) {
+                player.set_off_hand(weapon);
+                System.out.println(weapon.shown_name() + " equipped in the off-hand.");
+                return true;
+            }
+        }
+        player.quick_equip(item);
+        System.out.println(item.shown_name() + " equipped.");
+        return true;
+    }
+
+    /**
+     * Identical weapons are one stack, so if they hold one of them they may be able to hold another
+     */
+    private static boolean equip_another_or_put_away(Item item) {
+        Player player = Darklighter.player;
+        if (could_hold_another(item)) {
+            print_menu_with_cancel("Hold another in the off-hand", "Put it away");
+            int choice = read_choice_or_cancel(2);
+            if (choice == CANCELLED) { return false; }
+            if (choice == 1) {
+                player.set_off_hand(item);
+                System.out.println("Another " + item.shown_name() + " equipped in the off-hand.");
+                return true;
+            }
+        }
+        unequip_item(item);
+        Message.PLAYER_ACTION.show(player.shown_name() + " puts away their " + item.shown_name() + ".");
+        return true;
+    }
+
+    private static boolean could_hold_another(Item item) {
+        Player player = Darklighter.player;
+        return player.isEquipped(item) && item instanceof Weapon weapon && player.can_hold_in_off_hand(weapon);
+    }
+
+    private static String equip_option(Item item) {
+        if (could_hold_another(item)) { return "Equip another or un-equip"; }
+        return Darklighter.player.isEquipped(item) ? "Un-Equip" : "Equip";
+    }
+
     static boolean use_weapon_armour_shield_item(Item item) throws InterruptedException {
         give_item_options(item);
 
@@ -1231,14 +1290,7 @@ public final class IO  implements java.io.Serializable{
                 examine_item(item);
                 break;
             case 3:
-                if (Darklighter.player.isEquipped(item)) {
-                    unequip_item(item);
-                    Message.PLAYER_ACTION.show(Darklighter.player.shown_name() + " puts away their " + item.shown_name() + ".");
-                } else {
-                    Darklighter.player.quick_equip(item);
-                    System.out.println(item.shown_name() + " equipped.");
-                }
-                break;
+                return Darklighter.player.isEquipped(item) ? equip_another_or_put_away(item) : equip(item);
             case 4:
                 drop_item(item);
                 break;
@@ -1420,7 +1472,7 @@ public final class IO  implements java.io.Serializable{
                 i.print_to_string_weapon();
             }
             System.out.println();
-            print_menu_with_cancel("Use", "Examine", Darklighter.player.isEquipped(i) ? "Un-Equip" : "Equip", "Drop", "Throw");
+            print_menu_with_cancel("Use", "Examine", equip_option(i), "Drop", "Throw");
 
         } else if (i instanceof Formula || i instanceof Ingredient) {
 

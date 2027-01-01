@@ -35,7 +35,7 @@ public class Sandbox {
     static final Scenario RIVER_ROOM = new Scenario("River room", Sandbox::river_room);
     static final Scenario CONNECTED_ROOMS = new Scenario("Connected rooms", Sandbox::connected_rooms);
     static final Scenario LIGHT_SOURCES = new Scenario("Light sources and lit things to throw", Sandbox::light_sources);
-    static final Scenario SPECIAL_ABILITIES = new Scenario("Special abilities: 'b' explains them", Sandbox::special_abilities);
+    static final Scenario SPECIAL_ABILITIES = new Scenario("Special abilities: 'b' explains them, and the bandit (right) holds two weapons, the master (left) swaps between three", Sandbox::special_abilities);
     static final Scenario COMBAT = new Scenario("Combat: every enemy level and all the equipment. '" + Sandbox.RECOVER + "' - recover", Sandbox::combat);
     static final List<Scenario> SCENARIOS = List.of(THROWING, MOVING_ENEMIES, THROWING_IN_A_FIGHT, EVERY_KIND_OF_ITEM, THROWING_POTIONS, EVENTS,
             ORDINARY_ROOM, HALLWAY, RIVER_ROOM, CONNECTED_ROOMS, LIGHT_SOURCES, SPECIAL_ABILITIES, COMBAT);
@@ -46,7 +46,7 @@ public class Sandbox {
     static final String CHOOSE_SCENARIO = "q";              // Instead of quitting, which the menu does
     static final String RECOVER = "h";                      // In the combat scenario: full health, and every ability is ready
     static final int WEAKEST_ENEMY_LEVEL = 4;               // Of any that the real game can make
-    static final int STRONGEST_ENEMY_LEVEL = 26;
+    static final int STRONGEST_ENEMY_LEVEL = 22;            // Almost none are stronger
     private static final int[] ROWS_OF_ENEMIES = {5, 4, 2, 1};  // Nearest to the player first, so they can walk around each pair
     static final int MIDDLE = Room.SIZE / 2;
     private static final int HEALTH_FOR_A_LONG_FIGHT = 40;
@@ -252,7 +252,14 @@ public class Sandbox {
         set_every_stat(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
         Enemy rat = enemy("Rat");
         room.place_enemy(rat, player.getCurrent_pos_x() - 1, player.getCurrent_pos_y());
-        for (Character fighter : List.of(player, rat)) { give_plenty_of_health(fighter); }
+        Enemy bandit = perceptive_enemy_with("Bandit", "Bronze Short-Sword", "Steel Dagger");
+        bandit.set_weapon_master(false);
+        bandit.hold_two_weapons_if_able();
+        room.place_enemy(bandit, player.getCurrent_pos_x(), player.getCurrent_pos_y() + 1);
+        Enemy master = perceptive_enemy_with("Master", "Iron Mace", "Iron Falchion", "Steel Dagger");
+        master.set_weapon_master(true);
+        room.place_enemy(master, player.getCurrent_pos_x(), player.getCurrent_pos_y() - 1);
+        for (Character fighter : List.of(player, rat, bandit, master)) { give_plenty_of_health(fighter); }
 
         for (String name : List.of("Bone Shiv", "Iron Mace", "Bronze Short-Sword")) { player.add_to_inventory(new Weapon(DB_.getWeapon(name))); }
         Shield shield = new Shield(DB_.SHIELD.values().iterator().next());
@@ -297,8 +304,8 @@ public class Sandbox {
      * Made the same way as in the real game, from the depth where that level is most common, until one has the right level
      */
     private static Enemy enemy_of_level(int level) {
-        int usual_levels_above_depth = 5;
-        int depth = Math.max(FIRST_ROOM, level - usual_levels_above_depth);
+        int usual_level_in_first_room = 6;
+        int depth = Math.max(FIRST_ROOM, (int) Math.round(FIRST_ROOM + (level - usual_level_in_first_room) / Enemy.USUAL_LEVELS_PER_ROOM));
         Enemy enemy;
         do {
             enemy = new LetteredEnemy("Level " + level + " enemy", depth, letter_for(level));
@@ -413,6 +420,21 @@ public class Sandbox {
     private static void carry_plenty_of(Item item) {
         item.increaseQuantity(PLENTY - item.getQuantity());
         Darklighter.player.add_to_inventory(item);
+    }
+
+    /**
+     * Skilled enough for every ability, and likely to notice when to use them. Holds the first weapon
+     */
+    private static Enemy perceptive_enemy_with(String name, String... weapons) {
+        Enemy enemy = enemy(name);
+        enemy.getInventory().return_inventory().clear();
+        enemy.set_off_hand(null);
+        enemy.set_perceptiveness(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
+        enemy.setStrength(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
+        enemy.setDexterity(SKILLED_ENOUGH_FOR_EVERY_ABILITY);
+        for (String weapon : weapons) { enemy.add_to_inventory(new Weapon(DB_.getWeapon(weapon))); }
+        enemy.setEquipped_weapon((Weapon) enemy.getInventory().return_inventory().get(0));
+        return enemy;
     }
 
     private static Enemy enemy(String name) { return new Enemy(name, name, Darklighter.player, FIRST_ROOM); }

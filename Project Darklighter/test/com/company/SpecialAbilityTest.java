@@ -459,7 +459,7 @@ class SpecialAbilityTest extends GameTest {
 
     private List<Ability> every_special_ability() {
         return List.of(player.lunging_stab, player.pirouette_strike, player.shield_bash, player.spinning_kick, player.maul,
-                player.haymaker, player.upward_slash, player.hermes_rush, player.smite);
+                player.haymaker, player.upward_slash, player.hermes_rush, player.smite, player.crossed_blades, player.akimbo_rush);
     }
 
     private Map<Stat, Integer> stats_needed_for(Ability ability) {
@@ -470,6 +470,11 @@ class SpecialAbilityTest extends GameTest {
     }
 
     private void equip_what_is_needed_for(Ability ability) {
+        if (ability.needs_two_weapons()) {
+            hold(AttackType.SLASH);
+            player.set_off_hand(weapon(AttackType.STAB));
+            return;
+        }
         switch (ability.getWeapon_type()) {
             case STAB, SLASH, CRUSH -> hold(ability.getWeapon_type());
             case SHIELD -> player.equip_shield(shield());

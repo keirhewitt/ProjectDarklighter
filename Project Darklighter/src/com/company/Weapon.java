@@ -11,6 +11,8 @@ package com.company;
  */
 public class Weapon extends Item implements java.io.Serializable{
 
+    static final double LIGHT_WEAPON_HIGHEST_WEIGHT = 1.8;          // Light enough to hold in the off-hand
+
     private Dice d1 = new Dice();
 
     private final DamageDice damage;        // Without any formula applied
@@ -56,6 +58,8 @@ public class Weapon extends Item implements java.io.Serializable{
         boolean adds_damage = current_effect != null && "+".equals(current_effect.getOperator());
         return adds_damage ? damage.plus((int) current_effect.getItem_mod()) : damage;
     }
+
+    boolean is_light() { return getWeight() <= LIGHT_WEAPON_HIGHEST_WEIGHT; }
 
     public AttackType getAttack_style() { return attack_style; }
 

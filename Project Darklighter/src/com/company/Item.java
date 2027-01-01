@@ -44,10 +44,7 @@ public class Item implements java.io.Serializable, Cloneable {
             int healing_value,
             ItemType[] itemType
     ) {
-        this.name           = name;
-        this.name_oiled     = name + " (oil)";
-        this.name_soaked    = name + " (damp)";
-        this.name_alight    = name + " (lit)";
+        set_names(name);
         this.description    = description;
         this.weight         = weight;
         this.value          = value;
@@ -67,7 +64,7 @@ public class Item implements java.io.Serializable, Cloneable {
             boolean healing_item,
             ItemType[] itemType
     ) {
-        this.name           = name;
+        set_names(name);
         this.quantity       = 1;
         ID++;
         this.type           = "Misc";
@@ -75,11 +72,18 @@ public class Item implements java.io.Serializable, Cloneable {
         this.itemType       = itemType;
     }
 
+    /**
+     * Every constructor needs all of them, or the item loses its name when it is oiled, soaked or lit
+     */
+    private void set_names(String name) {
+        this.name           = name;
+        this.name_oiled     = name + " (oil)";
+        this.name_soaked    = name + " (damp)";
+        this.name_alight    = name + " (lit)";
+    }
+
     public Item(Item other) {
-        this.name           = other.getName();
-        this.name_oiled     = other.getName() + " (oil)";
-        this.name_soaked    = other.getName() + " (damp)";
-        this.name_alight    = other.getName() + " (lit)";
+        set_names(other.getName());
         this.description    = other.getDescription();
         this.weight         = other.getWeight();
         this.value          = other.getValue();

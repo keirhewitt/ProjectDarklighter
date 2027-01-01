@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * The rules for getting stronger:
  *  1. The player levels up at set amounts of xp, whatever level they started at
  *  2. A level raises every stat and maximum health, and heals the player
- *  3. Enemies gain the same amount for each room, so the player can keep up with them
+ *  3. There is always another level to reach
+ *  4. Enemies get stronger the same way. They usually gain 3 levels for every 4 rooms, but some are weaker or stronger than that
+ *     (see RunBalanceTest for whether the player keeps up with them)
  */
 class LevelTest extends GameTest {
 
@@ -78,7 +80,28 @@ class LevelTest extends GameTest {
         assertEquals(new_max_health, health_of(player));
     }
 
-    // ---------------------------------------------------------------- 3. How enemies keep up
+    // ---------------------------------------------------------------- 3. No highest level
+
+    @Test
+    void there_is_always_another_level_to_reach() {
+        int more_level_ups_than_any_run_has = 100;
+        int level_before = level_of(player);
+
+        player.add_xp(Player.xp_for_level_up(more_level_ups_than_any_run_has));
+
+        assertEquals(level_before + more_level_ups_than_any_run_has, level_of(player));
+    }
+
+    @Test
+    void every_level_up_takes_more_xp_in_total_than_the_one_before() {
+        int more_level_ups_than_any_run_has = 100;
+
+        for (int level_up = 2; level_up <= more_level_ups_than_any_run_has; level_up++) {
+            assertTrue(Player.xp_for_level_up(level_up) > Player.xp_for_level_up(level_up - 1), "Level up " + level_up);
+        }
+    }
+
+    // ---------------------------------------------------------------- 4. How enemies get stronger
 
     @Test
     void new_players_and_first_room_enemies_have_stats_from_3_to_10() {
@@ -92,12 +115,32 @@ class LevelTest extends GameTest {
     }
 
     @Test
-    void enemies_gain_one_level_of_stats_for_each_room() {
-        roll_highest_numbers();                         // So every enemy starts the same
-        int strength_in_first_room = enemy_in_room(1).getStrength().getStat_level();
+    void enemies_usually_gain_3_levels_for_every_4_rooms() {
+        int first_room = 1;
 
-        assertEquals(strength_in_first_room + Character.STAT_PER_LEVEL, enemy_in_room(2).getStrength().getStat_level());
-        assertEquals(strength_in_first_room + 4 * Character.STAT_PER_LEVEL, enemy_in_room(5).getStrength().getStat_level());
+        assertEquals(0, Enemy.usual_levels_gained(first_room));
+        assertEquals(3, Enemy.usual_levels_gained(first_room + 4));
+        assertEquals(6, Enemy.usual_levels_gained(first_room + 8));
+    }
+
+    @Test
+    void some_enemies_have_gained_a_few_levels_more_or_less_than_usual() {
+        int room = 9;
+        int usual_levels = Enemy.usual_levels_gained(room);
+
+        roll_lowest_numbers();
+        assertEquals(usual_levels - Enemy.MOST_LEVELS_BELOW_USUAL, levels_gained_by_enemy_in(room));
+
+        roll_highest_numbers();
+        assertEquals(usual_levels + Enemy.MOST_LEVELS_ABOVE_USUAL, levels_gained_by_enemy_in(room));
+    }
+
+    @Test
+    void no_enemy_is_weaker_than_one_in_the_first_room() {
+        roll_lowest_numbers();
+        int second_room = 2;
+
+        assertEquals(0, levels_gained_by_enemy_in(second_room));
     }
 
     @Test
@@ -109,6 +152,14 @@ class LevelTest extends GameTest {
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    /**
+     * Compared to one in the first room, so choose what the dice roll first
+     */
+    private int levels_gained_by_enemy_in(int room) {
+        int extra_strength = enemy_in_room(room).getStrength().getStat_level() - enemy_in_room(1).getStrength().getStat_level();
+        return extra_strength / Character.STAT_PER_LEVEL;
+    }
 
     private Enemy enemy_in_room(int room) { return new Enemy("Rat", "Rat", player, room); }
 
